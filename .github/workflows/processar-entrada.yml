@@ -1,0 +1,67 @@
+name: Processar listas da Caixa
+
+# Roda sozinho quando alguém coloca uma lista em entrada/.
+# Valida, atualiza dados/caixa/ e esvazia a pasta de entrada.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "entrada/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: processar-entrada
+  cancel-in-progress: false
+
+jobs:
+  processar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Baixar o repositório
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q .
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch -q --depth 1 origin "${GITHUB_REF_NAME}"
+          git checkout -q -B "${GITHUB_REF_NAME}" FETCH_HEAD
+
+      - name: Processar o que está em entrada/
+        id: proc
+        run: |
+          shopt -s nullglob nocaseglob
+          arquivos=(entrada/*.csv)
+          if [ ${#arquivos[@]} -eq 0 ]; then
+            echo "Nenhuma lista em entrada/. Nada a fazer." >> "$GITHUB_STEP_SUMMARY"
+            echo "tem=nao" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          python3 -I coleta/processar_listas.py --brutas entrada --repo . \
+            --titulo "$RUNNER_TEMP/titulo.txt" --markdown "$RUNNER_TEMP/relato.md" \
+            > "$RUNNER_TEMP/resumo.json"
+          cat "$RUNNER_TEMP/relato.md" >> "$GITHUB_STEP_SUMMARY"
+          echo "tem=sim" >> "$GITHUB_OUTPUT"
+
+      - name: Guardar o resultado e esvaziar entrada/
+        if: steps.proc.outputs.tem == 'sim'
+        run: |
+          shopt -s nullglob nocaseglob
+          git config user.name "radar-leiloes"
+          git config user.email "radar-leiloes@users.noreply.github.com"
+          git rm -q --ignore-unmatch -- entrada/*.csv
+          git add -A dados
+          if git diff --cached --quiet; then
+            echo "Nada mudou."
+            exit 0
+          fi
+          git commit -q -F "$RUNNER_TEMP/titulo.txt"
+          if ! git push -q origin "HEAD:${GITHUB_REF_NAME}"; then
+            git fetch -q --depth 20 origin "${GITHUB_REF_NAME}"
+            git rebase -q FETCH_HEAD
+            git push -q origin "HEAD:${GITHUB_REF_NAME}"
+          fi

@@ -209,12 +209,60 @@ def comparar(anterior, novos, uf, data_coleta):
     return mudancas
 
 
+def titulo_da_coleta(resumo):
+    """Uma linha para o título do commit."""
+    t = resumo["totais"]
+    partes = []
+    if t["carga_inicial"]:
+        partes.append(f"primeira carga de {t['carga_inicial']} estado(s)")
+    if t["novos"] or t["removidos"] or t["alterados"]:
+        partes.append(f"{t['novos']} novos, {t['removidos']} removidos, "
+                      f"{t['alterados']} alterações")
+    if not partes:
+        partes.append("sem mudanças")
+    problemas = t["vazias"] + t["suspeitas"]
+    if problemas:
+        partes.append(f"{problemas} estado(s) com lista vazia ou suspeita")
+    return f"Coleta {resumo['data_coleta']}: " + "; ".join(partes)
+
+
+NOMES_SITUACAO = {
+    "ok": "atualizado", "carga_inicial": "primeira carga",
+    "sem_mudanca": "sem mudanças", "vazia": "lista vazia (mantida a anterior)",
+    "suspeita": "lista suspeita (mantida a anterior)", "ausente": "não veio",
+}
+
+
+def markdown_da_coleta(resumo):
+    """Relato legível da coleta, para o resumo da execução."""
+    t = resumo["totais"]
+    linhas = [f"## {titulo_da_coleta(resumo)}", "",
+              f"Imóveis no repositório: **{resumo['total_imoveis_no_repositorio']}**", "",
+              "| Estado | Situação | Imóveis | Novos | Removidos | Alterações |",
+              "| --- | --- | ---: | ---: | ---: | ---: |"]
+    for uf, d in resumo["ufs"].items():
+        if d["situacao"] == "ausente":
+            continue
+        linhas.append(f"| {uf} | {NOMES_SITUACAO.get(d['situacao'], d['situacao'])} | "
+                      f"{d.get('imoveis', '')} | {d.get('novos', '')} | "
+                      f"{d.get('removidos', '')} | {d.get('alterados', '')} |")
+    if t["ausentes"]:
+        linhas += ["", f"Estados que não vieram nesta coleta: {t['ausentes']}."]
+    linhas += ["", "Arquivos lidos:"]
+    for a in resumo["arquivos"]:
+        linhas.append(f"- `{a['arquivo']}`: {a['situacao']}, {a['imoveis']} imóveis"
+                      + (f", gerado em {a['data_geracao']}" if a["data_geracao"] else ""))
+    return "\n".join(linhas) + "\n"
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--brutas", required=True, nargs="+",
                     help="pasta com as listas baixadas, ou os próprios arquivos")
     ap.add_argument("--repo", required=True, help="raiz do repositório")
     ap.add_argument("--data", help="data da coleta (AAAA-MM-DD); padrão: hoje em São Paulo")
+    ap.add_argument("--titulo", help="arquivo onde gravar o título da coleta (uma linha)")
+    ap.add_argument("--markdown", help="arquivo onde gravar o relato da coleta em Markdown")
     args = ap.parse_args()
 
     repo = pathlib.Path(args.repo)
@@ -307,6 +355,10 @@ def main():
                           encoding="utf-8")
 
     resumo["total_imoveis_no_repositorio"] = status["total_imoveis"]
+    if args.titulo:
+        pathlib.Path(args.titulo).write_text(titulo_da_coleta(resumo) + "\n", encoding="utf-8")
+    if args.markdown:
+        pathlib.Path(args.markdown).write_text(markdown_da_coleta(resumo), encoding="utf-8")
     json.dump(resumo, sys.stdout, ensure_ascii=False, indent=2)
     print()
 

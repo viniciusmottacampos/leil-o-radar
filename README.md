@@ -14,8 +14,11 @@ As telas do produto ficam em outro projeto e leem o que sai daqui.
 ## Estrutura
 
 ```
+entrada/                 onde a lista baixada é colocada (ver entrada/LEIA-ME.md)
 coleta/
   processar_listas.py    valida as listas, guarda a última versão boa e registra as mudanças
+.github/workflows/
+  processar-entrada.yml  roda o processamento sozinho quando chega arquivo em entrada/
 dados/caixa/
   atual/UF.csv           última lista boa de cada estado (UTF-8, ordenada por número)
   mudancas/AAAA-MM-DD.csv  o que mudou em cada dia
@@ -38,15 +41,18 @@ automáticas pelo navegador a verificação passou a aparecer também ali. Essa
 verificação não é contornada neste projeto. A lista precisa ser baixada por
 uma pessoa, no navegador, ou vir de um canal autorizado.
 
-Com os arquivos baixados em mãos, o resto é automático:
+Depois do download, o resto é automático: a pessoa envia o arquivo para a
+pasta `entrada/` (passo a passo em [entrada/LEIA-ME.md](entrada/LEIA-ME.md)) e
+o repositório processa sozinho, em cerca de um minuto. O relato de cada
+processamento fica na aba Actions.
+
+O programa aceita a lista de um estado, a lista nacional ("Todos") ou várias
+de uma vez, com qualquer nome de arquivo. O estado de cada imóvel vem da
+coluna UF da própria lista. Para rodar à mão:
 
 ```
 python3 coleta/processar_listas.py --brutas PASTA_OU_ARQUIVOS --repo .
 ```
-
-O programa aceita a lista de um estado, a lista nacional ("Todos") ou várias
-de uma vez, com qualquer nome de arquivo. O estado de cada imóvel vem da
-coluna UF da própria lista.
 
 ## Cuidados já tratados
 
