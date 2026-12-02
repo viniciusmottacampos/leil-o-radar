@@ -1,0 +1,221 @@
+{
+  "atualizado_em": "2026-12-02",
+  "observacao": "Referências públicas usadas nas estimativas. Preços de anúncio, não de venda fechada. Cada valor traz fonte e mês.",
+  "rentabilidade_aluguel_aa": {
+    "padrao": {
+      "v": 6.05,
+      "fonte": "FipeZap, média de 36 cidades",
+      "mes": "mar/2026"
+    },
+    "cidades": {
+      "RIO DE JANEIRO": {
+        "v": 5.87,
+        "fonte": "FipeZap",
+        "mes": "nov/2025"
+      }
+    }
+  },
+  "aluguel_m2": {
+    "cidades": {
+      "RIO DE JANEIRO": {
+        "v": 61.91,
+        "fonte": "FipeZap",
+        "mes": "out/2026"
+      },
+      "NITEROI": {
+        "v": 42.7,
+        "fonte": "FipeZap",
+        "mes": "set/2026"
+      }
+    },
+    "bairros": {
+      "RIO DE JANEIRO|LEBLON": {
+        "v": 124.5,
+        "fonte": "FipeZap",
+        "mes": "out/2026"
+      },
+      "RIO DE JANEIRO|IPANEMA": {
+        "v": 117.4,
+        "fonte": "FipeZap",
+        "mes": "out/2026"
+      },
+      "RIO DE JANEIRO|BOTAFOGO": {
+        "v": 81.6,
+        "fonte": "QuintoAndar Imovelweb",
+        "mes": "set/2026"
+      },
+      "RIO DE JANEIRO|LAGOA": {
+        "v": 81.6,
+        "fonte": "QuintoAndar Imovelweb",
+        "mes": "set/2026"
+      },
+      "RIO DE JANEIRO|COPACABANA": {
+        "v": 79.4,
+        "fonte": "QuintoAndar Imovelweb",
+        "mes": "set/2026"
+      },
+      "RIO DE JANEIRO|FLAMENGO": {
+        "v": 61.92,
+        "fonte": "Loft",
+        "mes": "out/2026"
+      }
+    }
+  },
+  "ticket_aluguel": {
+    "RIO DE JANEIRO|SANTA CRUZ": {
+      "v": 1015,
+      "fonte": "Loft",
+      "mes": "jul/2026"
+    },
+    "RIO DE JANEIRO|BANGU": {
+      "v": 1734,
+      "fonte": "Loft",
+      "mes": "jul/2026"
+    },
+    "RIO DE JANEIRO|PENHA": {
+      "v": 1916,
+      "fonte": "Loft",
+      "mes": "jul/2026"
+    },
+    "RIO DE JANEIRO|CAMPO GRANDE": {
+      "v": 2209,
+      "fonte": "Loft",
+      "mes": "jul/2026"
+    }
+  },
+  "venda_m2": {
+    "cidades": {
+      "RIO DE JANEIRO": {
+        "v": 10830,
+        "fonte": "FipeZap",
+        "mes": "dez/2025"
+      },
+      "NITEROI": {
+        "v": 7643,
+        "fonte": "FipeZap",
+        "mes": "dez/2025"
+      }
+    },
+    "bairros": {
+      "RIO DE JANEIRO|LEBLON": {
+        "v": 25717,
+        "fonte": "FipeZap",
+        "mes": "dez/2025"
+      },
+      "RIO DE JANEIRO|IPANEMA": {
+        "v": 25302,
+        "fonte": "FipeZap",
+        "mes": "dez/2025"
+      },
+      "RIO DE JANEIRO|LAGOA": {
+        "v": 17437,
+        "fonte": "FipeZap",
+        "mes": "dez/2025"
+      },
+      "RIO DE JANEIRO|BARRA DA TIJUCA": {
+        "v": 14011,
+        "fonte": "FipeZap",
+        "mes": "dez/2025"
+      },
+      "RIO DE JANEIRO|BOTAFOGO": {
+        "v": 13087,
+        "fonte": "FipeZap",
+        "mes": "dez/2025"
+      },
+      "RIO DE JANEIRO|COPACABANA": {
+        "v": 12882,
+        "fonte": "FipeZap",
+        "mes": "dez/2025"
+      },
+      "RIO DE JANEIRO|FLAMENGO": {
+        "v": 12243,
+        "fonte": "FipeZap",
+        "mes": "dez/2025"
+      },
+      "RIO DE JANEIRO|LARANJEIRAS": {
+        "v": 10804,
+        "fonte": "FipeZap",
+        "mes": "dez/2025"
+      },
+      "RIO DE JANEIRO|RECREIO DOS BANDEIRANTES": {
+        "v": 7752,
+        "fonte": "FipeZap",
+        "mes": "dez/2025"
+      },
+      "RIO DE JANEIRO|TIJUCA": {
+        "v": 6908,
+        "fonte": "FipeZap",
+        "mes": "dez/2025"
+      }
+    }
+  },
+  "valorizacao_12m": {
+    "cidades": {
+      "RIO DE JANEIRO": {
+        "v": 5.21,
+        "fonte": "FipeZap",
+        "mes": "dez/2025"
+      },
+      "NITEROI": {
+        "v": 7.18,
+        "fonte": "FipeZap",
+        "mes": "dez/2025"
+      }
+    }
+  },
+  "temporada": {
+    "cidades": {
+      "RIO DE JANEIRO": {
+        "anuncios": 31008,
+        "ocupacao": 60,
+        "diaria_usd": 88,
+        "receita_anual_usd": 17400,
+        "fonte": "AirDNA",
+        "mes": "ago/2026"
+      }
+    },
+    "cidades_turisticas": [
+      "ARMACAO DOS BUZIOS",
+      "CABO FRIO",
+      "ARRAIAL DO CABO",
+      "ANGRA DOS REIS",
+      "PARATY",
+      "SAQUAREMA",
+      "ARARUAMA",
+      "IGUABA GRANDE",
+      "SAO PEDRO DA ALDEIA",
+      "RIO DAS OSTRAS",
+      "MANGARATIBA",
+      "PETROPOLIS",
+      "TERESOPOLIS",
+      "NOVA FRIBURGO",
+      "MARICA"
+    ],
+    "bairros_turisticos_rio": [
+      "COPACABANA",
+      "IPANEMA",
+      "LEBLON",
+      "LEME",
+      "BOTAFOGO",
+      "FLAMENGO",
+      "CATETE",
+      "GLORIA",
+      "LAPA",
+      "CENTRO",
+      "SANTA TERESA",
+      "BARRA DA TIJUCA",
+      "RECREIO DOS BANDEIRANTES",
+      "LAGOA",
+      "URCA",
+      "JARDIM BOTANICO"
+    ]
+  },
+  "regras_caixa": {
+    "comissao_leiloeiro_pct": 5,
+    "modalidades_com_leiloeiro": [
+      "Leilão SFI - Edital Único",
+      "Licitação Aberta"
+    ],
+    "fonte": "Caixa, perguntas frequentes sobre imóveis à venda"
+  }
+}

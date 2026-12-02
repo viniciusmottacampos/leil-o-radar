@@ -1,15 +1,15 @@
 # Radar de Leilões
 
-Base de dados e motor do produto que ajuda uma pessoa comum a arrematar um
-imóvel: mapa das oportunidades, preço ajustado por comparáveis, custo total,
-lance máximo, vocação do imóvel (morar, aluguel, temporada) e alertas.
+Produto que ajuda uma pessoa comum a arrematar um imóvel: mapa das
+oportunidades, valor de referência ajustado pelos imóveis parecidos, gasto
+total, até onde vale dar lance, para que o imóvel serve (morar, aluguel,
+temporada, revenda) e o link direto para o anúncio.
 
-Este repositório guarda duas coisas:
+Este repositório guarda três coisas:
 
-1. **Os dados coletados**: a lista oficial de imóveis da Caixa.
-2. **O motor**: os programas que validam e analisam esses dados.
-
-As telas do produto ficam em outro projeto e leem o que sai daqui.
+1. **Os dados**: a lista oficial de imóveis da Caixa e a posição de cada um no mapa.
+2. **O motor**: os programas que validam, localizam e analisam esses dados.
+3. **A página**: o Radar em si, hoje publicado para o estado do Rio de Janeiro.
 
 ## Estrutura
 
@@ -17,16 +17,81 @@ As telas do produto ficam em outro projeto e leem o que sai daqui.
 entrada/                 onde a lista baixada é colocada (ver entrada/LEIA-ME.md)
 coleta/
   processar_listas.py    valida as listas, guarda a última versão boa e registra as mudanças
-.github/workflows/
-  processar-entrada.yml  roda o processamento sozinho quando chega arquivo em entrada/
 dados/caixa/
   atual/UF.csv           última lista boa de cada estado (UTF-8, ordenada por número)
   mudancas/AAAA-MM-DD.csv  o que mudou em cada dia
   status.json            situação de cada estado na última coleta
+dados/geo/
+  UF_coordenadas.csv     onde fica cada imóvel e com que precisão
+geo/
+  geocodificar.py        acha cada endereço no cadastro do Censo 2022 (IBGE)
+  mapa_base.sh           recorta o mapa-base do estado (Protomaps, OpenStreetMap)
+  empacotar_mapa.py      reparte o mapa-base em pacotes JSON e recolhe os nomes com acento
+  conferir_pacotes.mjs   abre todos os pacotes e diz o que há dentro
+  nomes-rj.json          nomes de ruas e bairros com acento, tirados do mapa-base
+  malha/                 contorno dos municípios e do estado (ver geo/malha/LEIA-ME.md)
+motor/
+  montar_dados.py        junta lista e coordenadas e calcula o valor de referência
+  referencias-rj.json    aluguel, venda e temporada: números públicos, com fonte e mês
+app/
+  src/                   a página: index.html, style.css, motor.js (contas), mapa.js, app.js
+  montar.py              junta tudo num index.html pronto para publicar
+  letras.py              prepara as letras do mapa
+  testes/                confere as contas (node) e a página (Chrome sem janela)
+.github/workflows/
+  processar-entrada.yml  processa a lista sozinho quando chega arquivo em entrada/
+  geo.yml                localiza os imóveis e recorta o mapa-base
 ```
 
 O histórico do Git é o arquivo diário: cada commit de coleta é a fotografia
 daquele dia.
+
+## A página
+
+Um arquivo só (`index.html`) mais dados em JSON. Roda em qualquer hospedagem
+de arquivos estáticos. A versão do RJ está publicada como artefato do Claude.
+
+Como refazer, depois de uma lista nova:
+
+```
+# 1. dados da página (lista + coordenadas + valor de referência)
+python3 motor/montar_dados.py --uf RJ --repo . --saida PASTA/data
+
+# 2. a página
+python3 app/montar.py --saida PASTA
+
+# 3. conferir
+node app/testes/motor.test.js PASTA/data
+```
+
+O mapa-base e as letras só precisam ser refeitos quando o recorte muda:
+
+```
+bash geo/mapa_base.sh SAIDA                 # roda no GitHub Actions (geo.yml)
+python3 geo/empacotar_mapa.py SAIDA/mapa PASTA/mapa --nomes geo/nomes-rj.json
+python3 app/letras.py PASTA_COM_AS_FONTES PASTA/fonts
+node geo/conferir_pacotes.mjs PASTA
+```
+
+### Como a conta é feita
+
+- **Valor de referência**: o menor entre a avaliação da Caixa e o valor pelos
+  parecidos da própria lista (mesmo tipo no mesmo endereço; ou, na mesma rua e
+  a até 300 números, com os mesmos quartos e tamanho parecido). Sem parecidos,
+  vale a avaliação da Caixa. Anúncios de mercado ainda não entram.
+- **Gasto total**: lance, ITBI, cartório, comissão do leiloeiro (só em leilão e
+  licitação aberta), reforma por m², provisão para desocupação e dívidas.
+- **Teto para morar**: o lance em que o gasto total empata com o valor de
+  referência. **Teto para investir**: o lance em que ainda sobra o lucro
+  escolhido depois de corretagem, meses parado e imposto sobre o ganho.
+- **Aluguel**: preço público por m² onde existe para o bairro; no resto, o
+  rendimento médio de aluguel aplicado ao valor de referência.
+- **Nota de 0 a 100**: 50 pontos de preço, 20 de confiança na referência, 15 de
+  facilidade de compra e 15 de facilidade de revenda.
+
+Todas as premissas ficam em `app/src/motor.js` e podem ser mudadas por quem
+usa, na própria página. O que a conta não vê: ocupação, dívidas, estado de
+conservação, vizinhança e o que está na matrícula.
 
 ## Como a lista entra aqui
 

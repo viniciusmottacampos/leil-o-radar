@@ -1,0 +1,13 @@
+{
+  "imoveis": 8296,
+  "precisao": {
+    "numero_proximo": 2500,
+    "numero": 3944,
+    "bairro": 791,
+    "logradouro": 957,
+    "municipio": 104
+  },
+  "enderecos_cnefe": 8962200,
+  "ruas_cnefe": 124790,
+  "cidades_sem_codigo": {}
+}

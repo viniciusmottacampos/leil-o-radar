@@ -1,0 +1,212 @@
+// Sobe a página montada num servidor local e confere no Chrome sem janela:
+// lista, filtros, busca, ficha, lance, premissas, raio, mapa de ruas, celular e planilha.
+// Precisa de: npm install puppeteer-core maplibre-gl@4.7.1 @fontsource-variable/archivo
+// e de um Chrome em /usr/bin/google-chrome. Rode da pasta onde está o node_modules.
+// Uso: node app/testes/pagina.test.mjs PASTA_DA_PAGINA PASTA_DAS_FOTOS
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import puppeteer from 'puppeteer-core';
+
+const [raiz, fotos] = process.argv.slice(2);
+fs.mkdirSync(fotos, { recursive: true });
+const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.bin': 'application/octet-stream', '.woff2': 'font/woff2' };
+const FONTE = path.resolve('node_modules/@fontsource-variable/archivo/files/archivo-latin-standard-normal.woff2');
+
+const servidor = http.createServer((req, res) => {
+  const u = new URL(req.url, 'http://x');
+  if (u.pathname === '/__fonte.woff2') { res.writeHead(200, { 'content-type': 'font/woff2' }); return fs.createReadStream(FONTE).pipe(res); }
+  let p = path.join(raiz, decodeURIComponent(u.pathname === '/' ? '/index.html' : u.pathname));
+  if (!p.startsWith(path.resolve(raiz)) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { res.writeHead(404); return res.end('nao achei'); }
+  res.writeHead(200, { 'content-type': TIPOS[path.extname(p)] || 'application/octet-stream' });
+  if (p.endsWith('index.html')) {
+    // só no teste: deixa o estado da página à vista
+    return res.end(fs.readFileSync(p, 'utf8').replace('var E = {', 'var E = window.__E = {'));
+  }
+  fs.createReadStream(p).pipe(res);
+});
+await new Promise(r => servidor.listen(0, '127.0.0.1', r));
+const base = `http://127.0.0.1:${servidor.address().port}/`;
+
+const navegador = await puppeteer.launch({
+  executablePath: '/usr/bin/google-chrome', headless: true,
+  args: ['--no-sandbox', '--enable-unsafe-swiftshader', '--use-gl=angle', '--use-angle=swiftshader', '--ignore-gpu-blocklist', '--hide-scrollbars']
+});
+const problemas = [];
+async function abrir(largura, altura, hash) {
+  const pg = await navegador.newPage();
+  await pg.setViewport({ width: largura, height: altura, deviceScaleFactor: 1 });
+  await pg.setRequestInterception(true);
+  pg.on('request', r => {
+    const u = r.url();
+    if (u.includes('fonts.googleapis.com')) return r.respond({ status: 200, contentType: 'text/css', body: `@font-face{font-family:"Archivo";src:url(${base}__fonte.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;}` });
+    if (u.startsWith('https://cdn.jsdelivr.net/npm/')) {   // as bibliotecas vêm do pacote npm da mesma versão
+      const m = /npm\/(maplibre-gl|pmtiles)@[\d.]+\/(dist\/[\w.-]+)$/.exec(u);
+      if (m) return r.respond({ status: 200, contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(path.resolve('node_modules', m[1], m[2])) });
+    }
+    if (!u.startsWith(base) && !u.startsWith('data:') && !u.startsWith('blob:')) { problemas.push('pedido para fora: ' + u); return r.abort(); }
+    r.continue();
+  });
+  pg.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') problemas.push(`console ${m.type()}: ${m.text().slice(0, 300)}`); });
+  pg.on('pageerror', e => problemas.push('erro na página: ' + String(e).slice(0, 400)));
+  pg.on('requestfailed', r => { if (r.url().startsWith(base)) problemas.push('falhou: ' + r.url() + ' ' + (r.failure() && r.failure().errorText)); });
+  pg.on('response', r => { if (r.status() >= 400 && r.url().startsWith(base)) problemas.push(`resposta ${r.status()}: ${r.url().replace(base, '')}`); });
+  await pg.goto(base + 'index.html' + (hash || ''), { waitUntil: 'domcontentloaded' });
+  await pg.waitForFunction(() => document.querySelector('#carregando') && document.querySelector('#carregando').hidden, { timeout: 60000 });
+  await pg.evaluate(() => { window.__errosMapa = []; window.__E.mapa.on('error', e => window.__errosMapa.push(String(e.error && e.error.message || e.error).slice(0, 160))); });
+  return pg;
+}
+const espera = ms => new Promise(r => setTimeout(r, ms));
+const parado = pg => pg.evaluate(() => new Promise(ok => { const m = window.__E.mapa; const t = setTimeout(ok, 15000); const f = () => { if (m.loaded() && !m.isMoving()) { clearTimeout(t); ok(); } else m.once('idle', f); }; f(); }));
+const confere = (cond, texto) => { console.log((cond ? 'ok   ' : 'FALHA') + ' ' + texto); if (!cond) problemas.push('FALHA: ' + texto); };
+
+// ---------- tela larga
+const pg = await abrir(1440, 900);
+await parado(pg); await espera(1800);
+let r = await pg.evaluate(() => ({ cartoes: document.querySelectorAll('.cartao').length, contagem: document.querySelector('#contagem').innerText, selo: document.querySelector('#selo-data').textContent,
+  filtrados: __E.filtrados.length, lista: __E.lista.length, zoom: __E.mapa.getZoom().toFixed(2), terra: __E.mapa.queryRenderedFeatures({ layers: ['terra'] }).length,
+  grupos: __E.mapa.queryRenderedFeatures({ layers: ['grupo'] }).length, cidades: __E.mapa.queryRenderedFeatures({ layers: ['cidade-cor'] }).length, fonte: getComputedStyle(document.body).fontFamily,
+  fonteOk: document.fonts.check('16px Archivo') }));
+console.log('inicial', JSON.stringify(r));
+confere(r.cartoes === 60 && r.filtrados === 8296, 'lista inicial com 60 cartões e 8.296 imóveis filtrados');
+confere(r.terra > 0 && r.grupos > 0 && r.cidades > 0, 'mapa-base, grupos e municípios desenhados');
+await pg.screenshot({ path: path.join(fotos, '1-inicial.png') });
+
+// filtro por tipo
+await pg.click('#chips-tipo .chip[data-g="0"]');
+r = await pg.evaluate(() => ({ f: __E.filtrados.length, so: __E.filtrados.every(i => i.g === 0) }));
+confere(r.f === 5594 && r.so, 'chip Apartamento deixa 5.594 apartamentos');
+await pg.click('#chips-tipo .chip[data-g="0"]');
+
+// busca por bairro
+await pg.type('#busca', 'copacabana');
+await espera(150);
+r = await pg.evaluate(() => [...document.querySelectorAll('#sugestoes button')].map(b => b.innerText.replace(/\n/g, ' | ')));
+console.log('sugestões', JSON.stringify(r));
+await pg.keyboard.press('Enter');
+await parado(pg); await espera(400);
+r = await pg.evaluate(() => ({ f: __E.filtrados.length, regiao: __E.filtro.regiao, aviso: document.querySelector('#avisos').innerText, zoom: __E.mapa.getZoom().toFixed(1), lista: __E.lista.length }));
+console.log('busca', JSON.stringify(r));
+confere(r.f > 0 && r.regiao && r.lista === r.f, 'busca por Copacabana filtra a região e a lista acompanha');
+await pg.screenshot({ path: path.join(fotos, '2-copacabana.png') });
+
+// texto livre, sem acento
+await pg.evaluate(() => document.querySelector('#avisos button[data-tirar="regiao"]').click());
+await pg.evaluate(() => { const b = document.querySelector('#busca'); b.value = ''; });
+await pg.type('#busca', 'nova iguacu');
+await espera(150);
+r = await pg.evaluate(() => [...document.querySelectorAll('#sugestoes button')].map(b => b.innerText.replace(/\n/g, ' | ')).slice(0, 3));
+console.log('sugestões 2', JSON.stringify(r));
+confere(r[0] && r[0].startsWith('Nova Iguaçu'), 'busca sem acento acha Nova Iguaçu');
+await pg.evaluate(() => { const b = document.querySelector('#busca'); b.value = ''; b.dispatchEvent(new Event('input', { bubbles: true })); });
+await pg.type('#busca', 'estrada do campinho 5150');
+await pg.keyboard.press('Enter');
+await parado(pg); await espera(300);
+r = await pg.evaluate(() => ({ f: __E.filtrados.length, tokens: __E.filtro.tokens, um: __E.filtrados[0] && __E.filtrados[0].e }));
+console.log('texto livre', JSON.stringify(r));
+confere(r.f > 0 && /Campinho, n\. 5150/.test(r.um), 'busca por rua e número acha o endereço');
+await pg.evaluate(() => document.querySelector('#limpar-tudo').click());
+await pg.evaluate(() => document.querySelector('#ferr-estado').click());
+await espera(1200); await parado(pg); await espera(300);
+
+// ficha
+await pg.click('.cartao');
+await espera(1400); await parado(pg); await espera(500);
+r = await pg.evaluate(() => { const f = document.querySelector('#ficha'); return { aberta: !f.hidden, titulo: f.querySelector('h2').innerText, blocos: [...f.querySelectorAll('.bloco h3')].map(h => h.innerText), total: f.querySelector('#conta tr.total td:last-child').innerText,
+  hash: location.hash, rotulos: [...f.querySelectorAll('.regua .rot')].map(x => x.innerText), link: f.querySelector('a.botao').href, largura: f.querySelector('.ficha-corpo').scrollWidth - f.querySelector('.ficha-corpo').clientWidth }; });
+console.log('ficha', JSON.stringify(r));
+confere(r.aberta && r.blocos.length >= 6 && /^#imovel-\d+$/.test(r.hash) && r.largura <= 0, 'ficha abre com os blocos, endereço próprio e sem rolagem lateral');
+const totalAntes = r.total;
+await pg.screenshot({ path: path.join(fotos, '3-ficha.png') });
+// simular lance
+await pg.evaluate(() => { const s = document.querySelector('#lance'); s.value = +s.min + (+s.max - +s.min) * 0.5; s.dispatchEvent(new Event('input', { bubbles: true })); });
+r = await pg.evaluate(() => ({ total: document.querySelector('#conta tr.total td:last-child').innerText, frase: document.querySelector('#lance-frase').innerText, lance: document.querySelector('#lance-v').innerText, x: document.querySelector('#regua-lance').style.left }));
+console.log('lance', JSON.stringify(r));
+confere(r.total !== totalAntes, 'mexer no lance refaz a conta');
+// premissas
+r = await pg.evaluate(() => { const antes = __E.aberto.nota; const d = document.querySelector('#premissas'); d.open = true; const s = document.querySelector('#p-reforma'); s.value = '3'; s.dispatchEvent(new Event('change', { bubbles: true }));
+  return { antes, depois: __E.aberto.nota, aberto: document.querySelector('#premissas').open, guardado: localStorage.getItem('radar-premissas-v1') }; });
+console.log('premissas', JSON.stringify(r));
+confere(r.depois < r.antes && r.aberto && r.guardado.includes('"reforma":3'), 'reforma pesada baixa a nota, painel continua aberto e a premissa fica guardada');
+await pg.evaluate(() => document.querySelector('#restaurar').click());
+// rolar a ficha até o fim para a foto
+await pg.evaluate(() => { const c = document.querySelector('.ficha-corpo'); c.scrollTop = 620; });
+await espera(200);
+await pg.screenshot({ path: path.join(fotos, '4-ficha-meio.png') });
+await pg.evaluate(() => { const c = document.querySelector('.ficha-corpo'); c.scrollTop = 1500; });
+await espera(200);
+await pg.screenshot({ path: path.join(fotos, '5-ficha-fim.png') });
+// em volta (raio)
+await pg.evaluate(() => document.querySelector('#em-volta').click());
+await espera(600);
+await pg.screenshot({ path: path.join(fotos, '6-raio-varrendo.png') });
+await parado(pg); await espera(1800);
+r = await pg.evaluate(() => ({ raio: __E.filtro.raio, f: __E.filtrados.length, ordem: __E.ordem, aviso: document.querySelector('#avisos').innerText, maxDist: Math.max(...__E.filtrados.map(i => i.dist)) }));
+console.log('raio', JSON.stringify(r));
+confere(r.raio && r.raio.km === 2 && r.maxDist <= 2 && r.ordem === 'perto', 'raio de 2 km em volta do imóvel filtra por distância');
+await pg.screenshot({ path: path.join(fotos, '7-raio.png') });
+await pg.keyboard.press('Escape');
+r = await pg.evaluate(() => ({ aberta: !document.querySelector('#ficha').hidden, hash: location.hash }));
+confere(!r.aberta && (r.hash === '' || r.hash === '#'), 'Esc fecha a ficha e limpa o endereço');
+await pg.evaluate(() => document.querySelector('#limpar-tudo').click());
+r = await pg.evaluate(() => ({ f: __E.filtrados.length, busca: document.querySelector('#busca').value }));
+confere(r.f === 8296 && r.busca === '', 'limpar filtros volta aos 8.296');
+
+// área sem ruas detalhadas: tem de cair no quadrado de cima, sem erro
+await pg.evaluate(() => __E.mapa.jumpTo({ center: [-41.9, -21.25], zoom: 14 }));
+await parado(pg); await espera(800);
+r = await pg.evaluate(() => ({ terra: __E.mapa.queryRenderedFeatures({ layers: ['terra'] }).length, erros: window.__errosMapa.length, amostra: window.__errosMapa.slice(0, 4), pacotes: [...window.Mapa.Pacotes.abertos.keys()].length }));
+console.log('sem detalhe', JSON.stringify(r));
+confere(r.terra > 0, 'longe dos imóveis o mapa usa o quadrado de zoom menor');
+// rua a rua no Rio
+await pg.evaluate(() => __E.mapa.jumpTo({ center: [-43.186, -22.969], zoom: 15.2 }));
+await parado(pg); await espera(1200);
+r = await pg.evaluate(() => ({ ruas: __E.mapa.queryRenderedFeatures({ layers: ['via-menor'] }).length, rotulos: __E.mapa.queryRenderedFeatures({ layers: ['rot-rua'] }).length, pontos: __E.mapa.queryRenderedFeatures({ layers: ['ponto'] }).length, erros: window.__errosMapa.length, amostra: window.__errosMapa.slice(-3) }));
+console.log('rua a rua', JSON.stringify(r));
+confere(r.ruas > 0 && r.rotulos > 0, 'no zoom de rua aparecem ruas e nomes');
+await pg.screenshot({ path: path.join(fotos, '8-ruas.png') });
+await pg.evaluate(() => document.querySelector('#abrir-sobre').click());
+await espera(200);
+await pg.screenshot({ path: path.join(fotos, '9-sobre.png') });
+await pg.close();
+
+// ---------- link direto para um imóvel
+const id = JSON.parse(fs.readFileSync(path.join(raiz, 'data/imoveis.json'), 'utf8'))[4321].i;
+const pg2 = await abrir(1440, 900, '#imovel-' + id);
+await espera(1500);
+r = await pg2.evaluate(() => ({ aberta: !document.querySelector('#ficha').hidden, id: __E.aberto && __E.aberto.i }));
+confere(r.aberta && r.id === id, 'endereço com #imovel abre direto a ficha');
+await pg2.close();
+
+// ---------- planilha (com o recurso de salvar simulado)
+const pg3 = await navegador.newPage();
+await pg3.setViewport({ width: 1440, height: 900 });
+await pg3.setRequestInterception(true);
+pg3.on('request', r => { const u = r.url(); const m = /cdn\.jsdelivr\.net\/npm\/(maplibre-gl|pmtiles)@[\d.]+\/(dist\/[\w.-]+)$/.exec(u);
+  if (m) return r.respond({ status: 200, contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(path.resolve('node_modules', m[1], m[2])) });
+  if (u.includes('fonts.googleapis.com')) return r.respond({ status: 200, contentType: 'text/css', body: '' });
+  r.continue(); });
+await pg3.evaluateOnNewDocument(() => { window.claude = { use: async n => n === 'downloads' ? { save: async r => { window.__salvo = r; return { status: 'saved' }; } } : null }; });
+await pg3.goto(base + 'index.html', { waitUntil: 'domcontentloaded' });
+await pg3.waitForFunction(() => document.querySelector('#carregando').hidden && !document.querySelector('#baixar-lista').hidden, { timeout: 60000 });
+await pg3.type('#busca', 'niteroi'); await pg3.keyboard.press('Enter'); await espera(1500);
+await pg3.click('#baixar-lista'); await espera(400);
+r = await pg3.evaluate(() => { const t = window.__salvo.data.replace(/^\uFEFF/, '').trim().split('\r\n'); return { nome: window.__salvo.filename, linhas: t.length, colunas: [...new Set(t.map(l => l.split(';').length))], cab: t[0].slice(0, 90), um: t[1], aviso: document.querySelector('#toast').textContent }; });
+console.log('planilha', JSON.stringify(r));
+confere(r.linhas > 50 && r.colunas.length === 1 && r.colunas[0] === 24 && /\.csv$/.test(r.nome), 'planilha sai com uma linha por imóvel e 24 colunas em todas');
+await pg3.close();
+
+// ---------- celular
+const pm = await abrir(390, 844);
+await parado(pm); await espera(1800);
+await pm.screenshot({ path: path.join(fotos, '10-celular.png') });
+await pm.click('.cartao');
+await espera(1500);
+r = await pm.evaluate(() => { const f = document.querySelector('#ficha'); const c = f.querySelector('.ficha-corpo'); return { largura: f.getBoundingClientRect().width, sobra: c.scrollWidth - c.clientWidth, doc: document.documentElement.scrollWidth }; });
+console.log('celular', JSON.stringify(r));
+confere(r.largura === 390 && r.sobra <= 0 && r.doc <= 390, 'no celular a ficha ocupa a tela e nada vaza para o lado');
+await pm.screenshot({ path: path.join(fotos, '11-celular-ficha.png') });
+await pm.close();
+
+await navegador.close(); servidor.close();
+console.log('\nproblemas:', problemas.length); problemas.slice(0, 30).forEach(p => console.log(' -', p));
