@@ -6,8 +6,8 @@ lance máximo, vocação do imóvel (morar, aluguel, temporada) e alertas.
 
 Este repositório guarda duas coisas:
 
-1. **Os dados coletados**: a lista oficial de imóveis da Caixa, atualizada todo dia.
-2. **O motor**: os programas que coletam, validam e analisam esses dados.
+1. **Os dados coletados**: a lista oficial de imóveis da Caixa.
+2. **O motor**: os programas que validam e analisam esses dados.
 
 As telas do produto ficam em outro projeto e leem o que sai daqui.
 
@@ -15,8 +15,7 @@ As telas do produto ficam em outro projeto e leem o que sai daqui.
 
 ```
 coleta/
-  baixar_listas.sh       baixa as 27 listas estaduais do site da Caixa
-  processar_listas.py    valida, guarda a última versão boa e registra as mudanças
+  processar_listas.py    valida as listas, guarda a última versão boa e registra as mudanças
 dados/caixa/
   atual/UF.csv           última lista boa de cada estado (UTF-8, ordenada por número)
   mudancas/AAAA-MM-DD.csv  o que mudou em cada dia
@@ -26,29 +25,40 @@ dados/caixa/
 O histórico do Git é o arquivo diário: cada commit de coleta é a fotografia
 daquele dia.
 
-## Como a coleta funciona
+## Como a lista entra aqui
 
-A Caixa recusa acesso vindo de servidores de nuvem, então o download precisa
-sair de um computador com internet brasileira.
+A lista vem da página "Lista completa de imóveis" do site da Caixa
+(`venda-imoveis.caixa.gov.br/sistema/download-lista.asp`), que oferece um
+arquivo por estado e a opção "Todos".
 
-1. `baixar_listas.sh` roda nesse computador e grava as listas numa pasta de passagem.
-2. `processar_listas.py` compara cada lista com a versão que está no repositório.
-3. O resultado é gravado em `dados/caixa/` e enviado para cá.
+**O download não é automático.** A Caixa protege o site com verificação
+anti-robô (CAPTCHA). Em 02/12/2026 o download direto por programa foi
+desafiado na primeira tentativa, e depois de uma sequência de leituras
+automáticas pelo navegador a verificação passou a aparecer também ali. Essa
+verificação não é contornada neste projeto. A lista precisa ser baixada por
+uma pessoa, no navegador, ou vir de um canal autorizado.
+
+Com os arquivos baixados em mãos, o resto é automático:
 
 ```
-bash coleta/baixar_listas.sh PASTA_DE_PASSAGEM
-python3 coleta/processar_listas.py --brutas PASTA_DE_PASSAGEM --repo .
+python3 coleta/processar_listas.py --brutas PASTA_OU_ARQUIVOS --repo .
 ```
+
+O programa aceita a lista de um estado, a lista nacional ("Todos") ou várias
+de uma vez, com qualquer nome de arquivo. O estado de cada imóvel vem da
+coluna UF da própria lista.
 
 ## Cuidados já tratados
 
 - **Lista vazia.** A Caixa às vezes publica arquivos vazios (em 02/12/2026, 26
-  dos 27 estados estavam com 0 bytes). Lista vazia ou sem cabeçalho nunca
-  substitui a versão boa que já está no repositório.
-- **Lista incompleta.** Se a lista nova tiver menos da metade dos imóveis da
-  anterior, é marcada como suspeita e também não substitui.
+  dos 27 estados e a opção "Todos" estavam com 0 bytes). Lista vazia ou sem
+  cabeçalho nunca substitui a versão boa que já está no repositório.
+- **Lista incompleta.** Se a lista nova de um estado tiver menos da metade dos
+  imóveis da anterior, é marcada como suspeita e também não substitui.
+- **Mais de um arquivo para o mesmo estado.** Vale o de data de geração mais
+  recente.
 - **Primeira carga.** Na primeira vez de cada estado nada entra em `mudancas/`;
-  as mudanças começam a contar no dia seguinte.
+  as mudanças começam a contar na coleta seguinte.
 
 ## Colunas de `dados/caixa/atual/UF.csv`
 
