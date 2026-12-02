@@ -245,15 +245,19 @@ def main():
                 if res is None:
                     achados = process.extract(nuc, nomes, scorer=fuzz.ratio, score_cutoff=86, limit=5)
                     achados += process.extract(nuc, nomes, scorer=fuzz.token_sort_ratio,
-                                               score_cutoff=92, limit=5)
-                    if achados:
-                        melhor = None
-                        for nome, nota, _ in achados:
-                            for c in por_nucleo[mun][nome]:
-                                bonus = 4 if c["loc"] == bairro else 0
-                                chave_ord = (nota + bonus, c["n"])
-                                if melhor is None or chave_ord > melhor[0]:
-                                    melhor = (chave_ord, c, nota)
+                                               score_cutoff=95, limit=5)
+                    melhor = None
+                    for nome, nota, _ in achados:
+                        for c in por_nucleo[mun][nome]:
+                            mesmo_bairro = c["loc"] == bairro
+                            # Nome parecido só vale sozinho se for muito parecido;
+                            # abaixo disso, precisa estar no mesmo bairro.
+                            if nota < 91 and not mesmo_bairro:
+                                continue
+                            chave_ord = (nota + (4 if mesmo_bairro else 0), c["n"])
+                            if melhor is None or chave_ord > melhor[0]:
+                                melhor = (chave_ord, c, nota)
+                    if melhor:
                         res = (melhor[1], melhor[2], "aproximada")
         cache[chave] = res
         return res
