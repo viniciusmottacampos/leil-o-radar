@@ -84,17 +84,20 @@ python3 motor/montar_dados.py --uf RJ --repo . --saida PASTA/data
 # 2. a página
 python3 app/montar.py --saida PASTA
 
-# 3. conferir
+# 3. conferir as contas
 node app/testes/motor.test.js PASTA/data
-node app/testes/pagina.test.mjs PASTA FOTOS      # o sistema, no Chrome sem janela
-node app/testes/home.test.mjs PASTA              # a home e a passagem para o sistema
-node app/testes/abertura.test.mjs PASTA          # o sistema em condições ruins
+
+# 4. conferir a página no Chrome sem janela (uma vez: cd app/testes && npm install)
+cd app/testes
+node pagina.test.mjs PASTA FOTOS      # o sistema
+node home.test.mjs PASTA              # a home e a passagem para o sistema
+node abertura.test.mjs PASTA          # o sistema em condições ruins
 ```
 
-Os testes de página precisam de `puppeteer-core`, `maplibre-gl@4.7.1`,
-`three@0.128.0` e `@fontsource-variable/inter` instalados na pasta de onde
-rodam. `app/testes/banco-da-cena.mjs` desenha a cena 3D em vários pontos da
-rolagem numa folha só, para ajustar câmera e luz sem abrir a página.
+Os testes de página rodam de dentro de `app/testes`, que tem o seu próprio
+`package.json` (Chrome instalado em `/usr/bin/google-chrome`). O
+`banco-da-cena.mjs` desenha a cena 3D em vários pontos da rolagem numa folha
+só, para ajustar câmera e luz sem abrir a página.
 
 O mapa-base e as letras só precisam ser refeitos quando o recorte muda:
 
