@@ -89,6 +89,11 @@ node geo/conferir_pacotes.mjs PASTA
 - **Nota de 0 a 100**: 50 pontos de preço, 20 de confiança na referência, 15 de
   facilidade de compra e 15 de facilidade de revenda.
 
+A lista, a busca e a ficha não dependem do mapa: ele carrega depois, por conta
+própria, e se não vier a página avisa o motivo e segue funcionando. O teste
+`app/testes/abertura.test.mjs` abre a página em condições ruins (escondida,
+em segundo plano, biblioteca do mapa que não chega) para garantir isso.
+
 Todas as premissas ficam em `app/src/motor.js` e podem ser mudadas por quem
 usa, na própria página. O que a conta não vê: ocupação, dívidas, estado de
 conservação, vizinhança e o que está na matrícula.

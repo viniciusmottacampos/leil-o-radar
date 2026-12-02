@@ -215,6 +215,7 @@ input[type="range"] { width: 100%; accent-color: var(--farol); height: 22px; mar
 .carregando .anel::after { content: ""; position: absolute; inset: 0; background: conic-gradient(from 0deg, transparent 0 78%, rgba(255, 210, 31, .85) 100%); animation: gira 1.4s linear infinite; }
 .carregando p { margin: 0; color: var(--tinta-2); max-width: 46ch; }
 .carregando b { display: block; color: var(--tinta); font-size: 17px; font-stretch: 112%; margin-bottom: 4px; }
+.carregando .botao { margin: 16px auto 0; padding: 0 18px; }
 @keyframes gira { to { transform: rotate(360deg); } }
 
 /* ---------- ficha */
@@ -358,6 +359,10 @@ input[type="range"] { width: 100%; accent-color: var(--farol); height: 22px; mar
 .sobre p, .sobre li { font-size: 14px; color: var(--tinta-2); margin: 0 0 8px; max-width: 64ch; }
 .sobre ul { padding-left: 18px; margin: 0 0 8px; }
 .sobre .botao { width: 140px; margin-top: 16px; }
+.tecnico { margin-top: 18px; border-top: 1px solid var(--linha); padding-top: 12px; }
+.tecnico summary { cursor: pointer; font-size: 12.5px; color: var(--tinta-3); }
+.tecnico p { font-size: 12.5px; margin: 8px 0 6px; }
+.tecnico pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 11.5px; line-height: 1.5; color: var(--tinta-2); background: var(--mar); border: 1px solid var(--linha); border-radius: 6px; padding: 10px; user-select: all; -webkit-user-select: all; }
 .aviso-topo {
   position: absolute; z-index: 9; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--tinta); color: var(--mar);
   font-weight: 600; padding: 9px 16px; border-radius: 6px; font-size: 14px; box-shadow: 0 12px 30px rgba(0, 0, 0, .5); white-space: nowrap;

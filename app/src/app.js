@@ -29,8 +29,25 @@
   var CHAVE_PREMISSAS = 'radar-premissas-v1';
   var movimentoCurto = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  /* A fonte entra sem segurar o resto: se o Google Fonts demorar, a página segue com a fonte do sistema. */
+  try {
+    var folhaDaFonte = document.createElement('link');
+    folhaDaFonte.rel = 'stylesheet';
+    folhaDaFonte.href = 'https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap';
+    document.head.appendChild(folhaDaFonte);
+  } catch (e) { /* sem a fonte, vale a do sistema */ }
+
+  /* O mapa é opcional: a lista, a busca e a ficha funcionam sem ele. E.mapa só existe quando o mapa está pronto. */
+  var BIBLIOTECA_DO_MAPA = [
+    ['jsdelivr', 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js'],
+    ['unpkg', 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js'],
+    ['cdnjs', 'https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.js']
+  ];
+  var SOMA_DA_BIBLIOTECA = 'sha384-SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj';   // só roda o arquivo exato que foi testado
+
   var E = {
-    imoveis: [], meta: null, ref: null, ctx: null, prem: null, mapa: null,
+    imoveis: [], meta: null, ref: null, ctx: null, prem: null, mapa: null, mapaNovo: null, enquadrado: false,
+    diario: [], inicio: Date.now(), vigia: null,
     filtro: novoFiltro(), ordem: 'nota', seguir: true,
     filtrados: [], lista: [], limite: 60, porLocal: new Map(), porId: new Map(),
     cidades: [], bairros: [], cidadePorNome: new Map(), malhaMun: [], contCidade: new Map(),
@@ -57,50 +74,132 @@
     try { localStorage.setItem(CHAVE_PREMISSAS, JSON.stringify(E.prem)); } catch (e) { /* sem armazenamento: vale só nesta visita */ }
   }
 
+  /* ---------- diário técnico: o que aconteceu ao abrir, para achar defeito sem adivinhar */
+  function anotar(texto) {
+    if (E.diario.length < 80) E.diario.push(((Date.now() - E.inicio) / 1000).toFixed(1) + ' s  ' + texto);
+  }
+  window.addEventListener('error', function (e) {
+    anotar('erro: ' + (e && e.message ? e.message : 'sem detalhe') + (e && e.lineno ? ' (linha ' + e.lineno + ')' : ''));
+  });
+  window.addEventListener('unhandledrejection', function (e) {
+    var r = e && e.reason;
+    anotar('falha: ' + (r && r.message ? r.message : String(r)));
+  });
+
   /* ---------- carga */
   function json(url) {
-    return fetch(url).then(function (r) { if (!r.ok) throw new Error(url + ': ' + r.status); return r.json(); });
+    // Com prazo: sem resposta em 45 s conta como falha, e a mensagem diz qual arquivo foi.
+    var controle = typeof AbortController === 'function' ? new AbortController() : null;
+    var prazo = controle ? setTimeout(function () { controle.abort(); }, 45000) : null;
+    return fetch(url, controle ? { signal: controle.signal } : undefined).then(function (r) {
+      if (!r.ok) throw new Error('resposta ' + r.status);
+      return r.json();
+    }).then(function (dados) { clearTimeout(prazo); return dados; }, function (e) {
+      clearTimeout(prazo);
+      throw new Error(url + ' (' + (e && e.name === 'AbortError' ? 'demorou demais' : (e && e.message) || 'falha de rede') + ')');
+    });
+  }
+
+  /* A biblioteca do mapa vem de fora. Entra sem travar a página, com três endereços e prazo em cada um. */
+  function carregarBiblioteca() {
+    if (typeof maplibregl !== 'undefined') return Promise.resolve('já estava na página');
+    var k = 0;
+    function tentar() {
+      var fonte = BIBLIOTECA_DO_MAPA[k];
+      return new Promise(function (ok, falha) {
+        var s = document.createElement('script'), acabou = false;
+        var prazo = setTimeout(function () { fim(new Error('demorou demais')); }, 15000);
+        function fim(erro) {
+          if (acabou) return;
+          acabou = true;
+          clearTimeout(prazo);
+          if (erro) { anotar('biblioteca do mapa por ' + fonte[0] + ': ' + erro.message); falha(erro); } else ok(fonte[0]);
+        }
+        s.src = fonte[1]; s.integrity = SOMA_DA_BIBLIOTECA; s.crossOrigin = 'anonymous'; s.async = true;
+        s.onload = function () { fim(typeof maplibregl === 'undefined' ? new Error('veio sem o mapa') : null); };
+        s.onerror = function () { fim(new Error('não chegou')); };
+        document.head.appendChild(s);
+      }).catch(function (e) {
+        if (typeof maplibregl !== 'undefined') return fonte[0];
+        k++;
+        if (k < BIBLIOTECA_DO_MAPA.length) return tentar();
+        throw new Error('a biblioteca do mapa não chegou por nenhum dos três endereços');
+      });
+    }
+    return tentar();
+  }
+
+  /* O que aparece por cima da área do mapa enquanto ele não está pronto. */
+  function telaDoMapa(estado, titulo, texto) {
+    var c = $('#carregando');
+    if (estado === 'pronto') { c.classList.add('some'); setTimeout(function () { c.hidden = true; }, 600); return; }
+    c.hidden = false;
+    c.classList.remove('some');
+    $('.anel', c).hidden = estado === 'falhou';
+    $('b', c).textContent = titulo;
+    $('#carregando-txt').textContent = texto || '';
+    $('#mapa-de-novo').hidden = estado !== 'falhou';
   }
 
   function iniciar() {
-    var txt = $('#carregando-txt');
-    if (typeof maplibregl === 'undefined') {
-      $('#carregando .anel').hidden = true;
-      $('#carregando b').textContent = 'O mapa não carregou';
-      txt.textContent = 'A biblioteca do mapa vem de cdn.jsdelivr.net e não chegou. Confira a conexão, ou se a rede bloqueia esse endereço, e recarregue a página.';
-      return;
-    }
-    Promise.all(['data/imoveis.json', 'data/meta.json', 'data/referencias.json', 'data/malha.json', 'mapa/indice.json'].map(json))
+    anotar('página aberta, ' + window.innerWidth + ' x ' + window.innerHeight + ', ' + (document.visibilityState || ''));
+    var biblioteca = carregarBiblioteca();
+    biblioteca.catch(function () { /* tratado em iniciarMapa */ });
+    Promise.all(['data/imoveis.json', 'data/meta.json', 'data/referencias.json'].map(json))
       .then(function (r) {
-        var imoveis = r[0];
         E.meta = r[1]; E.ref = r[2];
         E.ctx = Motor.contexto(E.meta, E.ref);
         E.prem = lerPremissas();
-        preparar(imoveis);
+        preparar(r[0]);
         recalcular();
         montarControles();
-        txt.textContent = 'Desenhando o mapa';
-        return montarMapa(r[3], r[4]);
-      })
-      .then(function () {
         aplicarFiltros();
         ligarEventos();
-        ligarExtras();
-        var veioPeloEndereco = abrirPeloEndereco();
-        var c = $('#carregando');
-        c.classList.add('some');
-        setTimeout(function () { c.hidden = true; }, 600);
-        if (E.semMapaBase) avisar('Este navegador é antigo para o mapa de ruas. Os imóveis e as contas funcionam.');
-        if (!veioPeloEndereco) {
-          var t = $('#varredura');
-          Mapa.varrer(t, t.clientWidth / 2, t.clientHeight / 2, Math.hypot(t.clientWidth, t.clientHeight) / 2, '255,210,31');
-        }
+        anotar('lista pronta: ' + E.imoveis.length + ' imóveis');
+        // Daqui para baixo nada pode derrubar a lista, que já está funcionando.
+        try { ligarExtras(); abrirPeloEndereco(); } catch (e) { anotar('extras: ' + (e && e.message)); }
+        try { iniciarMapa(biblioteca); } catch (e) { mapaFalhou(e); }
       })
       .catch(function (e) {
-        $('#carregando .anel').hidden = true;
-        $('#carregando b').textContent = 'Os dados não carregaram';
-        txt.textContent = 'Recarregue a página. Se continuar, o arquivo que falhou foi: ' + (e && e.message ? e.message : 'desconhecido');
+        var motivo = e && e.message ? e.message : 'desconhecido';
+        anotar('os dados falharam: ' + motivo);
+        telaDoMapa('falhou', 'Os dados não carregaram', 'Recarregue a página. O que falhou: ' + motivo);
+        $('#mapa-de-novo').hidden = true;
+        $('#lista').innerHTML = '<p class="vazio">Os imóveis não carregaram. Recarregue a página.</p>';
       });
+  }
+
+  function iniciarMapa(biblioteca) {
+    telaDoMapa('espera', 'Carregando o mapa', 'A lista já funciona. O mapa chega em seguida.');
+    Promise.all([biblioteca || carregarBiblioteca(), json('data/malha.json'), json('mapa/indice.json')])
+      .then(function (r) {
+        anotar('biblioteca do mapa pronta (' + r[0] + ')');
+        montarMapa(r[1], r[2]);
+      })
+      .catch(mapaFalhou);
+    clearTimeout(E.vigia);
+    E.vigia = setTimeout(function () {
+      var c = $('#carregando');
+      if (E.mapa || c.hidden || $('.anel', c).hidden) return;      // ficou pronto, ou já falhou e avisou
+      anotar('o mapa ainda não ficou pronto');
+      $('#carregando-txt').textContent = 'Está demorando mais que o normal. A lista já funciona. Se o mapa não vier, tente de novo.';
+      $('#mapa-de-novo').hidden = false;
+    }, 40000);
+  }
+
+  function mapaFalhou(e) {
+    var motivo = e && e.message ? e.message : String(e);
+    anotar('o mapa falhou: ' + motivo);
+    if (E.mapaNovo) { try { E.mapaNovo.remove(); } catch (x) { /* já não existia */ } E.mapaNovo = null; }
+    telaDoMapa('falhou', 'O mapa não carregou',
+      (/webgl/i.test(motivo) ? 'Este visualizador não conseguiu ligar o desenho do mapa (WebGL).' : 'Motivo: ' + motivo + '.') +
+      ' A lista, a busca e as contas funcionam normalmente.');
+  }
+
+  function refazerMapa() {
+    anotar('nova tentativa de abrir o mapa');
+    if (E.mapaNovo) { try { E.mapaNovo.remove(); } catch (x) { /* já não existia */ } E.mapaNovo = null; }
+    iniciarMapa();
   }
 
   function preparar(imoveis) {
@@ -140,32 +239,63 @@
     E.semMapaBase = !Mapa.registrarProtocolo(indice, avisoDeRede);
     var folga = malha.filter(function (f) { return f.properties.t === 'f'; })[0];
     malha = malha.filter(function (f) { return f.properties.t !== 'f'; });
-    var mapa = E.mapa = new maplibregl.Map({
-      container: 'mapa', style: Mapa.estilo(folga && folga.geometry), bounds: ESTADO_LIMITES, fitBoundsOptions: { padding: 36 },
+    E.malhaMun = malha.filter(function (f) { return f.properties.t === 'm'; }).map(function (f) { return f.properties; });
+    var mapa = E.mapaNovo = new maplibregl.Map({
+      container: 'mapa', style: Mapa.estilo(folga && folga.geometry), center: [-42.9, -22.1], zoom: 7,
       minZoom: 5.5, maxZoom: 17.5, maxBounds: [[-49.5, -26.5], [-36.5, -17.5]],
       attributionControl: false, dragRotate: false, pitchWithRotate: false, touchPitch: false, fadeDuration: 120
     });
+    anotar('mapa criado, à espera do primeiro quadro na tela');
     mapa.touchZoomRotate.disableRotation();
     mapa.keyboard.disableRotation();
-    mapa.on('error', function () { /* letras fora das faixas que acompanham a página: o mapa segue sem elas */ });
-
-    E.malhaMun = malha.filter(function (f) { return f.properties.t === 'm'; }).map(function (f) { return f.properties; });
-    return new Promise(function (ok) {
-      var feito = false;
-      function pronto() {
-        if (feito) return;
-        feito = true;
+    var avisos = 0;
+    mapa.on('error', function (ev) {
+      if (avisos++ < 6) anotar('aviso do mapa: ' + (ev && ev.error && ev.error.message ? ev.error.message : 'sem detalhe'));
+    });
+    // O estilo só carrega quando a página está sendo desenhada. Se ela abrir escondida (aba em segundo
+    // plano, painel ainda fechado), isto espera o tempo que for: a lista não depende do mapa.
+    mapa.once('style.load', function () {
+      if (E.mapaNovo !== mapa) return;                 // foi trocado por uma nova tentativa
+      try {
         mapa.getSource('malha').setData({ type: 'FeatureCollection', features: malha });
         Mapa.camadasDosImoveis(mapa, Motor.FORTE);
         mapa.on('click', aoClicarMapa);
         mapa.on('mousemove', aoPassarNoMapa);
         mapa.on('mouseout', function () { esconderDica(); realcarCidade(null); });
         mapa.on('moveend', aoPararMapa);
-        ok();
+        mapa.on('resize', enquadrarInicio);
+        E.mapa = mapa; E.mapaNovo = null; E.enquadrado = false; E.realceCidade = null;
+        atualizarFonte();
+        atualizarCidades();
+        desenharRaio();
+        if (E.aberto) mapa.getSource('escolhido').setData(Mapa.pontoGeo(E.aberto.lo, E.aberto.la));
+        enquadrarInicio();
+        telaDoMapa('pronto');
+        anotar('mapa pronto');
+        if (E.semMapaBase) avisar('Este navegador é antigo para o mapa de ruas. Os imóveis e as contas funcionam.');
+        if (!E.aberto && !temFiltro()) {
+          var t = $('#varredura');
+          Mapa.varrer(t, t.clientWidth / 2, t.clientHeight / 2, Math.hypot(t.clientWidth, t.clientHeight) / 2, '255,210,31');
+        }
+      } catch (e) {
+        E.mapa = null;
+        try { mapa.remove(); } catch (x) { /* já não existia */ }
+        mapaFalhou(e);
       }
-      if (mapa.style && mapa.style._loaded) pronto(); else mapa.once('style.load', pronto);
-      setTimeout(pronto, 4000);
     });
+  }
+
+  /* Primeira vista do mapa. Se ele nasceu sem tamanho (página escondida), espera o primeiro redimensionamento. */
+  function enquadrarInicio() {
+    if (E.enquadrado || !E.mapa) return;
+    var c = E.mapa.getContainer();
+    if (!(c.clientWidth > 0 && c.clientHeight > 0)) return;
+    E.enquadrado = true;
+    var F = E.filtro;
+    if (F.raio) enquadrarRaio(false);
+    else if (E.aberto) E.mapa.easeTo({ center: [E.aberto.lo, E.aberto.la], zoom: E.aberto.pz >= 3 ? 12.5 : 14.6, offset: desvio(), duration: 0 });
+    else if (F.regiao || F.tokens.length || F.ponto) enquadrar(E.filtrados);
+    else E.mapa.fitBounds(ESTADO_LIMITES, { padding: 36, duration: 0 });
   }
 
   var redeTimer = null;
@@ -193,7 +323,7 @@
       feicoes.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [a.lo, a.la] },
         properties: { n: g.itens.length, fortes: g.fortes, nota: g.nota, id: g.id, pmin: g.pmin, aprox: a.pz >= 3 ? 1 : 0 } });
     });
-    var fonte = E.mapa.getSource('imoveis');
+    var fonte = E.mapa && E.mapa.getSource('imoveis');
     if (fonte) fonte.setData({ type: 'FeatureCollection', features: feicoes });
   }
 
@@ -206,6 +336,7 @@
       if (c.n > max) max = c.n;
     });
     E.contCidade = cont;
+    if (!E.mapa) return;
     E.malhaMun.forEach(function (m) {
       var x = cont.get(E.cidadePorNome.get(m.nome));
       E.mapa.setFeatureState({ source: 'malha', id: m.cod }, { peso: x ? Math.log(1 + x.n) / Math.log(1 + max) : 0 });
@@ -213,7 +344,7 @@
   }
 
   function realcarCidade(cod) {
-    if (E.realceCidade === cod) return;
+    if (!E.mapa || E.realceCidade === cod) return;
     if (E.realceCidade) E.mapa.setFeatureState({ source: 'malha', id: E.realceCidade }, { realce: false });
     if (cod) E.mapa.setFeatureState({ source: 'malha', id: cod }, { realce: true });
     E.realceCidade = cod;
@@ -303,7 +434,7 @@
   function desvio() { return fichaAoLado() ? [-226, 0] : [0, 0]; }
 
   function enquadrar(itens) {
-    if (!itens.length) return;
+    if (!itens.length || !E.mapa) return;
     var w = Infinity, s = Infinity, l = -Infinity, n = -Infinity;
     itens.forEach(function (im) { if (im.lo < w) w = im.lo; if (im.lo > l) l = im.lo; if (im.la < s) s = im.la; if (im.la > n) n = im.la; });
     E.semLimites = true;
@@ -536,7 +667,7 @@
 
   /* ---------- raio */
   function desenharRaio() {
-    var f = E.filtro.raio, fonte = E.mapa.getSource('raio');
+    var f = E.filtro.raio, fonte = E.mapa && E.mapa.getSource('raio');
     if (fonte) fonte.setData(f ? Mapa.circuloGeo(f.lo, f.la, f.km) : { type: 'FeatureCollection', features: [] });
   }
 
@@ -551,7 +682,7 @@
 
   function definirRaio(la, lo) {
     E.raioArmado = false;
-    E.mapa.getCanvas().style.cursor = '';
+    if (E.mapa) E.mapa.getCanvas().style.cursor = '';
     E.filtro.raio = { la: la, lo: lo, km: RAIOS[+$('#raio-km').value] };
     E.filtro.ponto = null;
     $('#ferr-raio').setAttribute('aria-pressed', 'true');
@@ -566,7 +697,7 @@
 
   function enquadrarRaio(comVarredura) {
     var f = E.filtro.raio;
-    if (!f) return;
+    if (!f || !E.mapa) return;
     var dLa = f.km / 110.574, dLo = f.km / (111.320 * Math.cos(f.la * Math.PI / 180));
     E.semLimites = true;
     E.raioPendente = !!comVarredura;
@@ -575,7 +706,7 @@
 
   function varrerRaio() {
     var f = E.filtro.raio;
-    if (!f) return;
+    if (!f || !E.mapa) return;
     var c = E.mapa.project([f.lo, f.la]);
     var borda = E.mapa.project([f.lo + f.km / (111.320 * Math.cos(f.la * Math.PI / 180)), f.la]);
     Mapa.varrer($('#varredura'), c.x, c.y, Math.abs(borda.x - c.x), '255,92,203');
@@ -583,7 +714,7 @@
 
   function tirarRaio() {
     E.filtro.raio = null; E.raioArmado = false;
-    E.mapa.getCanvas().style.cursor = '';
+    if (E.mapa) E.mapa.getCanvas().style.cursor = '';
     $('#ferr-raio').setAttribute('aria-pressed', 'false');
     $('#painel-raio').hidden = true;
     opcaoPerto(false);
@@ -605,9 +736,9 @@
     var corpo = $('.ficha-corpo', f);
     if (corpo) corpo.scrollTop = 0;
     f.focus({ preventScroll: true });
-    E.mapa.getSource('escolhido').setData(Mapa.pontoGeo(im.lo, im.la));
+    if (E.mapa) E.mapa.getSource('escolhido').setData(Mapa.pontoGeo(im.lo, im.la));
     marcarCartao();
-    if (!op.semMover) {
+    if (E.mapa && !op.semMover) {
       E.congelaAte = performance.now() + 1600;   // a lista não muda só porque o mapa foi até o imóvel
       var z = Math.max(E.mapa.getZoom(), im.pz >= 3 ? 12.5 : 14.6);
       E.mapa.easeTo({ center: [im.lo, im.la], zoom: z, offset: desvio(), duration: movimentoCurto ? 0 : 900 });
@@ -620,7 +751,7 @@
     E.aberto = null;
     $('#ficha').hidden = true;
     $('#app').classList.remove('com-ficha');
-    E.mapa.getSource('escolhido').setData({ type: 'FeatureCollection', features: [] });
+    if (E.mapa) E.mapa.getSource('escolhido').setData({ type: 'FeatureCollection', features: [] });
     marcarCartao();
     try { if (location.hash) location.hash = ''; } catch (e) { /* idem */ }
   }
@@ -987,8 +1118,10 @@
       '<h3>A nota</h3><p>De 0 a 100: ' + Motor.PESOS.preco + ' pontos para o preço frente ao valor de referência, ' + Motor.PESOS.confianca + ' para a confiança nessa referência, ' + Motor.PESOS.facilidade + ' para a facilidade de compra e ' + Motor.PESOS.liquidez + ' para a facilidade de revenda. De ' + Motor.FORTE + ' para cima é oportunidade forte.</p>' +
       '<h3>O que a conta não vê</h3><ul><li>Se o imóvel está ocupado e quanto custa desocupar.</li><li>Dívidas de IPTU e condomínio e quem paga cada uma.</li><li>O estado de conservação e a vizinhança.</li><li>O que está na matrícula: penhoras, ações, restrições.</li></ul>' +
       '<p>Use o Radar para achar e comparar. Antes do lance, leia o edital e a matrícula e, se puder, visite.</p>' +
-      '<button class="botao" id="fechar-sobre">Entendi</button>';
+      '<button class="botao" id="fechar-sobre">Entendi</button>' +
+      '<details class="tecnico"><summary>Detalhes técnicos</summary><p>Se algo não abrir, copie o texto abaixo e mande para quem cuida do Radar.</p><pre id="diario"></pre></details>';
     $('#sobre-corpo').innerHTML = h;
+    $('#diario').textContent = E.diario.concat(['mapa: ' + (E.mapa ? 'pronto' : 'não está pronto'), String(navigator.userAgent).slice(0, 140)]).join('\n');
     $('#sobre').hidden = false;
     $('#sobre-corpo').focus({ preventScroll: true });
   }
@@ -1072,12 +1205,12 @@
     });
     lista.addEventListener('mouseover', function (e) {
       var c = e.target.closest('.cartao');
-      var fonte = E.mapa.getSource('realce');
+      var fonte = E.mapa && E.mapa.getSource('realce');
       if (!fonte) return;
       if (c) { var im = E.imoveis[+c.dataset.k]; fonte.setData(Mapa.pontoGeo(im.lo, im.la)); }
     });
     lista.addEventListener('mouseleave', function () {
-      var fonte = E.mapa.getSource('realce');
+      var fonte = E.mapa && E.mapa.getSource('realce');
       if (fonte) fonte.setData({ type: 'FeatureCollection', features: [] });
     });
 
@@ -1086,7 +1219,9 @@
     $('#abrir-sobre').addEventListener('click', abrirSobre);
     $('#sobre').addEventListener('click', function (e) { if (e.target === this || e.target.closest('#fechar-sobre')) fecharSobre(); });
 
+    $('#mapa-de-novo').addEventListener('click', refazerMapa);
     $('#ferr-raio').addEventListener('click', function () {
+      if (!E.mapa) { avisar('O mapa ainda está carregando'); return; }
       if (E.raioArmado) { E.raioArmado = false; this.setAttribute('aria-pressed', E.filtro.raio ? 'true' : 'false'); $('#painel-raio').hidden = !E.filtro.raio; $('#raio-instrucao').hidden = true; E.mapa.getCanvas().style.cursor = ''; }
       else if (E.filtro.raio) { $('#painel-raio').hidden = !$('#painel-raio').hidden; }
       else armarRaio();
@@ -1106,10 +1241,10 @@
       this.setAttribute('aria-pressed', E.seguir ? 'true' : 'false');
       atualizarLista(true);
     });
-    $('#zoom-mais').addEventListener('click', function () { E.mapa.zoomIn({ duration: movimentoCurto ? 0 : 250 }); });
-    $('#zoom-menos').addEventListener('click', function () { E.mapa.zoomOut({ duration: movimentoCurto ? 0 : 250 }); });
+    $('#zoom-mais').addEventListener('click', function () { if (E.mapa) E.mapa.zoomIn({ duration: movimentoCurto ? 0 : 250 }); });
+    $('#zoom-menos').addEventListener('click', function () { if (E.mapa) E.mapa.zoomOut({ duration: movimentoCurto ? 0 : 250 }); });
     $('#ferr-estado').addEventListener('click', function () {
-      E.mapa.fitBounds(ESTADO_LIMITES, { padding: margens(), duration: movimentoCurto ? 0 : 900 });
+      if (E.mapa) E.mapa.fitBounds(ESTADO_LIMITES, { padding: margens(), duration: movimentoCurto ? 0 : 900 });
     });
 
     var ficha = $('#ficha');
