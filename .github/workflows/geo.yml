@@ -1,0 +1,76 @@
+name: Preparar mapa e coordenadas
+
+# Localiza os imóveis (CNEFE/IBGE) e monta o mapa-base que roda dentro da
+# página. Precisa de internet aberta, por isso roda aqui. O resultado vai
+# para a branch geo-saida.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "geo/**"
+      - ".github/workflows/geo.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: geo
+  cancel-in-progress: true
+
+jobs:
+  geo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      TOKEN: ${{ github.token }}
+    steps:
+      - name: Baixar o repositório
+        run: |
+          git init -q .
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch -q --depth 1 origin "${GITHUB_REF_NAME}"
+          git checkout -q -B "${GITHUB_REF_NAME}" FETCH_HEAD
+
+      - name: Ferramentas
+        run: |
+          python3 -m pip install -q --break-system-packages duckdb rapidfuzz || python3 -m pip install -q duckdb rapidfuzz
+          url=$(curl -s -H "Authorization: Bearer ${TOKEN}" https://api.github.com/repos/protomaps/go-pmtiles/releases/latest \
+            | python3 -c "import json,sys; r=json.load(sys.stdin); print([a['browser_download_url'] for a in r['assets'] if 'Linux_x86_64' in a['name'] and a['name'].endswith('.tar.gz')][0])")
+          echo "pmtiles: $url"
+          mkdir -p "$HOME/bin"
+          curl -sL "$url" | tar xz -C "$HOME/bin" pmtiles
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+          "$HOME/bin/pmtiles" version
+
+      - name: Baixar o CNEFE do RJ (IBGE)
+        run: |
+          U="https://ftp.ibge.gov.br/Cadastro_Nacional_de_Enderecos_para_Fins_Estatisticos/Censo_Demografico_2022/Arquivos_CNEFE/CSV/UF/33_RJ.zip"
+          curl -fL --retry 4 --retry-delay 10 -o cnefe.zip "$U" \
+            || curl -fL --retry 4 --retry-delay 10 --ciphers 'DEFAULT:@SECLEVEL=1' -o cnefe.zip "$U"
+          ls -la cnefe.zip
+          mkdir -p cnefe && unzip -o -q cnefe.zip -d cnefe && ls -la cnefe
+          head -c 1500 cnefe/*.csv | head -4
+
+      - name: Localizar os imóveis
+        run: |
+          mkdir -p saida
+          python3 geo/geocodificar.py --lista dados/caixa/atual/RJ.csv --cnefe "$(ls cnefe/*.csv | head -1)" \
+            --municipios geo/municipios-rj.json --saida saida
+
+      - name: Montar o mapa-base
+        continue-on-error: true
+        run: bash geo/mapa_base.sh saida
+
+      - name: Publicar o resultado na branch geo-saida
+        if: always()
+        run: |
+          cd saida
+          ls -la . mapa 2>/dev/null || true
+          git init -q .
+          git checkout -q -b geo-saida
+          git add -A
+          git -c user.name="radar-leiloes" -c user.email="radar-leiloes@users.noreply.github.com" \
+            commit -q -m "Coordenadas e mapa-base ($(date -u +%F))" || exit 0
+          git push -q -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" geo-saida
