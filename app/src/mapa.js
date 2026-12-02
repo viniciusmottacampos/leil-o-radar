@@ -1,14 +1,15 @@
-/* Mapa do Radar: pacotes do mapa-base, estilo "carta noturna" e camadas dos imóveis. */
+/* Mapa do Radar: pacotes do mapa-base, estilo em preto e cinza do design system e camadas dos imóveis.
+   O verde marca oportunidade e busca; o branco marca o que está escolhido. */
 var Mapa = (function () {
   'use strict';
 
   var COR = {
-    mar: '#06131e', terra: '#0f202c', mata: '#0c2428', parque: '#10292b', urbano: '#14293a',
-    industria: '#162733', areia: '#28343c', rocha: '#14262f', lago: '#081a28', rio: '#0d2a3d',
-    rua: '#223c4f', avenida: '#2f5067', expressa: '#426a83', trilho: '#2b4252', predio: '#183042',
-    divisa: '#4f8196', divisaMun: '#27465a', grade: '#132c3b',
-    rotCidade: '#e2edf3', rotVila: '#a9bcc8', rotBairro: '#7d97a8', rotRua: '#6f8a9b', rotAgua: '#3f6b85',
-    agua: '#35c2b4', farol: '#ffd21f', magenta: '#ff5ccb', apagado: '#58788c', painel: '#0b1a26', tinta: '#eaf2f6'
+    mar: '#000000', terra: '#1d1d1f', mata: '#202022', parque: '#232325', urbano: '#262628',
+    industria: '#242426', areia: '#2c2c2e', rocha: '#202022', lago: '#0a0a0b', rio: '#0a0a0b',
+    rua: '#3a3a3c', avenida: '#515154', expressa: '#6e6e73', trilho: '#3a3a3c', predio: '#2c2c2e',
+    divisa: '#6e6e73', divisaMun: '#48484a', grade: '#151516',
+    rotCidade: '#f5f5f7', rotVila: '#c7c7cc', rotBairro: '#a1a1a6', rotRua: '#86868b', rotAgua: '#636366',
+    claro: '#d2d2d7', farol: '#b3f302', escolhido: '#ffffff', apagado: '#636366', painel: '#1d1d1f', tinta: '#f5f5f7'
   };
 
   /* ---------- pacotes do mapa-base
@@ -109,7 +110,7 @@ var Mapa = (function () {
     for (var i = 0; i < arguments.length; i++) a.push(arguments[i]);
     return a;
   }
-  var NOTA_COR = ['interpolate', ['linear'], ['get', 'nota'], 30, COR.apagado, 62, COR.agua, 85, COR.farol];
+  var NOTA_COR = ['interpolate', ['linear'], ['get', 'nota'], 30, COR.apagado, 70, COR.claro, 85, COR.farol];
   // Quando o nome de uma cidade cai em cima de um grupo de imóveis, ele tenta ficar abaixo, acima ou ao lado.
   var DESVIOS = ['center', [0, 0], 'top', [0, 2.1], 'bottom', [0, -2.1], 'left', [2.3, 0], 'right', [-2.3, 0]];
 
@@ -143,8 +144,8 @@ var Mapa = (function () {
         'bare_rock', COR.rocha,
         'rgba(0,0,0,0)'] } }),
       { id: 'cidade-cor', type: 'fill', source: 'malha', filter: ['==', ['get', 't'], 'm'], maxzoom: 10.5,
-        paint: { 'fill-color': COR.agua,
-          'fill-opacity': porZoom(6, ['*', 0.3, ['coalesce', ['feature-state', 'peso'], 0]], 9, ['*', 0.2, ['coalesce', ['feature-state', 'peso'], 0]], 10.5, 0) } },
+        paint: { 'fill-color': COR.tinta,
+          'fill-opacity': porZoom(6, ['*', 0.14, ['coalesce', ['feature-state', 'peso'], 0]], 9, ['*', 0.09, ['coalesce', ['feature-state', 'peso'], 0]], 10.5, 0) } },
       { id: 'fora', type: 'fill', source: 'malha', filter: ['==', ['get', 't'], 'x'], maxzoom: 9.6,
         paint: { 'fill-color': COR.mar, 'fill-opacity': porZoom(6, 0.6, 8.2, 0.6, 9.6, 0) } },
       base('agua', 'fill', 'water', { filter: ['all', poligono, ['!=', ['get', 'kind'], 'swimming_pool']],
@@ -184,7 +185,7 @@ var Mapa = (function () {
       base('divisa-uf', 'line', 'boundaries', { filter: ['==', ['get', 'kind_detail'], 4],
         paint: { 'line-color': COR.divisa, 'line-width': porZoom(6, 0.8, 12, 1.6), 'line-dasharray': [4, 2] } }),
       { id: 'estado-brilho', type: 'line', source: 'malha', filter: ['==', ['get', 't'], 'e'], maxzoom: 9.6,
-        paint: { 'line-color': COR.agua, 'line-width': 7, 'line-blur': 7, 'line-opacity': porZoom(6, 0.4, 8.2, 0.3, 9.6, 0) } },
+        paint: { 'line-color': COR.farol, 'line-width': 7, 'line-blur': 7, 'line-opacity': porZoom(6, 0.26, 8.2, 0.2, 9.6, 0) } },
 
       base('rot-agua', 'symbol', 'water', (function () {
         var r = rotulo('noto-regular', porZoom(7, 10.5, 13, 13), COR.rotAgua);
@@ -219,7 +220,7 @@ var Mapa = (function () {
       })()),
       base('rot-cidade-fora', 'symbol', 'places', (function () {
         // cidades dos estados vizinhos: ficam, mas apagadas
-        var r = rotulo('noto-regular', porZoom(6, 10, 12, 13), '#4f6878');
+        var r = rotulo('noto-regular', porZoom(6, 10, 12, 13), '#515154');
         r.filter = ['all', ['==', ['get', 'kind'], 'locality'], ['==', ['get', 'kind_detail'], 'city'], ['<=', ['get', 'min_zoom'], ['+', ['zoom'], 0.5]],
                     dentroDe ? ['!', ['within', dentroDe]] : false];
         r.layout['symbol-sort-key'] = ['get', 'sort_key'];
@@ -260,15 +261,15 @@ var Mapa = (function () {
     var raioGrupo = ['interpolate', ['linear'], ['ln', ['get', 'n']], 0, 10, 3, 15, 6, 23, 9, 33];
     var ehGrupo = ['has', 'point_count'], ehPonto = ['!', ['has', 'point_count']];
     var varios = ['>', ['get', 'n'], 1], aprox = ['==', ['get', 'aprox'], 1];
-    // Aro do grupo: sem nenhuma oportunidade forte, vai do cinza ao verde-água pela melhor nota;
-    // com fortes, puxa para o amarelo conforme a parte que elas ocupam do grupo.
+    // Aro do grupo: sem nenhuma oportunidade forte, vai do cinza escuro ao claro pela melhor nota;
+    // com fortes, puxa para o verde conforme a parte que elas ocupam do grupo.
     var corGrupo = ['case', ['==', ['get', 'fortes'], 0],
-      ['interpolate', ['linear'], ['get', 'nota'], 30, COR.apagado, 70, COR.agua],
-      ['interpolate', ['linear'], ['/', ['get', 'fortes'], ['get', 'n']], 0, COR.agua, 0.2, COR.farol]];
+      ['interpolate', ['linear'], ['get', 'nota'], 30, COR.apagado, 70, COR.claro],
+      ['interpolate', ['linear'], ['/', ['get', 'fortes'], ['get', 'n']], 0, COR.claro, 0.2, COR.farol]];
 
     mapa.addSource('raio', { type: 'geojson', data: vazio });
-    mapa.addLayer({ id: 'raio-fundo', type: 'fill', source: 'raio', paint: { 'fill-color': COR.magenta, 'fill-opacity': 0.06 } });
-    mapa.addLayer({ id: 'raio-linha', type: 'line', source: 'raio', paint: { 'line-color': COR.magenta, 'line-width': 1.6, 'line-dasharray': [3, 2] } });
+    mapa.addLayer({ id: 'raio-fundo', type: 'fill', source: 'raio', paint: { 'fill-color': COR.farol, 'fill-opacity': 0.07 } });
+    mapa.addLayer({ id: 'raio-linha', type: 'line', source: 'raio', paint: { 'line-color': COR.farol, 'line-width': 1.6, 'line-dasharray': [3, 2] } });
 
     mapa.addSource('imoveis', {
       type: 'geojson', data: vazio, cluster: true, clusterMaxZoom: 12, clusterRadius: 46,
@@ -306,7 +307,7 @@ var Mapa = (function () {
       paint: { 'circle-radius': 13, 'circle-opacity': 0, 'circle-stroke-width': 1.5, 'circle-stroke-color': COR.tinta } });
     mapa.addSource('escolhido', { type: 'geojson', data: vazio });
     mapa.addLayer({ id: 'escolhido', type: 'circle', source: 'escolhido',
-      paint: { 'circle-radius': porZoom(8, 12, 15, 18), 'circle-opacity': 0, 'circle-stroke-width': 2.6, 'circle-stroke-color': COR.magenta } });
+      paint: { 'circle-radius': porZoom(8, 12, 15, 18), 'circle-opacity': 0, 'circle-stroke-width': 2.6, 'circle-stroke-color': COR.escolhido } });
   }
 
   function pontoGeo(lo, la) {

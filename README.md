@@ -34,7 +34,9 @@ motor/
   montar_dados.py        junta lista e coordenadas e calcula o valor de referência
   referencias-rj.json    aluguel, venda e temporada: números públicos, com fonte e mês
 app/
-  src/                   a página: index.html, style.css, motor.js (contas), mapa.js, app.js
+  src/                   a página, em duas vistas no mesmo arquivo:
+                           sistema: index.html, style.css, motor.js (contas), mapa.js, app.js
+                           home:    home.css, cena.js (cena 3D), home.js
   montar.py              junta tudo num index.html pronto para publicar
   letras.py              prepara as letras do mapa
   testes/                confere as contas (node) e a página (Chrome sem janela)
@@ -51,6 +53,28 @@ daquele dia.
 Um arquivo só (`index.html`) mais dados em JSON. Roda em qualquer hospedagem
 de arquivos estáticos. A versão do RJ está publicada como artefato do Claude.
 
+São duas vistas no mesmo arquivo, trocadas pelo endereço:
+
+- **Home** (sem nada depois do `#`): a apresentação. Uma cena 3D presa à
+  rolagem sai do mapa do estado, mergulha no endereço de um imóvel de verdade,
+  monta uma casa e a explode peça por peça; cada peça explica uma parte da
+  conta (terreno: localização; fundação: valor de referência; paredes: custo;
+  cômodos: vocação; telhado: teto do lance; porta: anúncio da Caixa). Os
+  números são calculados na hora pelo mesmo `motor.js` da ficha, e os cartões
+  de funções usam os mesmos componentes do sistema. A casa é um modelo
+  ilustrativo; o estado, os pontos e as ruas vêm dos dados.
+- **Sistema** (`#radar` para a lista, `#imovel-NÚMERO` para uma ficha): mapa,
+  busca, filtros, lista e ficha.
+
+O visual segue um design system só, declarado no começo do `style.css`:
+branco e cinza para ler, preto nos palcos e no mapa, verde `#b3f302` para ação
+e oportunidade. Em aparelhos da Apple a fonte é a do sistema; nos outros, Inter.
+
+As duas bibliotecas de fora, MapLibre GL JS 4.7.1 (mapa) e three.js r128
+(cena 3D), vêm de CDN com versão fixada e soma de conferência. Cada uma só é
+baixada quando a sua vista aparece. Sem aceleração gráfica (WebGL), a home vira
+texto corrido e o sistema mostra a lista e explica como ligar o mapa.
+
 Como refazer, depois de uma lista nova:
 
 ```
@@ -62,7 +86,15 @@ python3 app/montar.py --saida PASTA
 
 # 3. conferir
 node app/testes/motor.test.js PASTA/data
+node app/testes/pagina.test.mjs PASTA FOTOS      # o sistema, no Chrome sem janela
+node app/testes/home.test.mjs PASTA              # a home e a passagem para o sistema
+node app/testes/abertura.test.mjs PASTA          # o sistema em condições ruins
 ```
+
+Os testes de página precisam de `puppeteer-core`, `maplibre-gl@4.7.1`,
+`three@0.128.0` e `@fontsource-variable/inter` instalados na pasta de onde
+rodam. `app/testes/banco-da-cena.mjs` desenha a cena 3D em vários pontos da
+rolagem numa folha só, para ajustar câmera e luz sem abrir a página.
 
 O mapa-base e as letras só precisam ser refeitos quando o recorte muda:
 

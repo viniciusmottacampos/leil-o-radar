@@ -1,8 +1,5 @@
-// Sobe a página montada num servidor local e confere no Chrome sem janela:
-// lista, filtros, busca, ficha, lance, premissas, raio, mapa de ruas, celular e planilha.
-// Precisa de: npm install puppeteer-core maplibre-gl@4.7.1 @fontsource-variable/archivo
-// e de um Chrome em /usr/bin/google-chrome. Rode da pasta onde está o node_modules.
-// Uso: node app/testes/pagina.test.mjs PASTA_DA_PAGINA PASTA_DAS_FOTOS
+// Sobe a página montada num servidor local e confere no Chrome sem janela.
+// Uso: node testar.mjs PASTA_DA_PAGINA PASTA_DAS_FOTOS
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,7 +8,7 @@ import puppeteer from 'puppeteer-core';
 const [raiz, fotos] = process.argv.slice(2);
 fs.mkdirSync(fotos, { recursive: true });
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.bin': 'application/octet-stream', '.woff2': 'font/woff2' };
-const FONTE = path.resolve('node_modules/@fontsource-variable/archivo/files/archivo-latin-standard-normal.woff2');
+const FONTE = path.resolve('node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2');
 
 const servidor = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
@@ -39,7 +36,7 @@ async function abrir(largura, altura, hash) {
   await pg.setRequestInterception(true);
   pg.on('request', r => {
     const u = r.url();
-    if (u.includes('fonts.googleapis.com')) return r.respond({ status: 200, contentType: 'text/css', body: `@font-face{font-family:"Archivo";src:url(${base}__fonte.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;}` });
+    if (u.includes('fonts.googleapis.com')) return r.respond({ status: 200, contentType: 'text/css', body: `@font-face{font-family:"Inter";src:url(${base}__fonte.woff2) format("woff2");font-weight:100 900;}` });
     if (u.startsWith('https://cdn.jsdelivr.net/npm/')) {   // as bibliotecas vêm do pacote npm da mesma versão
       const m = /npm\/(maplibre-gl|pmtiles)@[\d.]+\/(dist\/[\w.-]+)$/.exec(u);
       if (m) return r.respond({ status: 200, contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(path.resolve('node_modules', m[1], m[2])) });
@@ -51,7 +48,7 @@ async function abrir(largura, altura, hash) {
   pg.on('pageerror', e => problemas.push('erro na página: ' + String(e).slice(0, 400)));
   pg.on('requestfailed', r => { if (r.url().startsWith(base)) problemas.push('falhou: ' + r.url() + ' ' + (r.failure() && r.failure().errorText)); });
   pg.on('response', r => { if (r.status() >= 400 && r.url().startsWith(base)) problemas.push(`resposta ${r.status()}: ${r.url().replace(base, '')}`); });
-  await pg.goto(base + 'index.html' + (hash || ''), { waitUntil: 'domcontentloaded' });
+  await pg.goto(base + 'index.html' + (hash || '#radar'), { waitUntil: 'domcontentloaded' });
   await pg.waitForFunction(() => document.querySelector('#carregando') && document.querySelector('#carregando').hidden, { timeout: 60000 });
   await pg.evaluate(() => { window.__errosMapa = []; window.__E.mapa.on('error', e => window.__errosMapa.push(String(e.error && e.error.message || e.error).slice(0, 160))); });
   return pg;
@@ -63,10 +60,10 @@ const confere = (cond, texto) => { console.log((cond ? 'ok   ' : 'FALHA') + ' ' 
 // ---------- tela larga
 const pg = await abrir(1440, 900);
 await parado(pg); await espera(1800);
-let r = await pg.evaluate(() => ({ cartoes: document.querySelectorAll('.cartao').length, contagem: document.querySelector('#contagem').innerText, selo: document.querySelector('#selo-data').textContent,
+let r = await pg.evaluate(() => ({ cartoes: document.querySelectorAll('#lista .cartao').length, contagem: document.querySelector('#contagem').innerText, selo: document.querySelector('#selo-data').textContent,
   filtrados: __E.filtrados.length, lista: __E.lista.length, zoom: __E.mapa.getZoom().toFixed(2), terra: __E.mapa.queryRenderedFeatures({ layers: ['terra'] }).length,
   grupos: __E.mapa.queryRenderedFeatures({ layers: ['grupo'] }).length, cidades: __E.mapa.queryRenderedFeatures({ layers: ['cidade-cor'] }).length, fonte: getComputedStyle(document.body).fontFamily,
-  fonteOk: document.fonts.check('16px Archivo') }));
+  fonteOk: document.fonts.check('16px Inter') }));
 console.log('inicial', JSON.stringify(r));
 confere(r.cartoes === 60 && r.filtrados === 8296, 'lista inicial com 60 cartões e 8.296 imóveis filtrados');
 confere(r.terra > 0 && r.grupos > 0 && r.cidades > 0, 'mapa-base, grupos e municípios desenhados');
@@ -110,7 +107,7 @@ await pg.evaluate(() => document.querySelector('#ferr-estado').click());
 await espera(1200); await parado(pg); await espera(300);
 
 // ficha
-await pg.click('.cartao');
+await pg.click('#lista .cartao');
 await espera(1400); await parado(pg); await espera(500);
 r = await pg.evaluate(() => { const f = document.querySelector('#ficha'); return { aberta: !f.hidden, titulo: f.querySelector('h2').innerText, blocos: [...f.querySelectorAll('.bloco h3')].map(h => h.innerText), total: f.querySelector('#conta tr.total td:last-child').innerText,
   hash: location.hash, rotulos: [...f.querySelectorAll('.regua .rot')].map(x => x.innerText), link: f.querySelector('a.botao').href, largura: f.querySelector('.ficha-corpo').scrollWidth - f.querySelector('.ficha-corpo').clientWidth }; });
@@ -147,7 +144,7 @@ confere(r.raio && r.raio.km === 2 && r.maxDist <= 2 && r.ordem === 'perto', 'rai
 await pg.screenshot({ path: path.join(fotos, '7-raio.png') });
 await pg.keyboard.press('Escape');
 r = await pg.evaluate(() => ({ aberta: !document.querySelector('#ficha').hidden, hash: location.hash }));
-confere(!r.aberta && (r.hash === '' || r.hash === '#'), 'Esc fecha a ficha e limpa o endereço');
+confere(!r.aberta && r.hash === '#radar', 'Esc fecha a ficha e o endereço volta para #radar');
 await pg.evaluate(() => document.querySelector('#limpar-tudo').click());
 r = await pg.evaluate(() => ({ f: __E.filtrados.length, busca: document.querySelector('#busca').value }));
 confere(r.f === 8296 && r.busca === '', 'limpar filtros volta aos 8.296');
@@ -187,7 +184,7 @@ pg3.on('request', r => { const u = r.url(); const m = /cdn\.jsdelivr\.net\/npm\/
   if (u.includes('fonts.googleapis.com')) return r.respond({ status: 200, contentType: 'text/css', body: '' });
   r.continue(); });
 await pg3.evaluateOnNewDocument(() => { window.claude = { use: async n => n === 'downloads' ? { save: async r => { window.__salvo = r; return { status: 'saved' }; } } : null }; });
-await pg3.goto(base + 'index.html', { waitUntil: 'domcontentloaded' });
+await pg3.goto(base + 'index.html#radar', { waitUntil: 'domcontentloaded' });
 await pg3.waitForFunction(() => document.querySelector('#carregando').hidden && !document.querySelector('#baixar-lista').hidden, { timeout: 60000 });
 await pg3.type('#busca', 'niteroi'); await pg3.keyboard.press('Enter'); await espera(1500);
 await pg3.click('#baixar-lista'); await espera(400);
@@ -200,7 +197,7 @@ await pg3.close();
 const pm = await abrir(390, 844);
 await parado(pm); await espera(1800);
 await pm.screenshot({ path: path.join(fotos, '10-celular.png') });
-await pm.click('.cartao');
+await pm.click('#lista .cartao');
 await espera(1500);
 r = await pm.evaluate(() => { const f = document.querySelector('#ficha'); const c = f.querySelector('.ficha-corpo'); return { largura: f.getBoundingClientRect().width, sobra: c.scrollWidth - c.clientWidth, doc: document.documentElement.scrollWidth }; });
 console.log('celular', JSON.stringify(r));

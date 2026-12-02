@@ -7,8 +7,10 @@ pacotes do mapa. Os dados (pasta data/) vêm do motor/montar_dados.py.
 Uso:
   montar.py --saida PASTA [--mapa PASTA_DOS_PACOTES]
 
-A biblioteca do mapa (MapLibre GL JS 4.7.1) vem do cdn.jsdelivr.net, com a
-versão fixada e a soma de conferência no index.html.
+A página tem duas vistas no mesmo arquivo: a home (apresentação, com a cena
+3D) e o sistema (mapa, lista e ficha). As duas bibliotecas de fora, MapLibre GL
+JS 4.7.1 (mapa) e three.js r128 (cena 3D), vêm de CDN com a versão fixada e a
+soma de conferência no próprio código.
 
 A pasta de saída precisa ter também as letras do mapa, feitas uma vez com o
 app/letras.py: fonts/noto-regular.json e fonts/noto-medium.json (faixas 0-255,
@@ -31,8 +33,9 @@ def main():
     saida.mkdir(parents=True, exist_ok=True)
 
     html = (aqui / "index.html").read_text(encoding="utf-8")
-    for marca, arquivo in (("/*{{CSS}}*/", "style.css"), ("/*{{MOTOR}}*/", "motor.js"),
-                           ("/*{{MAPA}}*/", "mapa.js"), ("/*{{APP}}*/", "app.js")):
+    for marca, arquivo in (("/*{{CSS}}*/", "style.css"), ("/*{{CSS_HOME}}*/", "home.css"), ("/*{{MOTOR}}*/", "motor.js"),
+                           ("/*{{MAPA}}*/", "mapa.js"), ("/*{{APP}}*/", "app.js"), ("/*{{CENA}}*/", "cena.js"),
+                           ("/*{{HOME}}*/", "home.js")):
         texto = (aqui / arquivo).read_text(encoding="utf-8")
         if "</script" in texto.lower() or "</style" in texto.lower():
             raise SystemExit(f"{arquivo}: tem fechamento de script ou style no meio do texto")

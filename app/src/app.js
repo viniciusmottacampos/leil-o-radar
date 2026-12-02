@@ -24,16 +24,17 @@
   var GRUPO_NOME = ['Apartamento', 'Casa', 'Terreno', 'Comercial'];
   var GRUPO_PLURAL = ['apartamentos', 'casas', 'terrenos', 'imóveis comerciais'];
   var GRUPO_SINGULAR = ['apartamento', 'casa', 'terreno', 'imóvel comercial'];
-  var TOM_COR = { farol: 'var(--farol)', agua: 'var(--agua)', neutro: '#9db3c1', apagado: 'var(--tinta-3)', risco: 'var(--risco)', atencao: 'var(--atencao)', bom: 'var(--bom)' };
+  var TOM_COR = { farol: 'var(--verde)', agua: '#7ab800', neutro: '#86868b', apagado: '#c7c7cc', risco: 'var(--risco)', atencao: 'var(--atencao)', bom: '#7ab800' };
   var ESTADO_LIMITES = [[-44.9, -23.4], [-40.95, -20.75]];
   var CHAVE_PREMISSAS = 'radar-premissas-v1';
   var movimentoCurto = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* A fonte entra sem segurar o resto: se o Google Fonts demorar, a página segue com a fonte do sistema. */
+  /* Em aparelhos da Apple vale a fonte do sistema. Nos outros entra a Inter, sem segurar o resto:
+     se o Google Fonts demorar, a página segue com a fonte que houver. */
   try {
     var folhaDaFonte = document.createElement('link');
     folhaDaFonte.rel = 'stylesheet';
-    folhaDaFonte.href = 'https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap';
+    folhaDaFonte.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap';
     document.head.appendChild(folhaDaFonte);
   } catch (e) { /* sem a fonte, vale a do sistema */ }
 
@@ -51,6 +52,7 @@
     filtro: novoFiltro(), ordem: 'nota', seguir: true,
     filtrados: [], lista: [], limite: 60, porLocal: new Map(), porId: new Map(),
     cidades: [], bairros: [], cidadePorNome: new Map(), malhaMun: [], contCidade: new Map(),
+    vista: '', pronto: false, falhou: '', mapaPedido: false,
     aberto: null, lance: 0, fichaD: null, salvar: null, semMapaBase: false, raioArmado: false, raioPendente: false, congelaAte: 0, semLimites: false, realceCidade: null
   };
 
@@ -100,12 +102,20 @@
     });
   }
 
-  /* A biblioteca do mapa vem de fora. Entra sem travar a página, com três endereços e prazo em cada um. */
-  function carregarBiblioteca() {
-    if (typeof maplibregl !== 'undefined') return Promise.resolve('já estava na página');
+  /* Arquivos da própria página que a home e o sistema usam: baixados uma vez só. */
+  var arquivos = {};
+  function arquivo(url) {
+    if (!arquivos[url]) { arquivos[url] = json(url); arquivos[url].catch(function () { delete arquivos[url]; }); }
+    return arquivos[url];
+  }
+
+  /* Bibliotecas de fora (o mapa e o 3D). Entram sem travar a página, com três endereços, prazo em cada um
+     e soma de conferência: só roda o arquivo exato que foi testado. */
+  function carregarDeFora(nome, fontes, soma, chegou) {
+    if (chegou()) return Promise.resolve('já estava na página');
     var k = 0;
     function tentar() {
-      var fonte = BIBLIOTECA_DO_MAPA[k];
+      var fonte = fontes[k];
       return new Promise(function (ok, falha) {
         var s = document.createElement('script'), acabou = false;
         var prazo = setTimeout(function () { fim(new Error('demorou demais')); }, 15000);
@@ -113,20 +123,48 @@
           if (acabou) return;
           acabou = true;
           clearTimeout(prazo);
-          if (erro) { anotar('biblioteca do mapa por ' + fonte[0] + ': ' + erro.message); falha(erro); } else ok(fonte[0]);
+          if (erro) { anotar(nome + ' por ' + fonte[0] + ': ' + erro.message); falha(erro); } else ok(fonte[0]);
         }
-        s.src = fonte[1]; s.integrity = SOMA_DA_BIBLIOTECA; s.crossOrigin = 'anonymous'; s.async = true;
-        s.onload = function () { fim(typeof maplibregl === 'undefined' ? new Error('veio sem o mapa') : null); };
+        s.src = fonte[1]; s.integrity = soma; s.crossOrigin = 'anonymous'; s.async = true;
+        s.onload = function () { fim(chegou() ? null : new Error('veio sem o conteúdo')); };
         s.onerror = function () { fim(new Error('não chegou')); };
         document.head.appendChild(s);
       }).catch(function (e) {
-        if (typeof maplibregl !== 'undefined') return fonte[0];
+        if (chegou()) return fonte[0];
         k++;
-        if (k < BIBLIOTECA_DO_MAPA.length) return tentar();
-        throw new Error('a biblioteca do mapa não chegou por nenhum dos três endereços');
+        if (k < fontes.length) return tentar();
+        throw new Error(nome + ' não chegou por nenhum dos três endereços');
       });
     }
     return tentar();
+  }
+  var bibliotecaP = null;
+  function carregarBiblioteca() {
+    if (!bibliotecaP) {
+      bibliotecaP = carregarDeFora('a biblioteca do mapa', BIBLIOTECA_DO_MAPA, SOMA_DA_BIBLIOTECA, function () { return typeof maplibregl !== 'undefined'; });
+      bibliotecaP.catch(function () { bibliotecaP = null; });
+    }
+    return bibliotecaP;
+  }
+  var webgl = null;
+  function temWebGL() {
+    if (webgl === null) {
+      try { var c = document.createElement('canvas'); webgl = !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { webgl = false; }
+    }
+    return webgl;
+  }
+
+  /* ---------- as duas vistas da página: a home e o sistema */
+  function vistaDoEndereco() { return /^#(radar|imovel-\d+)$/.test(location.hash || '') ? 'radar' : 'inicio'; }
+  function mostrarVista(v) {
+    if (E.vista === v) return;
+    E.vista = v;
+    document.documentElement.classList.toggle('v-radar', v === 'radar');
+    if (v === 'radar') {
+      if (E.pronto && !E.mapaPedido) { E.mapaPedido = true; try { iniciarMapa(); } catch (e) { mapaFalhou(e); } }
+      else if (E.mapa) { try { E.mapa.resize(); } catch (e) { /* o mapa se ajusta sozinho depois */ } }
+    }
+    try { document.dispatchEvent(new CustomEvent('radar-vista', { detail: v })); } catch (e) { /* navegador sem eventos próprios */ }
   }
 
   /* O que aparece por cima da área do mapa enquanto ele não está pronto. */
@@ -143,8 +181,10 @@
 
   function iniciar() {
     anotar('página aberta, ' + window.innerWidth + ' x ' + window.innerHeight + ', ' + (document.visibilityState || ''));
-    var biblioteca = carregarBiblioteca();
-    biblioteca.catch(function () { /* tratado em iniciarMapa */ });
+    mostrarVista(vistaDoEndereco());
+    anotar('vista: ' + E.vista + ', WebGL: ' + (temWebGL() ? 'sim' : 'não'));
+    window.addEventListener('hashchange', function () { if (!E.pronto) mostrarVista(vistaDoEndereco()); });
+    if (E.vista === 'radar') carregarBiblioteca().catch(function () { /* tratado em iniciarMapa */ });
     Promise.all(['data/imoveis.json', 'data/meta.json', 'data/referencias.json'].map(json))
       .then(function (r) {
         E.meta = r[1]; E.ref = r[2];
@@ -156,22 +196,32 @@
         aplicarFiltros();
         ligarEventos();
         anotar('lista pronta: ' + E.imoveis.length + ' imóveis');
+        E.pronto = true;
         // Daqui para baixo nada pode derrubar a lista, que já está funcionando.
         try { ligarExtras(); abrirPeloEndereco(); } catch (e) { anotar('extras: ' + (e && e.message)); }
-        try { iniciarMapa(biblioteca); } catch (e) { mapaFalhou(e); }
+        if (E.vista === 'radar') {
+          if (!E.mapaPedido) { E.mapaPedido = true; try { iniciarMapa(); } catch (e) { mapaFalhou(e); } }
+        } else {
+          // na home, a biblioteca do mapa vem depois, sem pressa, para o sistema abrir rápido
+          setTimeout(function () { carregarBiblioteca().catch(function () { /* tenta de novo ao abrir o sistema */ }); }, 7000);
+        }
+        esperando.splice(0).forEach(function (par) { try { par[0](API); } catch (e) { anotar('home: ' + (e && e.message)); } });
       })
       .catch(function (e) {
         var motivo = e && e.message ? e.message : 'desconhecido';
         anotar('os dados falharam: ' + motivo);
+        E.falhou = motivo;
+        esperando.splice(0).forEach(function (par) { try { if (par[1]) par[1](motivo); } catch (x) { /* a home segue com o texto fixo */ } });
         telaDoMapa('falhou', 'Os dados não carregaram', 'Recarregue a página. O que falhou: ' + motivo);
         $('#mapa-de-novo').hidden = true;
         $('#lista').innerHTML = '<p class="vazio">Os imóveis não carregaram. Recarregue a página.</p>';
       });
   }
 
-  function iniciarMapa(biblioteca) {
+  function iniciarMapa() {
     telaDoMapa('espera', 'Carregando o mapa', 'A lista já funciona. O mapa chega em seguida.');
-    Promise.all([biblioteca || carregarBiblioteca(), json('data/malha.json'), json('mapa/indice.json')])
+    if (!temWebGL()) { mapaFalhou(new Error('WebGL desligado')); return; }
+    Promise.all([carregarBiblioteca(), arquivo('data/malha.json'), arquivo('mapa/indice.json')])
       .then(function (r) {
         anotar('biblioteca do mapa pronta (' + r[0] + ')');
         montarMapa(r[1], r[2]);
@@ -192,7 +242,7 @@
     anotar('o mapa falhou: ' + motivo);
     if (E.mapaNovo) { try { E.mapaNovo.remove(); } catch (x) { /* já não existia */ } E.mapaNovo = null; }
     telaDoMapa('falhou', 'O mapa não carregou',
-      (/webgl/i.test(motivo) ? 'Este visualizador não conseguiu ligar o desenho do mapa (WebGL).' : 'Motivo: ' + motivo + '.') +
+      (/webgl/i.test(motivo) ? 'O mapa precisa da aceleração gráfica do navegador, que está desligada aqui. No Chrome: Configurações, Sistema, “Usar aceleração gráfica quando disponível”.' : 'Motivo: ' + motivo + '.') +
       ' A lista, a busca e as contas funcionam normalmente.');
   }
 
@@ -275,7 +325,7 @@
         if (E.semMapaBase) avisar('Este navegador é antigo para o mapa de ruas. Os imóveis e as contas funcionam.');
         if (!E.aberto && !temFiltro()) {
           var t = $('#varredura');
-          Mapa.varrer(t, t.clientWidth / 2, t.clientHeight / 2, Math.hypot(t.clientWidth, t.clientHeight) / 2, '255,210,31');
+          Mapa.varrer(t, t.clientWidth / 2, t.clientHeight / 2, Math.hypot(t.clientWidth, t.clientHeight) / 2, '179,243,2');
         }
       } catch (e) {
         E.mapa = null;
@@ -534,10 +584,9 @@
     return 'a ' + num(km, 1) + ' km';
   }
 
-  function corDaNota(im) { return TOM_COR[Motor.veredito(im.nota, im.ecoPct).tom]; }
-
   function htmlNota(im) {
-    return '<span class="nota" style="--n:' + im.nota + ';--cor:' + corDaNota(im) + '"><span>' + im.nota + '</span></span>';
+    var tom = Motor.veredito(im.nota, im.ecoPct).tom;
+    return '<span class="nota t-' + tom + '" style="--n:' + im.nota + ';--cor:' + TOM_COR[tom] + '"><span>' + im.nota + '</span></span>';
   }
 
   function htmlCartao(im) {
@@ -709,7 +758,7 @@
     if (!f || !E.mapa) return;
     var c = E.mapa.project([f.lo, f.la]);
     var borda = E.mapa.project([f.lo + f.km / (111.320 * Math.cos(f.la * Math.PI / 180)), f.la]);
-    Mapa.varrer($('#varredura'), c.x, c.y, Math.abs(borda.x - c.x), '255,92,203');
+    Mapa.varrer($('#varredura'), c.x, c.y, Math.abs(borda.x - c.x), '179,243,2');
   }
 
   function tirarRaio() {
@@ -746,14 +795,15 @@
     try { if (location.hash !== '#imovel-' + im.i) location.hash = 'imovel-' + im.i; } catch (e) { /* sem endereço próprio */ }
   }
 
-  function fecharFicha() {
+  function fecharFicha(semEndereco) {
     if (!E.aberto) return;
     E.aberto = null;
     $('#ficha').hidden = true;
     $('#app').classList.remove('com-ficha');
     if (E.mapa) E.mapa.getSource('escolhido').setData({ type: 'FeatureCollection', features: [] });
     marcarCartao();
-    try { if (location.hash) location.hash = ''; } catch (e) { /* idem */ }
+    if (semEndereco === true) return;
+    try { if (/^#imovel-/.test(location.hash || '')) location.hash = 'radar'; } catch (e) { /* idem */ }
   }
 
   function marcarCartao() {
@@ -762,8 +812,9 @@
   }
 
   function abrirPeloEndereco() {
+    mostrarVista(vistaDoEndereco());
     var m = /^#imovel-(\d+)$/.exec(location.hash || '');
-    if (!m) { if (E.aberto && !location.hash.replace('#', '')) fecharFicha(); return false; }
+    if (!m) { if (E.aberto) fecharFicha(true); return false; }
     var im = E.porId.get(m[1]);
     if (!im) return false;
     if (E.aberto !== im) abrirFicha(im);
@@ -1322,6 +1373,48 @@
       if (el) el.focus({ preventScroll: true });
     }
   }
+
+  /* ---------- o que a home usa do sistema: os mesmos dados, as mesmas contas e os mesmos componentes */
+  function buscarDaHome(texto) {
+    texto = String(texto || '').trim();
+    limparTudo();
+    if (texto) { $('#busca').value = texto; montarSugestoes(texto); usarSugestao(sugestoes[0]); }
+    location.hash = 'radar';
+  }
+  function filtrarDaHome(op) {
+    limparTudo();
+    var b;
+    if (op.g != null && (b = $('#chips-tipo .chip[data-g="' + op.g + '"]'))) b.click();
+    if (op.financia && (b = $('#chips-modo .chip[data-fin]'))) b.click();
+    if (op.preco != null) { $('#f-preco').value = op.preco; E.filtro.precoMax = PRECOS[op.preco]; }
+    if (op.quartos != null) { $('#f-quartos').value = op.quartos; E.filtro.quartos = op.quartos; }
+    if (op.fortes) E.filtro.fortes = true;
+    rotulosDasFaixas();
+    aplicarFiltros();
+    location.hash = 'radar';
+  }
+  var esperando = [];
+  var API = {
+    E: E, PRECOS: PRECOS, fmt: { reais: reais, num: num, pct: pct, curto: reaisCurto, plural: plural, esc: esc },
+    titulo: tituloCurto, modo: function (im) { return MODO_CURTO[N(im.modo)] || im.modo; },
+    detalhar: function (im) { return Motor.detalhar(im, E.prem, E.ctx); },
+    simular: function (im, lance) { return Motor.simular(im, E.prem, E.ctx, lance); },
+    cartao: htmlCartao, notaPartes: htmlNotaPartes, resumo: resumoEmTexto, linkCaixa: linkCaixa, linkStreetView: linkStreetView, escala: escalaDaRegua,
+    regua: function (im, D) {
+      var antes = E.lance;
+      E.lance = im.p;
+      var h = htmlRegua(im, D).replace(' id="regua-lance"', '');
+      E.lance = antes;
+      return h;
+    },
+    abrir: function (id) { location.hash = 'imovel-' + id; },
+    buscar: buscarDaHome, filtrar: filtrarDaHome,
+    sobre: function () { location.hash = 'radar'; abrirSobre(); }
+  };
+  window.Radar = {
+    quando: function (f, seFalhar) { if (E.pronto) f(API); else if (E.falhou) { if (seFalhar) seFalhar(E.falhou); } else esperando.push([f, seFalhar]); },
+    deFora: carregarDeFora, arquivo: arquivo, anotar: anotar, temWebGL: temWebGL
+  };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 })();

@@ -1,9 +1,7 @@
-// Reproduz condições parecidas com as do visualizador de artefatos (moldura isolada, regras de
+// Sistema (vista #radar). Reproduz condições parecidas com as do visualizador de artefatos (moldura isolada, regras de
 // conteúdo, página escondida, biblioteca que não chega) e confere: a lista tem de funcionar sempre,
 // e o mapa tem de ficar pronto assim que as condições permitirem.
-// Precisa de: npm install puppeteer-core maplibre-gl@4.7.1 e de um Chrome em /usr/bin/google-chrome.
-// Rode da pasta onde está o node_modules.
-// Uso: node app/testes/abertura.test.mjs PASTA_DA_PAGINA [parte do nome do cenário ...]
+// Uso: node diagnostico.mjs PASTA_DA_PAGINA [cenario ...]
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -41,22 +39,22 @@ async function ler(quadro) {
   try {
     return await Promise.race([quadro.evaluate(() => { const c = document.querySelector('#carregando'); return {
       tela: c.hidden ? 'mapa à mostra' : (c.querySelector('.anel').hidden ? 'mensagem' : 'girando'), texto: c.hidden ? '' : c.innerText.replace(/\s*\n\s*/g, ' | ').trim().slice(0, 210),
-      cartoes: document.querySelectorAll('.cartao').length, canvas: !!document.querySelector('#mapa canvas'), deNovo: !document.querySelector('#mapa-de-novo').hidden }; }),
+      cartoes: document.querySelectorAll('#lista .cartao').length, canvas: !!document.querySelector('#mapa canvas'), deNovo: !document.querySelector('#mapa-de-novo').hidden }; }),
       espera(4000).then(() => ({ tela: 'sem resposta' }))]);
   } catch (e) { return { tela: 'erro ao ler', erro: String(e).slice(0, 160) }; }
 }
 async function buscaFunciona(quadro) {
   return quadro.evaluate(async () => { const b = document.querySelector('#busca'); b.focus(); b.value = 'niteroi'; b.dispatchEvent(new Event('input', { bubbles: true }));
     await new Promise(r => setTimeout(r, 100)); const s = document.querySelector('#sugestoes button'); if (!s) return 'sem sugestões'; s.click(); await new Promise(r => setTimeout(r, 300));
-    const n = document.querySelectorAll('.cartao').length, t = document.querySelector('#contagem').innerText.replace(/\n/g, ' '); document.querySelector('.cartao').click(); await new Promise(r => setTimeout(r, 300));
+    const n = document.querySelectorAll('#lista .cartao').length, t = document.querySelector('#contagem').innerText.replace(/\n/g, ' '); document.querySelector('#lista .cartao').click(); await new Promise(r => setTimeout(r, 300));
     const f = !document.querySelector('#ficha').hidden; document.querySelector('#fechar-ficha').click(); document.querySelector('#limpar-tudo').click(); return n + ' cartões (' + t + '), ficha ' + (f ? 'abre' : 'NÃO abre'); });
 }
 
 async function rodar(nome, op) {
   const s1 = await servidor(op);
   const base = `http://127.0.0.1:${s1.address().port}/`;
-  let s2 = null, entrada = base + 'index.html';
-  if (op.moldura) { s2 = await servidor({ ...op, dentro: base + 'index.html' }); entrada = `http://127.0.0.1:${s2.address().port}/hospedeiro.html`; }
+  let s2 = null, entrada = base + 'index.html#radar';
+  if (op.moldura) { s2 = await servidor({ ...op, dentro: base + 'index.html#radar' }); entrada = `http://127.0.0.1:${s2.address().port}/hospedeiro.html`; }
   const navegador = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: true,
     args: ['--no-sandbox', '--enable-unsafe-swiftshader', '--use-gl=angle', '--use-angle=swiftshader', '--ignore-gpu-blocklist', '--site-per-process'] });
   const pg = await navegador.newPage();
