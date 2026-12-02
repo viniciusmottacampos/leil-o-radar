@@ -193,7 +193,7 @@ await pg3.type('#busca', 'niteroi'); await pg3.keyboard.press('Enter'); await es
 await pg3.click('#baixar-lista'); await espera(400);
 r = await pg3.evaluate(() => { const t = window.__salvo.data.replace(/^\uFEFF/, '').trim().split('\r\n'); return { nome: window.__salvo.filename, linhas: t.length, colunas: [...new Set(t.map(l => l.split(';').length))], cab: t[0].slice(0, 90), um: t[1], aviso: document.querySelector('#toast').textContent }; });
 console.log('planilha', JSON.stringify(r));
-confere(r.linhas > 50 && r.colunas.length === 1 && r.colunas[0] === 24 && /\.csv$/.test(r.nome), 'planilha sai com uma linha por imóvel e 24 colunas em todas');
+confere(r.linhas > 50 && r.colunas.length === 1 && r.colunas[0] === 25 && /\.csv$/.test(r.nome), 'planilha sai com uma linha por imóvel e 25 colunas em todas');
 await pg3.close();
 
 // ---------- celular

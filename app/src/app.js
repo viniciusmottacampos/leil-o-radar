@@ -772,6 +772,29 @@
 
   function linkCaixa(im) { return 'https://venda-imoveis.caixa.gov.br/sistema/detalhe-imovel.asp?hdnimovel=' + encodeURIComponent(im.i); }
 
+  /* Ver a rua: links oficiais do Google Maps, que não pedem chave nem cadastro.
+     O Street View abre na imagem mais próxima do ponto, já virado para ele. Só vale quando achamos pelo menos a rua. */
+  function linkStreetView(im) {
+    if (im.pz > 2) return '';
+    return 'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=' + encodeURIComponent(im.la + ',' + im.lo);
+  }
+  function linkGoogleMaps(im) {
+    var partes = im.e.split(', '), numero = /^n\.\s*(\d+)/i.exec(partes[1] || '');
+    var rua = partes[0] + (numero && +numero[1] > 0 ? ', ' + numero[1] : '');
+    return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(rua + ', ' + im.b.replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim() + ', ' + im.cid + ' - ' + E.meta.uf);
+  }
+  function htmlVerRua(im) {
+    var sv = linkStreetView(im);
+    var nota = im.pz === 0 ? 'O Street View abre no ponto do número, virado para ele. A imagem é do Google e pode ser antiga.'
+      : im.pz === 1 ? 'O número exato não está no cadastro: o Street View abre no vizinho mais próximo da mesma rua. Confira a numeração na imagem.'
+      : im.pz === 2 ? 'Só a rua foi localizada: o Street View abre num ponto dela. A busca pelo endereço pode chegar mais perto do número.'
+      : 'A posição no mapa é aproximada. Procure pelo endereço e abra o Street View por lá.';
+    return '<div class="ver-rua">' +
+      (sv ? '<a class="botao sec" href="' + sv + '" target="_blank" rel="noopener noreferrer">Ver a rua no Street View</a>' : '') +
+      '<a class="botao sec' + (sv ? '' : ' inteiro') + '" href="' + linkGoogleMaps(im) + '" target="_blank" rel="noopener noreferrer">' + (sv ? 'Endereço no Google Maps' : 'Abrir o endereço no Google Maps') + '</a>' +
+      '<small>' + nota + '</small></div>';
+  }
+
   function fraseResumo(im, D) {
     var s = D.noMinimo;
     if (!(im.vr > 0)) return 'Sem valor de referência para comparar.';
@@ -966,7 +989,7 @@
       '<p class="veredito" style="--cor:' + TOM_COR[v.tom] + '">' + v.texto + '</p></div>' +
       '<button class="fechar" id="fechar-ficha" aria-label="Fechar a ficha">×</button></div>';
 
-    h += '<div class="ficha-corpo"><div class="etiquetas">' + etqs + '</div>';
+    h += '<div class="ficha-corpo"><div class="etiquetas">' + etqs + '</div>' + htmlVerRua(im);
 
     h += '<div class="bloco"><h3>Vale a pena?</h3><p class="frase">' + fraseResumo(im, D) + '</p>' + htmlRegua(im, D) +
       '<div class="dupla"><div class="caixa destaque"><small>Para morar, vá até</small><b>' + reais(D.tetoMorar) + '</b><em>Acima disso você gasta mais do que o imóvel vale.</em></div>' +
@@ -1028,6 +1051,7 @@
     if (D.aluguel) l.push('Aluguel estimado: ' + reais(D.aluguel.valor) + ' por mês');
     l.push('Nota do Radar: ' + im.nota + ' de 100 (' + D.veredito.texto.toLowerCase() + ')');
     l.push('Anúncio: ' + linkCaixa(im));
+    if (linkStreetView(im)) l.push('Rua no Street View: ' + linkStreetView(im));
     l.push('Estimativas com premissas. Confira edital, matrícula e ocupação.');
     return l.join('\n');
   }
@@ -1058,14 +1082,14 @@
   function listaEmCsv() {
     var cab = ['numero_imovel', 'cidade', 'bairro', 'endereco', 'tipo', 'area_m2', 'quartos', 'vagas', 'modalidade', 'aceita_financiamento',
                'preco_minimo', 'avaliacao_caixa', 'valor_referencia', 'gasto_total_no_minimo', 'desconto_real_pct', 'teto_para_morar', 'teto_para_investir',
-               'aluguel_estimado', 'nota', 'veredito', 'posicao_no_mapa', 'latitude', 'longitude', 'anuncio'];
+               'aluguel_estimado', 'nota', 'veredito', 'posicao_no_mapa', 'latitude', 'longitude', 'anuncio', 'street_view'];
     var precisao = ['número exato', 'número próximo', 'rua', 'bairro', 'cidade'];
     var linhas = [cab.join(';')];
     E.lista.forEach(function (im) {
       var D = Motor.detalhar(im, E.prem, E.ctx);
       linhas.push([im.i, im.cid, im.b, im.e, im.tipo, im.ar, im.q, im.v, im.modo, im.f ? 'sim' : 'não',
         im.p, im.a, im.vr, D.noMinimo.total, D.resumo.ecoPct * 100, D.tetoMorar, D.tetoInvestir,
-        D.aluguel ? D.aluguel.valor : '', im.nota, D.veredito.texto, precisao[im.pz], { num: im.la }, { num: im.lo }, linkCaixa(im)].map(celula).join(';'));
+        D.aluguel ? D.aluguel.valor : '', im.nota, D.veredito.texto, precisao[im.pz], { num: im.la }, { num: im.lo }, linkCaixa(im), linkStreetView(im)].map(celula).join(';'));
     });
     return '\uFEFF' + linhas.join('\r\n') + '\r\n';
   }
@@ -1109,7 +1133,7 @@
     var rio = r.rentabilidade_aluguel_aa.cidades['RIO DE JANEIRO'], pad = r.rentabilidade_aluguel_aa.padrao, tp = r.temporada.cidades['RIO DE JANEIRO'];
     var h = '<h2 id="sobre-titulo">Como a conta é feita</h2>' +
       '<p>O Radar pega a lista pública de imóveis da Caixa, põe cada um no mapa e faz a conta que o anúncio não faz: quanto você gasta de verdade, até onde vale dar lance e para que o imóvel serve.</p>' +
-      '<h3>Os imóveis</h3><p>' + num(tot) + ' imóveis do estado do Rio de Janeiro, da lista gerada pela Caixa em ' + esc(d) + '. Fotos, edital e matrícula ficam no anúncio da Caixa, a um clique da ficha.</p>' +
+      '<h3>Os imóveis</h3><p>' + num(tot) + ' imóveis do estado do Rio de Janeiro, da lista gerada pela Caixa em ' + esc(d) + '. Fotos, edital e matrícula ficam no anúncio da Caixa, a um clique da ficha. Para ver a fachada, a ficha abre o Street View do Google no ponto do imóvel.</p>' +
       '<h3>Onde cada um fica</h3><p>Os endereços foram localizados com o cadastro de endereços do Censo 2022, do IBGE: ' + p(0) + ' no número exato, ' + p(1) + ' no número mais próximo da mesma rua, ' + p(2) + ' na rua, ' + p(3) + ' no bairro e ' + p(4) + ' só na cidade. Posição aproximada aparece com contorno vazado.</p>' +
       '<h3>Valor de referência</h3><p>É o menor entre a avaliação da Caixa e o valor pelos parecidos da própria lista: imóveis do mesmo tipo no mesmo endereço ou, na mesma rua e bem perto, com os mesmos quartos e tamanho parecido. Sem parecidos, vale a avaliação da Caixa. Ainda não entram anúncios de mercado.</p>' +
       '<h3>Quanto você gasta</h3><p>Lance, ITBI (' + num(E.prem.itbiCapital, 1) + '% no Rio, ' + num(E.prem.itbiOutras, 1) + '% nas outras cidades), cartório (' + num(E.prem.cartorio, 1) + '%), comissão do leiloeiro (' + num(E.prem.leiloeiro, 1) + '%, só em leilão e licitação aberta), reforma por metro quadrado, provisão para desocupação e dívidas. Você muda cada número na ficha.</p>' +
