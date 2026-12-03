@@ -1,4 +1,4 @@
 {
-  "ufs": ["GO", "DF", "RJ", "SP", "RS", "MG", "BA", "PE", "PR", "PB", "CE", "RN", "PI", "SE", "MS", "PA", "SC", "AM", "MT", "MA", "AL", "ES", "RO", "TO", "AC", "AP", "RR"],
-  "mapa": false
+  "ufs": [],
+  "mapa": true
 }

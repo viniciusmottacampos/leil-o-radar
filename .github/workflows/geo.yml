@@ -85,8 +85,8 @@ jobs:
         run: |
           set -uo pipefail
           MAPA=$(python3 -c "import json; print('sim' if json.load(open('geo/execucao.json')).get('mapa') else 'nao')")
-          if [ "$MAPA" = "sim" ] && [ -f geo/mapa_brasil.sh ]; then
-            bash geo/mapa_brasil.sh saida 2>&1 | tee saida/logs/mapa.txt
+          if [ "$MAPA" = "sim" ]; then
+            python3 geo/mapa_brasil.py saida/coordenadas saida 2>&1 | tee saida/logs/mapa.txt
           else
             echo "mapa-base fora desta rodada"
           fi
