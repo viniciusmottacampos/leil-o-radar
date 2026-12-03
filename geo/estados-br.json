@@ -1,0 +1,191 @@
+{
+ "RO": {
+  "codigo": "11",
+  "nome": "Rondônia",
+  "regiao": "Norte",
+  "lat": -10.83,
+  "lon": -63.34
+ },
+ "AC": {
+  "codigo": "12",
+  "nome": "Acre",
+  "regiao": "Norte",
+  "lat": -8.77,
+  "lon": -70.55
+ },
+ "AM": {
+  "codigo": "13",
+  "nome": "Amazonas",
+  "regiao": "Norte",
+  "lat": -3.47,
+  "lon": -65.1
+ },
+ "RR": {
+  "codigo": "14",
+  "nome": "Roraima",
+  "regiao": "Norte",
+  "lat": 1.99,
+  "lon": -61.33
+ },
+ "PA": {
+  "codigo": "15",
+  "nome": "Pará",
+  "regiao": "Norte",
+  "lat": -3.79,
+  "lon": -52.48
+ },
+ "AP": {
+  "codigo": "16",
+  "nome": "Amapá",
+  "regiao": "Norte",
+  "lat": 1.41,
+  "lon": -51.77
+ },
+ "TO": {
+  "codigo": "17",
+  "nome": "Tocantins",
+  "regiao": "Norte",
+  "lat": -9.46,
+  "lon": -48.26
+ },
+ "MA": {
+  "codigo": "21",
+  "nome": "Maranhão",
+  "regiao": "Nordeste",
+  "lat": -5.42,
+  "lon": -45.44
+ },
+ "PI": {
+  "codigo": "22",
+  "nome": "Piauí",
+  "regiao": "Nordeste",
+  "lat": -6.6,
+  "lon": -42.28
+ },
+ "CE": {
+  "codigo": "23",
+  "nome": "Ceará",
+  "regiao": "Nordeste",
+  "lat": -5.2,
+  "lon": -39.53
+ },
+ "RN": {
+  "codigo": "24",
+  "nome": "Rio Grande do Norte",
+  "regiao": "Nordeste",
+  "lat": -5.81,
+  "lon": -36.59
+ },
+ "PB": {
+  "codigo": "25",
+  "nome": "Paraíba",
+  "regiao": "Nordeste",
+  "lat": -7.28,
+  "lon": -36.72
+ },
+ "PE": {
+  "codigo": "26",
+  "nome": "Pernambuco",
+  "regiao": "Nordeste",
+  "lat": -8.38,
+  "lon": -37.86
+ },
+ "AL": {
+  "codigo": "27",
+  "nome": "Alagoas",
+  "regiao": "Nordeste",
+  "lat": -9.62,
+  "lon": -36.82
+ },
+ "SE": {
+  "codigo": "28",
+  "nome": "Sergipe",
+  "regiao": "Nordeste",
+  "lat": -10.57,
+  "lon": -37.45
+ },
+ "BA": {
+  "codigo": "29",
+  "nome": "Bahia",
+  "regiao": "Nordeste",
+  "lat": -13.29,
+  "lon": -41.71
+ },
+ "MG": {
+  "codigo": "31",
+  "nome": "Minas Gerais",
+  "regiao": "Sudeste",
+  "lat": -18.1,
+  "lon": -44.38
+ },
+ "ES": {
+  "codigo": "32",
+  "nome": "Espírito Santo",
+  "regiao": "Sudeste",
+  "lat": -19.19,
+  "lon": -40.34
+ },
+ "RJ": {
+  "codigo": "33",
+  "nome": "Rio de Janeiro",
+  "regiao": "Sudeste",
+  "lat": -22.25,
+  "lon": -42.66
+ },
+ "SP": {
+  "codigo": "35",
+  "nome": "São Paulo",
+  "regiao": "Sudeste",
+  "lat": -22.19,
+  "lon": -48.79
+ },
+ "PR": {
+  "codigo": "41",
+  "nome": "Paraná",
+  "regiao": "Sul",
+  "lat": -24.89,
+  "lon": -51.55
+ },
+ "SC": {
+  "codigo": "42",
+  "nome": "Santa Catarina",
+  "regiao": "Sul",
+  "lat": -27.45,
+  "lon": -50.95
+ },
+ "RS": {
+  "codigo": "43",
+  "nome": "Rio Grande do Sul",
+  "regiao": "Sul",
+  "lat": -30.17,
+  "lon": -53.5
+ },
+ "MS": {
+  "codigo": "50",
+  "nome": "Mato Grosso do Sul",
+  "regiao": "Centro-Oeste",
+  "lat": -20.51,
+  "lon": -54.54
+ },
+ "MT": {
+  "codigo": "51",
+  "nome": "Mato Grosso",
+  "regiao": "Centro-Oeste",
+  "lat": -12.64,
+  "lon": -55.42
+ },
+ "GO": {
+  "codigo": "52",
+  "nome": "Goiás",
+  "regiao": "Centro-Oeste",
+  "lat": -15.98,
+  "lon": -49.86
+ },
+ "DF": {
+  "codigo": "53",
+  "nome": "Distrito Federal",
+  "regiao": "Centro-Oeste",
+  "lat": -15.83,
+  "lon": -47.86
+ }
+}

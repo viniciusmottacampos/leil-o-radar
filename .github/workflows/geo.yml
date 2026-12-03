@@ -1,8 +1,8 @@
 name: Preparar mapa e coordenadas
 
-# Localiza os imóveis (CNEFE/IBGE) e monta o mapa-base que roda dentro da
-# página. Precisa de internet aberta, por isso roda aqui. O resultado vai
-# para a branch geo-saida.
+# Localiza os imóveis (CNEFE/IBGE) e recorta o mapa-base que roda dentro da
+# página. Precisa de internet aberta, por isso roda aqui. O que fazer em cada
+# rodada fica em geo/execucao.json; o resultado vai para a branch geo-saida.
 
 on:
   workflow_dispatch:
@@ -22,7 +22,7 @@ concurrency:
 jobs:
   geo:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 150
     env:
       TOKEN: ${{ github.token }}
     steps:
@@ -43,31 +43,59 @@ jobs:
           curl -sL "$url" | tar xz -C "$HOME/bin" pmtiles
           echo "$HOME/bin" >> "$GITHUB_PATH"
           "$HOME/bin/pmtiles" version
+          df -h . | tail -1
 
-      - name: Baixar o CNEFE do RJ (IBGE)
+      - name: Trazer o que já existe na branch geo-saida
         run: |
-          U="https://ftp.ibge.gov.br/Cadastro_Nacional_de_Enderecos_para_Fins_Estatisticos/Censo_Demografico_2022/Arquivos_CNEFE/CSV/UF/33_RJ.zip"
-          curl -fL --retry 4 --retry-delay 10 -o cnefe.zip "$U" \
-            || curl -fL --retry 4 --retry-delay 10 --ciphers 'DEFAULT:@SECLEVEL=1' -o cnefe.zip "$U"
-          ls -la cnefe.zip
-          mkdir -p cnefe && unzip -o -q cnefe.zip -d cnefe && ls -la cnefe
-          head -c 1500 cnefe/*.csv | head -4
+          mkdir -p saida && cd saida
+          git init -q .
+          if git fetch -q --depth 1 "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" geo-saida 2>/dev/null; then
+            git checkout -q FETCH_HEAD -- coordenadas logs 2>/dev/null || true
+          fi
+          rm -rf .git
+          mkdir -p coordenadas logs
+          ls coordenadas | head -60
 
       - name: Localizar os imóveis
         run: |
-          mkdir -p saida
-          python3 geo/geocodificar.py --lista dados/caixa/atual/RJ.csv --cnefe "$(ls cnefe/*.csv | head -1)" \
-            --municipios geo/municipios-rj.json --saida saida
+          set -uo pipefail
+          UFS=$(python3 -c "import json; p=json.load(open('geo/execucao.json')); print(' '.join(p.get('ufs') or []))")
+          echo "estados desta rodada: $UFS"
+          for UF in $UFS; do
+            COD=$(python3 -c "import json,sys; print(json.load(open('geo/estados-br.json'))[sys.argv[1]]['codigo'])" "$UF")
+            U="https://ftp.ibge.gov.br/Cadastro_Nacional_de_Enderecos_para_Fins_Estatisticos/Censo_Demografico_2022/Arquivos_CNEFE/CSV/UF/${COD}_${UF}.zip"
+            echo "::group::$UF"
+            rm -rf cnefe cnefe.zip
+            if curl -fsSL --retry 4 --retry-delay 10 -o cnefe.zip "$U" \
+               || curl -fsSL --retry 4 --retry-delay 10 --ciphers 'DEFAULT:@SECLEVEL=1' -o cnefe.zip "$U"; then
+              ls -la cnefe.zip
+              mkdir -p cnefe && unzip -o -q cnefe.zip -d cnefe && rm -f cnefe.zip
+              python3 geo/geocodificar.py --uf "$UF" --lista "dados/caixa/atual/$UF.csv" \
+                --cnefe "$(ls cnefe/*.csv | head -1)" --municipios geo/municipios-br.json \
+                --saida saida/coordenadas 2>&1 | tee "saida/logs/$UF.txt"
+            else
+              echo "[$UF] o arquivo do IBGE não veio: $U" | tee "saida/logs/$UF.txt"
+            fi
+            rm -rf cnefe cnefe.zip
+            echo "::endgroup::"
+          done
+          ls -la saida/coordenadas | head -70
 
-      - name: Montar o mapa-base
-        continue-on-error: true
-        run: bash geo/mapa_base.sh saida
+      - name: Recortar o mapa-base
+        run: |
+          set -uo pipefail
+          MAPA=$(python3 -c "import json; print('sim' if json.load(open('geo/execucao.json')).get('mapa') else 'nao')")
+          if [ "$MAPA" = "sim" ] && [ -f geo/mapa_brasil.sh ]; then
+            bash geo/mapa_brasil.sh saida 2>&1 | tee saida/logs/mapa.txt
+          else
+            echo "mapa-base fora desta rodada"
+          fi
 
       - name: Publicar o resultado na branch geo-saida
         if: always()
         run: |
           cd saida
-          ls -la . mapa 2>/dev/null || true
+          du -sh . * 2>/dev/null | tail -8
           git init -q .
           git checkout -q -b geo-saida
           git add -A

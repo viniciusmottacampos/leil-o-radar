@@ -1,116 +1,194 @@
 {
-  "atualizado_em": "2026-12-02T13:38:28-03:00",
-  "total_imoveis": 8296,
+  "atualizado_em": "2026-12-02T23:00:46-03:00",
+  "total_imoveis": 22349,
   "ufs": {
     "AC": {
-      "situacao_ultima_coleta": "ausente",
+      "data_geracao": "2026-12-02",
+      "imoveis": 5,
+      "situacao_ultima_coleta": "ok",
+      "ultima_coleta_boa": "2026-12-02",
       "ultima_tentativa": "2026-12-02"
     },
     "AL": {
-      "situacao_ultima_coleta": "ausente",
+      "data_geracao": "2026-12-02",
+      "imoveis": 92,
+      "situacao_ultima_coleta": "ok",
+      "ultima_coleta_boa": "2026-12-02",
       "ultima_tentativa": "2026-12-02"
     },
     "AM": {
-      "situacao_ultima_coleta": "ausente",
+      "data_geracao": "2026-12-02",
+      "imoveis": 175,
+      "situacao_ultima_coleta": "ok",
+      "ultima_coleta_boa": "2026-12-02",
       "ultima_tentativa": "2026-12-02"
     },
     "AP": {
-      "situacao_ultima_coleta": "ausente",
+      "data_geracao": "2026-12-02",
+      "imoveis": 4,
+      "situacao_ultima_coleta": "ok",
+      "ultima_coleta_boa": "2026-12-02",
       "ultima_tentativa": "2026-12-02"
     },
     "BA": {
-      "situacao_ultima_coleta": "ausente",
+      "data_geracao": "2026-12-02",
+      "imoveis": 729,
+      "situacao_ultima_coleta": "ok",
+      "ultima_coleta_boa": "2026-12-02",
       "ultima_tentativa": "2026-12-02"
     },
     "CE": {
-      "situacao_ultima_coleta": "ausente",
+      "data_geracao": "2026-12-02",
+      "imoveis": 404,
+      "situacao_ultima_coleta": "ok",
+      "ultima_coleta_boa": "2026-12-02",
       "ultima_tentativa": "2026-12-02"
     },
     "DF": {
-      "situacao_ultima_coleta": "ausente",
+      "data_geracao": "2026-12-02",
+      "imoveis": 101,
+      "situacao_ultima_coleta": "ok",
+      "ultima_coleta_boa": "2026-12-02",
       "ultima_tentativa": "2026-12-02"
     },
     "ES": {
-      "situacao_ultima_coleta": "ausente",
+      "data_geracao": "2026-12-02",
+      "imoveis": 37,
+      "situacao_ultima_coleta": "ok",
+      "ultima_coleta_boa": "2026-12-02",
       "ultima_tentativa": "2026-12-02"
     },
     "GO": {
-      "situacao_ultima_coleta": "ausente",
+      "data_geracao": "2026-12-02",
+      "imoveis": 3132,
+      "situacao_ultima_coleta": "ok",
+      "ultima_coleta_boa": "2026-12-02",
       "ultima_tentativa": "2026-12-02"
     },
     "MA": {
-      "situacao_ultima_coleta": "ausente",
+      "data_geracao": "2026-12-02",
+      "imoveis": 155,
+      "situacao_ultima_coleta": "ok",
+      "ultima_coleta_boa": "2026-12-02",
       "ultima_tentativa": "2026-12-02"
     },
     "MG": {
-      "situacao_ultima_coleta": "ausente",
+      "data_geracao": "2026-12-02",
+      "imoveis": 942,
+      "situacao_ultima_coleta": "ok",
+      "ultima_coleta_boa": "2026-12-02",
       "ultima_tentativa": "2026-12-02"
     },
     "MS": {
-      "situacao_ultima_coleta": "ausente",
+      "data_geracao": "2026-12-02",
+      "imoveis": 221,
+      "situacao_ultima_coleta": "ok",
+      "ultima_coleta_boa": "2026-12-02",
       "ultima_tentativa": "2026-12-02"
     },
     "MT": {
-      "situacao_ultima_coleta": "ausente",
+      "data_geracao": "2026-12-02",
+      "imoveis": 162,
+      "situacao_ultima_coleta": "ok",
+      "ultima_coleta_boa": "2026-12-02",
       "ultima_tentativa": "2026-12-02"
     },
     "PA": {
-      "situacao_ultima_coleta": "ausente",
+      "data_geracao": "2026-12-02",
+      "imoveis": 215,
+      "situacao_ultima_coleta": "ok",
+      "ultima_coleta_boa": "2026-12-02",
       "ultima_tentativa": "2026-12-02"
     },
     "PB": {
-      "situacao_ultima_coleta": "ausente",
+      "data_geracao": "2026-12-02",
+      "imoveis": 432,
+      "situacao_ultima_coleta": "ok",
+      "ultima_coleta_boa": "2026-12-02",
       "ultima_tentativa": "2026-12-02"
     },
     "PE": {
-      "situacao_ultima_coleta": "ausente",
+      "data_geracao": "2026-12-02",
+      "imoveis": 671,
+      "situacao_ultima_coleta": "ok",
+      "ultima_coleta_boa": "2026-12-02",
       "ultima_tentativa": "2026-12-02"
     },
     "PI": {
-      "situacao_ultima_coleta": "ausente",
+      "data_geracao": "2026-12-02",
+      "imoveis": 360,
+      "situacao_ultima_coleta": "ok",
+      "ultima_coleta_boa": "2026-12-02",
       "ultima_tentativa": "2026-12-02"
     },
     "PR": {
-      "situacao_ultima_coleta": "ausente",
+      "data_geracao": "2026-12-02",
+      "imoveis": 444,
+      "situacao_ultima_coleta": "ok",
+      "ultima_coleta_boa": "2026-12-02",
       "ultima_tentativa": "2026-12-02"
     },
     "RJ": {
-      "data_geracao": "2026-11-30",
-      "imoveis": 8296,
+      "data_geracao": "2026-12-02",
+      "imoveis": 8365,
       "situacao_ultima_coleta": "ok",
       "ultima_coleta_boa": "2026-12-02",
       "ultima_tentativa": "2026-12-02"
     },
     "RN": {
-      "situacao_ultima_coleta": "ausente",
+      "data_geracao": "2026-12-02",
+      "imoveis": 365,
+      "situacao_ultima_coleta": "ok",
+      "ultima_coleta_boa": "2026-12-02",
       "ultima_tentativa": "2026-12-02"
     },
     "RO": {
-      "situacao_ultima_coleta": "ausente",
+      "data_geracao": "2026-12-02",
+      "imoveis": 28,
+      "situacao_ultima_coleta": "ok",
+      "ultima_coleta_boa": "2026-12-02",
       "ultima_tentativa": "2026-12-02"
     },
     "RR": {
-      "situacao_ultima_coleta": "ausente",
+      "data_geracao": "2026-12-02",
+      "imoveis": 4,
+      "situacao_ultima_coleta": "ok",
+      "ultima_coleta_boa": "2026-12-02",
       "ultima_tentativa": "2026-12-02"
     },
     "RS": {
-      "situacao_ultima_coleta": "ausente",
+      "data_geracao": "2026-12-02",
+      "imoveis": 1186,
+      "situacao_ultima_coleta": "ok",
+      "ultima_coleta_boa": "2026-12-02",
       "ultima_tentativa": "2026-12-02"
     },
     "SC": {
-      "situacao_ultima_coleta": "ausente",
+      "data_geracao": "2026-12-02",
+      "imoveis": 187,
+      "situacao_ultima_coleta": "ok",
+      "ultima_coleta_boa": "2026-12-02",
       "ultima_tentativa": "2026-12-02"
     },
     "SE": {
-      "situacao_ultima_coleta": "ausente",
+      "data_geracao": "2026-12-02",
+      "imoveis": 227,
+      "situacao_ultima_coleta": "ok",
+      "ultima_coleta_boa": "2026-12-02",
       "ultima_tentativa": "2026-12-02"
     },
     "SP": {
-      "situacao_ultima_coleta": "ausente",
+      "data_geracao": "2026-12-02",
+      "imoveis": 3686,
+      "situacao_ultima_coleta": "ok",
+      "ultima_coleta_boa": "2026-12-02",
       "ultima_tentativa": "2026-12-02"
     },
     "TO": {
-      "situacao_ultima_coleta": "ausente",
+      "data_geracao": "2026-12-02",
+      "imoveis": 20,
+      "situacao_ultima_coleta": "ok",
+      "ultima_coleta_boa": "2026-12-02",
       "ultima_tentativa": "2026-12-02"
     }
   }
