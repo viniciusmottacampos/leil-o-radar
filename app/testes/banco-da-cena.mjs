@@ -1,8 +1,13 @@
-// Banco de provas da cena 3D: desenha vários pontos da rolagem numa folha só.
-// Uso: node banco-da-cena.mjs PASTA_DA_PAGINA SAIDA.png "0,0.1,0.2" [largura] [altura] [colunas] [id do imóvel] [explorar: e,az,el,sel;...]
-// (rode de uma pasta com puppeteer-core e three@0.128.0 instalados; a elevação no modo explorar é em graus)
+// Banco de provas da cena 3D: desenha vários quadros numa folha só, direto no motor (sem a página).
+// Uso: node banco-da-cena.mjs PASTA_DA_PAGINA SAIDA.png "quadros" [largura] [altura] [colunas] [id do imóvel]
+// quadros, separados por ponto e vírgula:
+//   0.31                      história, nesse ponto da rolagem (ou cena+fração: predio+0.5)
+//   x:e,az,el[,peça]          explorar (elevação em graus)
+//   r:recurso,k,t[,peça]      recurso da sanfona (endereco, referencia, custo, teto, vocacao, nota)
+//   f:reg,e,az,el[,peça]      ficha (reg: 0 imóvel, 1 região; e: 0 inteiro, 1 em peças)
+// (rode de uma pasta com puppeteer-core e three@0.128.0 instalados)
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import puppeteer from 'puppeteer-core';
-const [RAIZ, saida, ps = '0,0.03,0.1,0.19', lw = '640', lh = '400', col = '3', id = '8444419291742', explorar = ''] = process.argv.slice(2);
+const [RAIZ, saida, quadros = '0;0.1;predio+0.5', lw = '640', lh = '400', col = '3', id = '1444405687454'] = process.argv.slice(2);
 const SRC = fileURLToPath(new URL('../src/', import.meta.url));
 const pagina = `<!DOCTYPE html><html><body style="margin:0;background:#222;font:12px sans-serif;color:#fff">
 <canvas id="gl" style="position:absolute;left:-9999px"></canvas><div id="grade" style="display:grid;grid-template-columns:repeat(${col},${lw}px);gap:4px;padding:4px"></div>
@@ -18,19 +23,31 @@ const pagina = `<!DOCTYPE html><html><body style="margin:0;background:#222;font:
     eng.definirEstado(malha); eng.definirPontos(ims, Motor.FORTE);
     Mapa.Pacotes.indice = indice;
     const im = ims.find(i => i.i === '${id}');
-    const qs = Cena.quadradosEmVolta(im.lo, im.la, 700);
-    await Promise.all(qs.map(q => Mapa.Pacotes.pegar(q.z, q.x, q.y).then(b => { q.dados = b ? Cena.lerQuadrado(new Uint8Array(b), { roads: 1, water: 1 }) : null; })));
-    const ent = Cena.entorno(im, qs), rua = eng.definirImovel(im, ent);
-    window.info = { rua, vias: ent.vias.length, aguas: ent.aguas.length, preparo: Math.round(performance.now() - t0) };
+    const qs = Cena.quadradosEmVolta(im.lo, im.la, 2700);
+    await Promise.all(qs.map(q => Mapa.Pacotes.pegar(q.z, q.x, q.y).then(b => { q.dados = b ? Cena.lerQuadrado(new Uint8Array(b), Cena.CAMADAS) : null; }, () => { q.dados = null; })));
+    const ent = Cena.entorno(im, qs), k = Math.cos(im.la * Math.PI / 180) * 111320, viz = [];
+    ims.forEach(o => { if (o === im || o.loc === im.loc) return; const x = (o.lo - im.lo) * k, z = -(o.la - im.la) * 110574; if (x * x + z * z < 2600 * 2600) viz.push({ x, z, forte: o.nota >= Motor.FORTE }); });
+    const mq = Cena.maqueteDe(im), med = eng.definirMaquete(mq);
+    const rua = eng.definirImovel(im, ent, { rua: im.e.split(', n.')[0], vizinhos: viz, frente: med.frente });
+    const praia = Cena.maisPerto(ent.areas.filter(a => a.tipo === 'praia'));
+    window.info = { rua, vias: ent.vias.length, aguas: ent.aguas.length, areas: ent.areas.length, predios: ent.predios.length, lugares: ent.lugares.length, vizinhos: viz.length, praia: praia && Math.round(praia.d), maquete: mq, quadrados: qs.filter(q => q.dados).length + '/' + qs.length, preparo: Math.round(performance.now() - t0) };
     const W = ${lw}, H = ${lh}, grade = document.getElementById('grade');
     eng.tamanho(W, H, 1);
-    const lista = '${explorar}' ? '${explorar}'.split(';').map(s => { const a = s.split(','); return { modo: 'explorar', e: +a[0], az: +a[1], el: +a[2], sel: a[3] || null, rot: s }; })
-      : '${ps}'.split(',').map(p => ({ modo: 'historia', p: +p, t: 2.2, calmo: false, mx: 0, my: 0, rot: 'p=' + p }));
+    const lista = ${JSON.stringify(quadros)}.split(';').map(s => {
+      s = s.trim();
+      if (s.startsWith('x:')) { const a = s.slice(2).split(','); return { modo: 'explorar', e: +a[0], az: +a[1], el: +a[2], sel: a[3] || null, rot: s }; }
+      if (s.startsWith('r:')) { const a = s.slice(2).split(','); return { modo: 'recurso', qual: a[0], k: +a[1], t: +a[2] || 0, sel: a[3] || null, nota: im.nota, niveis: { min: 0.57, inv: 0.72, mor: 0.91 }, ret: { x: 40, y: 30, w: W - 120, h: H - 60 }, rot: s }; }
+      if (s.startsWith('f:')) { const a = s.slice(2).split(','); return { modo: 'ficha', reg: +a[0], e: +a[1], az: +a[2], el: +a[3], sel: a[4] || null, t: 1, rot: s }; }
+      const m = /^([a-z]+)\\+(-?[\\d.]+)$/.exec(s);
+      return { modo: 'historia', p: m ? Cena.P(m[1], +m[2]) : +s, t: 2.2, calmo: false, mx: 0, my: 0, rot: s };
+    });
     for (const v of lista) {
       const a = performance.now(); eng.quadro(v); const ms = performance.now() - a;
       const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(tela, 0, 0, W, H);
-      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.font = '12px sans-serif'; x.fillText(v.rot + '  d=' + Math.round(eng.distancia()) + ' m  ' + ms.toFixed(0) + ' ms', 8, 16);
-      if (v.modo === 'historia') ['terreno','fundacao','paredes','interior','telhado','porta'].forEach(id => { const q = eng.ancora(id); if (q && q[2]) { x.fillStyle = '#f0f'; x.fillRect(q[0] - 3, q[1] - 3, 6, 6); } });
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.font = '12px sans-serif';
+      x.fillText(v.rot + (v.modo === 'historia' ? '  p=' + v.p.toFixed(3) : '') + '  d=' + Math.round(eng.distancia()) + ' m  ' + ms.toFixed(0) + ' ms', 8, 16);
+      eng.pecas().forEach(pc => { const q = eng.ancora(pc.id); if (q && q[2]) { x.fillStyle = '#f0f'; x.fillRect(q[0] - 3, q[1] - 3, 6, 6); x.fillText(pc.id, q[0] + 6, q[1] + 4); } });
+      const pr = eng.pontoDaRua(); if (pr && pr[2] && eng.distancia() < 3000) { x.fillStyle = '#0ff'; x.fillRect(pr[0] - 3, pr[1] - 3, 6, 6); }
       grade.appendChild(c);
     }
     window.pronto = true;
@@ -48,12 +65,12 @@ const servidor = http.createServer((req, res) => {
 await new Promise(r => servidor.listen(0, '127.0.0.1', r));
 const nav = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--enable-unsafe-swiftshader', '--use-gl=angle', '--use-angle=swiftshader', '--ignore-gpu-blocklist', '--hide-scrollbars'] });
 const pg = await nav.newPage();
-const n = (explorar ? explorar.split(';') : ps.split(',')).length, c = +col;
+const n = quadros.split(';').length, c = +col;
 await pg.setViewport({ width: c * (+lw + 4) + 4, height: Math.ceil(n / c) * (+lh + 4) + 4, deviceScaleFactor: 1 });
-pg.on('console', m => console.log('console', m.type(), m.text().slice(0, 300)));
+pg.on('console', m => { if (!/GPU stall|GL Driver/.test(m.text())) console.log('console', m.type(), m.text().slice(0, 300)); });
 pg.on('pageerror', e => console.log('erro', String(e).slice(0, 400)));
 await pg.goto(`http://127.0.0.1:${servidor.address().port}/banco.html`);
-await pg.waitForFunction(() => window.pronto, { timeout: 120000 });
+await pg.waitForFunction(() => window.pronto, { timeout: 180000 });
 console.log(JSON.stringify(await pg.evaluate(() => ({ erro: window.erro || null, info: window.info }))));
 await pg.screenshot({ path: saida });
 await nav.close(); servidor.close();

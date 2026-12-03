@@ -799,6 +799,7 @@
     if (!E.aberto) return;
     E.aberto = null;
     $('#ficha').hidden = true;
+    avisarPalco(null, null);
     $('#app').classList.remove('com-ficha');
     if (E.mapa) E.mapa.getSource('escolhido').setData({ type: 'FeatureCollection', features: [] });
     marcarCartao();
@@ -1035,12 +1036,22 @@
     (im.x || []).forEach(function (x) { etqs += '<span class="etq">' + esc(x) + '</span>'; });
     if (im.pz >= 2) etqs += '<span class="etq atencao">posição aproximada</span>';
 
-    var h = '<div class="ficha-topo">' + htmlNota(im) +
-      '<div><h2>' + esc(tituloCurto(im)) + '</h2><p>' + esc(im.e) + '</p><p>' + esc(im.b) + ', ' + esc(im.cid) + '</p>' +
-      '<p class="veredito" style="--cor:' + TOM_COR[v.tom] + '">' + v.texto + '</p></div>' +
-      '<button class="fechar" id="fechar-ficha" aria-label="Fechar a ficha">×</button></div>';
+    var h = '<button class="fechar" id="fechar-ficha" aria-label="Fechar a ficha">×</button>';
 
-    h += '<div class="ficha-corpo"><div class="etiquetas">' + etqs + '</div>' + htmlVerRua(im);
+    // o palco: a região vista de cima, o imóvel em maquete e a conta em peças (quem desenha é o palco.js)
+    h += '<div class="ficha-corpo"><div class="ficha-palco" id="ficha-palco" data-estado="espera">' +
+      '<div class="fp-tela" id="fp-tela"></div>' +
+      '<div class="marca-3d alfinete" id="fp-pino" aria-hidden="true"><i></i></div>' +
+      '<div class="marca-3d x-label" id="fp-rot" aria-hidden="true"><i></i><span></span></div>' +
+      '<div class="fp-abas" role="tablist" aria-label="Vistas do imóvel"><button type="button" role="tab" data-v="regiao" aria-selected="false">Região</button>' +
+      '<button type="button" role="tab" data-v="imovel" aria-selected="true">Imóvel</button><button type="button" role="tab" data-v="conta" aria-selected="false">Conta</button></div>' +
+      '<div class="fp-pe"><p class="fp-legenda" id="fp-legenda">Carregando as ruas em volta…</p><div class="fp-pecas" id="fp-pecas" hidden></div></div></div>';
+
+    h += '<div class="ficha-topo">' + htmlNota(im) +
+      '<div><h2>' + esc(tituloCurto(im)) + '</h2><p>' + esc(im.e) + '</p><p>' + esc(im.b) + ', ' + esc(im.cid) + '</p>' +
+      '<p class="veredito" style="--cor:' + TOM_COR[v.tom] + '">' + v.texto + '</p></div></div>';
+
+    h += '<div class="etiquetas">' + etqs + '</div>' + htmlVerRua(im);
 
     h += '<div class="bloco"><h3>Vale a pena?</h3><p class="frase">' + fraseResumo(im, D) + '</p>' + htmlRegua(im, D) +
       '<div class="dupla"><div class="caixa destaque"><small>Para morar, vá até</small><b>' + reais(D.tetoMorar) + '</b><em>Acima disso você gasta mais do que o imóvel vale.</em></div>' +
@@ -1077,6 +1088,11 @@
     var corpo = $('.ficha-corpo', f);
     if (corpo) corpo.scrollTop = rolagem;
     E.fichaD = D;
+    avisarPalco(im, D);
+  }
+  /* O palco 3D da ficha mora em outro arquivo: ele fica sabendo por aqui quando a ficha é desenhada ou fechada. */
+  function avisarPalco(im, D) {
+    try { document.dispatchEvent(new CustomEvent('radar-ficha', { detail: { im: im, D: D } })); } catch (e) { /* sem palco, a ficha segue */ }
   }
 
   function atualizarLance() {

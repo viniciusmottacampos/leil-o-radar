@@ -26,9 +26,9 @@ if (/^#(radar|imovel-\d+)$/.test(location.hash || '')) document.documentElement.
       <nav class="nav-links" aria-label="Seções da página">
         <a href="#inicio" data-go="historia">Como funciona</a>
         <a href="#inicio" data-go="numeros">A lista</a>
+        <a href="#inicio" data-go="dentro">Por dentro</a>
         <a href="#inicio" data-go="funcoes">Funções</a>
         <a href="#inicio" data-go="explorar">Peça por peça</a>
-        <a href="#inicio" data-go="limites">Limites</a>
       </nav>
       <a class="btn small" href="#radar">Abrir o Radar</a>
     </div>
@@ -44,7 +44,7 @@ if (/^#(radar|imovel-\d+)$/.test(location.hash || '')) document.documentElement.
         <div class="copy edge" data-cena="abertura">
           <h1><span class="pname">Radar de Leilões</span>Arremate com a conta feita.</h1>
           <p>Todos os imóveis que a Caixa está vendendo no Rio de Janeiro, num mapa. Role para entrar num deles.</p>
-          <p class="cta"><a class="btn" href="#radar">Abrir o Radar</a><a class="more" href="#inicio" data-go="funcoes">Ver as funções</a></p>
+          <p class="cta"><a class="btn" href="#radar">Abrir o Radar</a><a class="more" href="#inicio" data-go="dentro">Ver por dentro</a></p>
         </div>
 
         <div class="copy edge" data-cena="mapa">
@@ -54,74 +54,110 @@ if (/^#(radar|imovel-\d+)$/.test(location.hash || '')) document.documentElement.
 
         <div class="copy edge" data-cena="endereco">
           <h2>Cada ponto é um endereço.</h2>
-          <p data-n="endereco">O Radar localiza cada imóvel pelo endereço da lista e mostra as ruas em volta.</p>
-          <p class="miudo">As ruas são as do mapa de verdade. A casa que vem a seguir é um modelo ilustrativo.</p>
+          <p data-n="endereco">O Radar localiza cada imóvel pelo endereço da lista.</p>
         </div>
 
-        <div class="copy edge" data-cena="casa">
-          <h2 data-n="titulo">Uma casa da lista.</h2>
+        <div class="copy edge" data-cena="arredores">
+          <h2>Primeiro, o que tem em volta.</h2>
+          <p data-n="arredores">As ruas, o mar e a praia são os do mapa de verdade. Os pinos são os outros imóveis da lista por perto.</p>
+          <p class="miudo">Ruas, mar, praia e prédios: OpenStreetMap. Pinos verdes: nota forte.</p>
+        </div>
+
+        <div class="copy edge" data-cena="metro">
+          <h2>Quanto vale o metro por aqui.</h2>
+          <p data-n="metro">O Radar põe lado a lado o metro quadrado anunciado na cidade, a avaliação da Caixa e o preço pedido.</p>
+          <dl class="trio" data-n="metro-trio"></dl>
+        </div>
+
+        <div class="copy edge" data-cena="aluguel">
+          <h2>E quanto rende.</h2>
+          <p data-n="aluguel">O Radar estima o aluguel de cada imóvel e diz de onde tirou o número.</p>
+          <p class="miudo" data-n="aluguel-fonte"></p>
+        </div>
+
+        <div class="copy edge" data-cena="predio">
+          <h2 data-n="titulo">Um apartamento da lista.</h2>
           <p data-n="pedido">A Caixa pede um preço mínimo e informa quanto avaliou. Parece ótimo. Falta fazer a conta.</p>
+        </div>
+
+        <div class="copy edge" data-cena="andar">
+          <h2 data-n="andar-t">O andar certo.</h2>
+          <p data-n="andar">O número do apartamento vem do anúncio. O Radar acende o andar e abre o prédio ali.</p>
+        </div>
+
+        <div class="copy edge" data-cena="apartamento">
+          <h2 data-n="apto-t">Por dentro.</h2>
+          <p data-n="apto">Quartos, área e vagas são os do anúncio.</p>
+          <p class="miudo">A planta é ilustrativa. Quartos, área e vaga são do anúncio.</p>
         </div>
 
         <div class="copy edge" data-cena="conta">
           <h2>O anúncio para aqui.</h2>
-          <p>O Radar continua. Cada peça desta casa é uma parte da conta que ele faz por você.</p>
+          <p>O Radar continua. Cada peça deste apartamento é uma parte da conta que ele faz por você.</p>
         </div>
 
-        <div class="copy edge" data-cena="terreno">
-          <h2>O terreno é a localização.</h2>
-          <p>Busque por cidade, bairro, rua, CEP ou por um raio em volta de um ponto. O Radar avisa quando achou o número exato e quando a posição é aproximada.</p>
-          <p class="miudo" data-n="vizinhanca"></p>
+        <div class="copy edge" data-cena="lance">
+          <h2>O piso é o lance.</h2>
+          <p data-n="lance">É a base de tudo: o preço mínimo que a Caixa aceita.</p>
+          <div data-n="soma-lance"></div>
         </div>
 
-        <div class="copy edge" data-cena="fundacao">
-          <h2>A fundação é o valor de referência.</h2>
-          <p data-n="referencia">O Radar compara a avaliação da Caixa com imóveis parecidos da própria lista, no mesmo endereço ou na mesma rua, e fica com o menor valor.</p>
+        <div class="copy edge" data-cena="itbi">
+          <h2>A porta é o ITBI.</h2>
+          <p data-n="itbi">O imposto da prefeitura para o imóvel passar para o seu nome.</p>
+          <div data-n="soma-itbi"></div>
         </div>
 
-        <div class="copy edge" data-cena="paredes">
-          <h2>As paredes são o custo de verdade.</h2>
-          <p>O lance não é o preço. Entram imposto, cartório, reforma e a saída de quem mora lá.</p>
-          <dl class="conta" data-n="conta"></dl>
+        <div class="copy edge" data-cena="custas">
+          <h2 data-n="custas-t">A placa são as custas.</h2>
+          <p data-n="custas">Escritura e registro em cartório. Em leilão e licitação entra também a comissão do leiloeiro.</p>
+          <div data-n="soma-custas"></div>
         </div>
 
-        <div class="copy edge" data-cena="interior">
-          <h2>Os cômodos são a vocação.</h2>
-          <p data-n="vocacao">Morar, alugar por mês, temporada ou revender: o Radar estima cada caminho e diz de onde tirou o número.</p>
-          <ul class="selos" data-n="selos"></ul>
+        <div class="copy edge" data-cena="reforma">
+          <h2>As paredes são a reforma.</h2>
+          <p data-n="reforma">O Radar reserva um valor por metro quadrado, e você escolhe o padrão.</p>
+          <div data-n="soma-reforma"></div>
         </div>
 
-        <div class="copy edge" data-cena="telhado">
-          <h2>O telhado é o teto do lance.</h2>
+        <div class="copy edge" data-cena="iptu">
+          <h2>O prédio é o IPTU e o condomínio.</h2>
+          <p data-n="iptu">Em leilão, o que estiver atrasado fica com quem compra. Nas outras formas de venda, o anúncio diz quem paga.</p>
+          <div data-n="soma-iptu"></div>
+        </div>
+
+        <div class="copy edge" data-cena="teto">
+          <h2>O teto é o teto do lance.</h2>
           <p data-n="tetos">Dois limites: até onde vale ir para morar e até onde ainda sobra lucro para quem investe.</p>
-        </div>
-
-        <div class="copy edge" data-cena="porta">
-          <h2>A porta é o anúncio da Caixa.</h2>
-          <p>Gostou? Um botão abre este imóvel no site da Caixa, onde ficam as fotos, o edital e o lance. Outro abre a rua no Street View.</p>
-          <p class="cta"><a class="btn" id="h-caixa" href="#radar">Ver este anúncio na Caixa</a><a class="more" id="h-ficha" href="#radar">Abrir a ficha</a></p>
+          <dl class="conta" data-n="conta"></dl>
         </div>
 
         <div class="copy edge" data-cena="nota">
           <h2 data-n="nota">Tudo isso vira uma nota.</h2>
           <p data-n="nota-texto">De 0 a 100, ela junta preço, confiança na referência, facilidade de compra e de revenda.</p>
           <div data-n="nota-partes"></div>
+          <p class="cta"><a class="btn" id="h-caixa" href="#radar">Ver este anúncio na Caixa</a><a class="more" id="h-ficha" href="#radar">Abrir a ficha</a></p>
         </div>
 
         <div class="copy edge" data-cena="todos">
           <h2 data-n="todos">A mesma conta, em todos os imóveis.</h2>
           <p data-n="todos-texto">A lista abre em ordem de oportunidade.</p>
-          <p class="cta"><a class="btn" href="#radar">Abrir o Radar</a><button class="more" id="h-outro" type="button">Ver a história com outro imóvel</button></p>
+          <p class="cta"><a class="btn" href="#radar">Abrir o Radar</a><button class="more" id="h-outro" type="button" hidden>Ver a história com outro apartamento</button></p>
         </div>
 
         <div id="h-cidades" aria-hidden="true"></div>
+        <div id="h-bairros" aria-hidden="true"></div>
+        <div class="marca-3d etiq" id="h-anel1" aria-hidden="true"><span></span></div>
+        <div class="marca-3d etiq" id="h-anel2" aria-hidden="true"><span></span></div>
+        <div class="marca-3d etiq praia" id="h-praia" aria-hidden="true"><span></span></div>
         <div class="marca-3d rua-nome" id="h-rua" aria-hidden="true"><span></span></div>
         <div class="marca-3d alfinete" id="h-pino" aria-hidden="true"><i></i><span></span></div>
+        <div class="marca-3d x-label" id="h-andar" aria-hidden="true"><i></i><span></span></div>
         <div class="marca-3d x-label" id="h-peca" aria-hidden="true"><i></i><span></span></div>
         <div class="trilha" id="h-trilha" role="group" aria-label="Cenas da história"></div>
         <div class="hint edge" aria-hidden="true">Role para mergulhar</div>
         <div class="load edge" aria-hidden="true">Carregando o mapa em 3D…</div>
-        <p class="fine edge" id="h-fine" aria-hidden="true">Casa: modelo ilustrativo. Endereço, ruas e números: do imóvel real.</p>
+        <p class="fine edge" id="h-fine" aria-hidden="true">Prédio e planta: modelo ilustrativo. Endereço, andar, ruas e números: do imóvel real.</p>
       </div>
     </section>
 
@@ -143,6 +179,69 @@ if (/^#(radar|imovel-\d+)$/.test(location.hash || '')) document.documentElement.
             <p>Cada imóvel recebe uma nota de 0 a 100, com as premissas padrão.</p>
             <div class="fundo"><div class="faixa-notas" id="h-faixa" role="img" aria-label="Divisão das notas"></div><ul class="legenda-notas" id="h-legenda"></ul></div>
           </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="stage stage-d" id="dentro" aria-label="Por dentro do Radar">
+      <div class="pin" id="d-pin">
+        <div class="d-head">
+          <h2>Por dentro do Radar.</h2>
+          <p>Seis coisas que ele faz em cada imóvel da lista. <span data-n="d-de">Aqui, no apartamento da história.</span></p>
+        </div>
+        <div class="acc-nav" id="d-nav" role="tablist" aria-label="Recursos do Radar"></div>
+        <div class="acc" id="d-acc">
+          <article class="card on" data-r="endereco">
+            <button class="aba" type="button"><span class="lab">Endereço</span><i aria-hidden="true"></i></button>
+            <div class="t">
+              <h3>Acha o endereço no mapa.</h3>
+              <p data-n="d-endereco">Cada imóvel é localizado pelo cadastro de endereços do Censo 2022. Quando só dá para chegar na rua ou no bairro, a ficha avisa.</p>
+              <ul class="fatos" data-n="d-endereco-f"></ul>
+            </div>
+          </article>
+          <article class="card" data-r="referencia">
+            <button class="aba" type="button"><span class="lab">Referência</span><i aria-hidden="true"></i></button>
+            <div class="t">
+              <h3>Confere quanto o imóvel vale.</h3>
+              <p data-n="d-referencia">Compara a avaliação da Caixa com imóveis parecidos da própria lista, no mesmo prédio ou na mesma rua, e fica com o menor valor.</p>
+              <ul class="fatos" data-n="d-referencia-f"></ul>
+            </div>
+          </article>
+          <article class="card" data-r="custo">
+            <button class="aba" type="button"><span class="lab">Custo de verdade</span><i aria-hidden="true"></i></button>
+            <div class="t">
+              <h3>Soma o que o anúncio não soma.</h3>
+              <p>O lance é só a primeira linha. O Radar põe imposto, cartório, reforma e desocupação na mesma conta.</p>
+              <ol class="linhas" data-n="d-custo"></ol>
+            </div>
+          </article>
+          <article class="card" data-r="teto">
+            <button class="aba" type="button"><span class="lab">Teto do lance</span><i aria-hidden="true"></i></button>
+            <div class="t">
+              <h3>Diz até onde vale ir.</h3>
+              <p data-n="d-teto">A altura do prédio é o valor de referência. O verde é a sua folga: do preço mínimo até o teto para morar.</p>
+            </div>
+          </article>
+          <article class="card" data-r="vocacao">
+            <button class="aba" type="button"><span class="lab">Vocação</span><i aria-hidden="true"></i></button>
+            <div class="t">
+              <h3>Mostra para que ele serve.</h3>
+              <p data-n="d-vocacao">Morar, alugar por mês, temporada ou revender: o Radar estima cada caminho e diz de onde tirou o número.</p>
+              <ul class="selos" data-n="d-vocacao-f"></ul>
+            </div>
+          </article>
+          <article class="card" data-r="nota">
+            <button class="aba" type="button"><span class="lab">Nota</span><i aria-hidden="true"></i></button>
+            <div class="t">
+              <h3 data-n="d-nota-t">Resume tudo numa nota.</h3>
+              <p data-n="d-nota">De 0 a 100: preço, confiança na referência, facilidade de compra e de revenda. De 85 para cima, o imóvel aparece em verde.</p>
+              <div data-n="d-nota-f"></div>
+            </div>
+          </article>
+        </div>
+        <div id="d-marcas" aria-hidden="true">
+          <div class="marca-3d etiq nivel"><span></span></div><div class="marca-3d etiq nivel"><span></span></div><div class="marca-3d etiq nivel"><span></span></div><div class="marca-3d etiq nivel"><span></span></div>
+          <div class="marca-3d x-label"><i></i><span></span></div>
         </div>
       </div>
     </section>
@@ -199,12 +298,17 @@ if (/^#(radar|imovel-\d+)$/.test(location.hash || '')) document.documentElement.
             <p>Mude um número na ficha e todas as notas se refazem.</p>
             <div class="fundo"><dl class="lista-prem" id="h-prem"></dl></div>
           </article>
+          <article class="tile ink w2">
+            <h3>Cada ficha abre em 3D.</h3>
+            <p>A região vista de cima, com as ruas de verdade e os outros imóveis da lista. O imóvel em maquete, com o andar aceso. E a conta em peças, cada custo no seu lugar.</p>
+            <div class="fundo"><a class="more claro" id="h-ficha-2" href="#radar">Abrir a ficha do apartamento da história</a></div>
+          </article>
           <article class="tile">
             <h3>Veja a rua antes de ir.</h3>
-            <p>A ficha abre o Street View no ponto do imóvel e o endereço no Google Maps. Onde há índice público, mostra também a valorização em 12 meses.</p>
-            <div class="fundo"><a class="more" id="h-sv" href="#radar" hidden>Abrir a rua da casa da história</a></div>
+            <p>A ficha abre o Street View no ponto do imóvel e o endereço no Google Maps.</p>
+            <div class="fundo"><a class="more" id="h-sv" href="#radar" hidden>Abrir a rua do apartamento da história</a></div>
           </article>
-          <article class="tile w2">
+          <article class="tile w3">
             <h3>Leve a conta com você.</h3>
             <p>Copie o resumo de um imóvel, baixe a lista filtrada em planilha ou mande o link direto da ficha.</p>
             <div class="fundo"><pre class="h-resumo" id="h-resumo" tabindex="0" aria-label="Exemplo de resumo copiado da ficha"></pre></div>
@@ -213,29 +317,14 @@ if (/^#(radar|imovel-\d+)$/.test(location.hash || '')) document.documentElement.
       </div>
     </section>
 
-    <section class="stage stage-x" id="explorar" aria-label="A casa, peça por peça">
+    <section class="stage stage-x" id="explorar" aria-label="O apartamento, peça por peça">
       <div class="pin drag" id="x-pin">
         <div class="x-head edge">
-          <h2>A casa, peça por peça.</h2>
+          <h2>O apartamento, peça por peça.</h2>
           <p>Arraste para girar. Passe o mouse ou toque numa peça para ver o que ela é na conta.</p>
         </div>
         <div class="marca-3d x-label" id="x-label" aria-hidden="true"><i></i><span></span></div>
-        <div class="x-ui"><label for="x-range">Montada</label><input id="x-range" type="range" min="0" max="100" value="100" aria-label="Da casa montada à casa explodida"><label for="x-range">Explodida</label></div>
-      </div>
-    </section>
-
-    <section class="sec gray" id="limites">
-      <div class="wrap">
-        <h2>O que o Radar ainda não faz.</h2>
-        <dl class="specs">
-          <div><dt>Fotos</dt><dd>Ficam no anúncio da Caixa, a um clique da ficha. Para ver a fachada, a ficha abre o Street View.</dd></div>
-          <div><dt>Alertas</dt><dd>Ainda não avisa quando surge uma oportunidade. Isso depende de a lista chegar todo dia.</dd></div>
-          <div><dt>Lista do dia</dt><dd data-n="lim-lista">A lista só muda quando alguém publica uma nova.</dd></div>
-          <div><dt>Outros estados</dt><dd>Por enquanto, só o Rio de Janeiro.</dd></div>
-          <div><dt>Preços de mercado</dt><dd>A comparação usa os imóveis da própria lista. Anúncios de mercado ainda não entram na conta.</dd></div>
-          <div><dt>O que a conta não vê</dt><dd>Se o imóvel está ocupado, as dívidas de IPTU e condomínio, o estado de conservação e o que está na matrícula.</dd></div>
-        </dl>
-        <p class="note">Use o Radar para achar e comparar. Antes do lance, leia o edital e a matrícula e, se puder, visite. <button class="more" type="button" id="h-sobre">Como a conta é feita</button></p>
+        <div class="x-ui"><label for="x-range">Montado</label><input id="x-range" type="range" min="0" max="100" value="100" aria-label="Do apartamento montado ao apartamento em peças"><label for="x-range">Em peças</label></div>
       </div>
     </section>
 
@@ -252,8 +341,8 @@ if (/^#(radar|imovel-\d+)$/.test(location.hash || '')) document.documentElement.
   <footer class="foot">
     <div class="wrap">
       <p><strong>O Radar de Leilões não é um site da Caixa</strong> e não tem vínculo com ela. Os imóveis vêm da lista pública de imóveis à venda da Caixa<span data-n="rodape-lista"></span>. O lance é dado no site da Caixa ou do leiloeiro.</p>
-      <p>Tudo aqui é estimativa com premissas. A decisão e a conferência dos documentos são suas.</p>
-      <p>Mapa: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>, <a href="https://protomaps.com" target="_blank" rel="noopener">Protomaps</a>. Endereços: IBGE, Censo 2022. Aluguel, preços e temporada: FipeZap e AirDNA, com a data em cada ficha. A casa em 3D é um modelo ilustrativo.</p>
+      <p>Tudo aqui é estimativa com premissas. Antes do lance, leia o edital e a matrícula. A decisão e a conferência dos documentos são suas. <button class="more pequeno" type="button" id="h-sobre">Como a conta é feita</button></p>
+      <p>Mapa: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>, <a href="https://protomaps.com" target="_blank" rel="noopener">Protomaps</a>. Endereços: IBGE, Censo 2022. Aluguel, preços e temporada: FipeZap e AirDNA, com a data em cada ficha. Prédio, casa e planta em 3D são modelos ilustrativos.</p>
     </div>
   </footer>
 </div>
@@ -371,6 +460,9 @@ if (/^#(radar|imovel-\d+)$/.test(location.hash || '')) document.documentElement.
 </script>
 <script>
 /*{{CENA}}*/
+</script>
+<script>
+/*{{PALCO}}*/
 </script>
 <script>
 /*{{HOME}}*/

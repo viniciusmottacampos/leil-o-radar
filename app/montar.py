@@ -8,7 +8,9 @@ Uso:
   montar.py --saida PASTA [--mapa PASTA_DOS_PACOTES]
 
 A página tem duas vistas no mesmo arquivo: a home (apresentação, com a cena
-3D) e o sistema (mapa, lista e ficha). As duas bibliotecas de fora, MapLibre GL
+3D) e o sistema (mapa, lista e ficha, que também abre com um palco 3D). A cena
+3D é uma só (cena.js) e serve a home (home.js) e a ficha (palco.js).
+As duas bibliotecas de fora, MapLibre GL
 JS 4.7.1 (mapa) e three.js r128 (cena 3D), vêm de CDN com a versão fixada e a
 soma de conferência no próprio código.
 
@@ -35,7 +37,7 @@ def main():
     html = (aqui / "index.html").read_text(encoding="utf-8")
     for marca, arquivo in (("/*{{CSS}}*/", "style.css"), ("/*{{CSS_HOME}}*/", "home.css"), ("/*{{MOTOR}}*/", "motor.js"),
                            ("/*{{MAPA}}*/", "mapa.js"), ("/*{{APP}}*/", "app.js"), ("/*{{CENA}}*/", "cena.js"),
-                           ("/*{{HOME}}*/", "home.js")):
+                           ("/*{{PALCO}}*/", "palco.js"), ("/*{{HOME}}*/", "home.js")):
         texto = (aqui / arquivo).read_text(encoding="utf-8")
         if "</script" in texto.lower() or "</style" in texto.lower():
             raise SystemExit(f"{arquivo}: tem fechamento de script ou style no meio do texto")

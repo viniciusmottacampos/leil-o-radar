@@ -35,8 +35,10 @@ motor/
   referencias-rj.json    aluguel, venda e temporada: números públicos, com fonte e mês
 app/
   src/                   a página, em duas vistas no mesmo arquivo:
-                           sistema: index.html, style.css, motor.js (contas), mapa.js, app.js
-                           home:    home.css, cena.js (cena 3D), home.js
+                           sistema: index.html, style.css, motor.js (contas), mapa.js, app.js,
+                                    palco.js (o palco 3D da ficha)
+                           home:    home.css, home.js
+                           cena.js: a cena 3D, uma só para a home e para a ficha
   montar.py              junta tudo num index.html pronto para publicar
   letras.py              prepara as letras do mapa
   testes/                confere as contas (node) e a página (Chrome sem janela)
@@ -55,16 +57,35 @@ de arquivos estáticos. A versão do RJ está publicada como artefato do Claude.
 
 São duas vistas no mesmo arquivo, trocadas pelo endereço:
 
-- **Home** (sem nada depois do `#`): a apresentação. Uma cena 3D presa à
-  rolagem sai do mapa do estado, mergulha no endereço de um imóvel de verdade,
-  monta uma casa e a explode peça por peça; cada peça explica uma parte da
-  conta (terreno: localização; fundação: valor de referência; paredes: custo;
-  cômodos: vocação; telhado: teto do lance; porta: anúncio da Caixa). Os
-  números são calculados na hora pelo mesmo `motor.js` da ficha, e os cartões
-  de funções usam os mesmos componentes do sistema. A casa é um modelo
-  ilustrativo; o estado, os pontos e as ruas vêm dos dados.
+- **Home** (sem nada depois do `#`): a apresentação, em três palcos de 3D.
+  - *A história*, presa à rolagem: sai do mapa do estado, mergulha num
+    apartamento de verdade (hoje o da Rua Jornalista Moacir Padilha, 70, em
+    Niterói), mostra os arredores (ruas, mar, praia e prédios do mapa, os
+    outros imóveis da lista em volta, o metro quadrado, a valorização e o
+    aluguel da cidade), monta o prédio, abre no andar do apartamento e explode
+    a unidade peça por peça. Cada peça é uma linha da conta: piso, lance;
+    porta, ITBI; placa do número, custas; paredes, reforma; prédio, IPTU e
+    condomínio; teto, teto do lance.
+  - *Por dentro do Radar*: uma sanfona de seis cartões (endereço, referência,
+    custo, teto do lance, vocação e nota). O cartão aberto é uma janela para a
+    cena 3D, cada um com o seu movimento.
+  - *Peça por peça*: o apartamento solto, para girar e separar com a mão.
+
+  Os números são calculados na hora pelo mesmo `motor.js` da ficha, e os
+  cartões de funções usam os mesmos componentes do sistema. O prédio, a casa e
+  a planta são modelos ilustrativos (a planta acompanha a área e o número de
+  quartos do anúncio, e o andar vem do número do apartamento); o estado, os
+  pontos, as ruas, o mar, a praia e os prédios vizinhos vêm dos dados.
 - **Sistema** (`#radar` para a lista, `#imovel-NÚMERO` para uma ficha): mapa,
-  busca, filtros, lista e ficha.
+  busca, filtros, lista e ficha. A ficha abre com um palco 3D no lugar da foto
+  que a lista não traz, com três vistas: *Região* (as ruas de verdade vistas de
+  cima, com os outros imóveis da lista), *Imóvel* (a maquete do tipo certo:
+  prédio com o andar aceso, casa ou terreno) e *Conta* (a maquete em peças,
+  cada peça com o seu custo). Sem aceleração gráfica, mostra a região num
+  desenho plano.
+
+A primeira versão da home (a casa que se monta e explode) está guardada na tag
+`home-v1`.
 
 O visual segue um design system só, declarado no começo do `style.css`:
 branco e cinza para ler, preto nos palcos e no mapa, verde `#b3f302` para ação
@@ -72,8 +93,11 @@ e oportunidade. Em aparelhos da Apple a fonte é a do sistema; nos outros, Inter
 
 As duas bibliotecas de fora, MapLibre GL JS 4.7.1 (mapa) e three.js r128
 (cena 3D), vêm de CDN com versão fixada e soma de conferência. Cada uma só é
-baixada quando a sua vista aparece. Sem aceleração gráfica (WebGL), a home vira
-texto corrido e o sistema mostra a lista e explica como ligar o mapa.
+baixada quando é preciso: a do mapa ao abrir o sistema, a da cena na home ou ao
+abrir a primeira ficha. A tela 3D é uma só e muda de dono (a história, o cartão
+aberto da sanfona, o peça por peça ou a ficha). Sem aceleração gráfica (WebGL),
+a home vira texto corrido, a ficha mostra o desenho plano e o sistema mostra a
+lista e explica como ligar o mapa.
 
 Como refazer, depois de uma lista nova:
 
@@ -89,15 +113,16 @@ node app/testes/motor.test.js PASTA/data
 
 # 4. conferir a página no Chrome sem janela (uma vez: cd app/testes && npm install)
 cd app/testes
-node pagina.test.mjs PASTA FOTOS      # o sistema
-node home.test.mjs PASTA              # a home e a passagem para o sistema
+node pagina.test.mjs PASTA FOTOS      # o sistema e o palco 3D da ficha
+node home.test.mjs PASTA              # a home (história, sanfona, peça por peça) e a passagem para o sistema
 node abertura.test.mjs PASTA          # o sistema em condições ruins
 ```
 
 Os testes de página rodam de dentro de `app/testes`, que tem o seu próprio
 `package.json` (Chrome instalado em `/usr/bin/google-chrome`). O
-`banco-da-cena.mjs` desenha a cena 3D em vários pontos da rolagem numa folha
-só, para ajustar câmera e luz sem abrir a página.
+`banco-da-cena.mjs` desenha a cena 3D numa folha só, direto no motor: pontos da
+história, o peça por peça, os recursos da sanfona e as vistas da ficha, para
+qualquer imóvel da lista. Serve para ajustar câmera e luz sem abrir a página.
 
 O mapa-base e as letras só precisam ser refeitos quando o recorte muda:
 

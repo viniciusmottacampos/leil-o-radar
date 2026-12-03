@@ -2,7 +2,6 @@
   "name": "radar-leiloes-testes",
   "private": true,
   "description": "Dependências dos testes de página do Radar (Chrome sem janela). Não entram na página publicada.",
-  "type": "module",
   "devDependencies": {
     "@fontsource-variable/inter": "^5.2.8",
     "maplibre-gl": "4.7.1",

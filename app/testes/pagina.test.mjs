@@ -41,10 +41,11 @@ async function abrir(largura, altura, hash) {
       const m = /npm\/(maplibre-gl|pmtiles)@[\d.]+\/(dist\/[\w.-]+)$/.exec(u);
       if (m) return r.respond({ status: 200, contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(path.resolve('node_modules', m[1], m[2])) });
     }
+    if (/three(@0\.128\.0|\.js\/r128)\/(build\/)?three\.min\.js$/.test(u)) return r.respond({ status: 200, contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(path.resolve('node_modules/three/build/three.min.js')) });
     if (!u.startsWith(base) && !u.startsWith('data:') && !u.startsWith('blob:')) { problemas.push('pedido para fora: ' + u); return r.abort(); }
     r.continue();
   });
-  pg.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') problemas.push(`console ${m.type()}: ${m.text().slice(0, 300)}`); });
+  pg.on('console', m => { if ((m.type() === 'error' || m.type() === 'warning') && !/GPU stall|GL Driver/.test(m.text())) problemas.push(`console ${m.type()}: ${m.text().slice(0, 300)}`); });
   pg.on('pageerror', e => problemas.push('erro na página: ' + String(e).slice(0, 400)));
   pg.on('requestfailed', r => { if (r.url().startsWith(base)) problemas.push('falhou: ' + r.url() + ' ' + (r.failure() && r.failure().errorText)); });
   pg.on('response', r => { if (r.status() >= 400 && r.url().startsWith(base)) problemas.push(`resposta ${r.status()}: ${r.url().replace(base, '')}`); });
@@ -114,7 +115,34 @@ r = await pg.evaluate(() => { const f = document.querySelector('#ficha'); return
 console.log('ficha', JSON.stringify(r));
 confere(r.aberta && r.blocos.length >= 6 && /^#imovel-\d+$/.test(r.hash) && r.largura <= 0, 'ficha abre com os blocos, endereço próprio e sem rolagem lateral');
 const totalAntes = r.total;
+// o palco 3D da ficha: abre com a maquete, troca de vista e mostra a conta em peças
+await pg.waitForFunction(() => document.querySelector('#ficha-palco').getAttribute('data-estado') === 'pronto', { timeout: 30000 });
+await espera(2600);
+r = await pg.evaluate(() => { const c = document.querySelector('#ficha-palco'), t = document.querySelector('#gl'); return { dentro: t.parentNode.id, larg: t.width > 100 && t.height > 100, vista: c.querySelector('.fp-abas [aria-selected="true"]').dataset.v, leg: c.querySelector('#fp-legenda').textContent,
+  quem: Cena.situacao.quem, id: Cena.situacao.id === __E.aberto.i, maq: __palco.estado().maq.tipo, grupo: __E.aberto.g, topo: c.getBoundingClientRect().top, titulo: document.querySelector('.ficha-topo').getBoundingClientRect().top > c.getBoundingClientRect().bottom - 2 }; });
+console.log('palco', JSON.stringify(r));
+confere(r.dentro === 'fp-tela' && r.larg && r.vista === 'imovel' && r.quem === 'ficha' && r.id && /aquete ilustrativa/.test(r.leg) && r.titulo, 'a ficha abre com o palco 3D: maquete do imóvel no topo e o título logo abaixo');
+confere((r.grupo === 1 && r.maq === 'casa') || (r.grupo === 2 && r.maq === 'terreno') || ((r.grupo === 0 || r.grupo === 3) && r.maq === 'apto'), 'a maquete é do tipo do imóvel');
 await pg.screenshot({ path: path.join(fotos, '3-ficha.png') });
+await pg.evaluate(() => document.querySelector('.fp-abas [data-v="conta"]').click());
+await espera(2800);
+r = await pg.evaluate(() => { const c = document.querySelector('#ficha-palco'), ps = [...c.querySelectorAll('#fp-pecas button')], D = Motor.detalhar(__E.aberto, __E.prem, __E.ctx);
+  const R = v => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }).format(Math.round(v));
+  return { pecas: ps.map(b => b.textContent), visivel: !c.querySelector('#fp-pecas').hidden, marcada: ps.filter(b => b.getAttribute('aria-pressed') === 'true').length, leg: c.querySelector('#fp-legenda').textContent, rot: c.querySelector('#fp-rot').textContent, e: __palco.estado().e,
+    lance: ps.length && ps[0].textContent.startsWith('Lance'), valores: [R(D.noMinimo.lance), R(D.noMinimo.itbi), R(D.noMinimo.cartorio + D.noMinimo.leiloeiro), R(D.noMinimo.reforma), R(D.noMinimo.desocupacao)] }; });
+console.log('palco conta', JSON.stringify(r));
+confere(r.visivel && r.pecas.length >= 4 && r.lance && r.marcada === 1 && r.e > 0.95 && r.valores.some(v => r.leg.includes(v) || r.rot.includes(v)), 'a vista Conta separa a maquete em peças, cada uma com o custo que o motor calculou');
+await pg.screenshot({ path: path.join(fotos, '3b-ficha-conta.png') });
+r = await pg.evaluate(() => { const bs = [...document.querySelectorAll('#fp-pecas button')], b = bs.find(x => x.textContent.startsWith('Reforma')) || bs[bs.length - 1]; b.click(); return { p: b.dataset.p, sel: __palco.estado().sel, fixo: __palco.estado().fixo, leg: document.querySelector('#fp-legenda').textContent }; });
+confere(r.p === r.sel && r.fixo, 'tocar numa peça escolhe o custo e para o revezamento');
+await pg.evaluate(() => document.querySelector('.fp-abas [data-v="regiao"]').click());
+await espera(2600);
+r = await pg.evaluate(() => ({ leg: document.querySelector('#fp-legenda').textContent, reg: __palco.estado().reg, pecas: document.querySelector('#fp-pecas').hidden, viz: __palco.estado().viz.filter(v => v.d <= 1000).length }));
+console.log('palco regiao', JSON.stringify(r));
+confere(r.reg > 0.95 && r.pecas && (r.viz ? r.leg.includes(String(r.viz)) && /da lista a 1 km/.test(r.leg) : /Nenhum outro/.test(r.leg)), 'a vista Região conta os outros imóveis da lista a 1 km');
+await pg.screenshot({ path: path.join(fotos, '3c-ficha-regiao.png') });
+await pg.evaluate(() => document.querySelector('.fp-abas [data-v="conta"]').click());
+await espera(1200);
 // simular lance
 await pg.evaluate(() => { const s = document.querySelector('#lance'); s.value = +s.min + (+s.max - +s.min) * 0.5; s.dispatchEvent(new Event('input', { bubbles: true })); });
 r = await pg.evaluate(() => ({ total: document.querySelector('#conta tr.total td:last-child').innerText, frase: document.querySelector('#lance-frase').innerText, lance: document.querySelector('#lance-v').innerText, x: document.querySelector('#regua-lance').style.left }));
@@ -125,6 +153,11 @@ r = await pg.evaluate(() => { const antes = __E.aberto.nota; const d = document.
   return { antes, depois: __E.aberto.nota, aberto: document.querySelector('#premissas').open, guardado: localStorage.getItem('radar-premissas-v1') }; });
 console.log('premissas', JSON.stringify(r));
 confere(r.depois < r.antes && r.aberto && r.guardado.includes('"reforma":3'), 'reforma pesada baixa a nota, painel continua aberto e a premissa fica guardada');
+await espera(400);
+r = await pg.evaluate(() => { const D = Motor.detalhar(__E.aberto, __E.prem, __E.ctx), b = [...document.querySelectorAll('#fp-pecas button')].find(x => x.textContent.startsWith('Reforma'));
+  return { dentro: document.querySelector('#gl') && document.querySelector('#gl').parentNode.id, estado: document.querySelector('#ficha-palco').getAttribute('data-estado'), vista: document.querySelector('.fp-abas [aria-selected="true"]').dataset.v, chip: b && b.textContent, reforma: D.noMinimo.reforma }; });
+console.log('palco depois da premissa', JSON.stringify(r));
+confere(r.dentro === 'fp-tela' && r.estado === 'pronto' && r.vista === 'conta' && r.chip && r.chip.includes(Math.round(r.reforma / 1000) + ' mil'), 'mudar uma premissa redesenha a ficha sem perder o palco, e a peça mostra o valor novo');
 await pg.evaluate(() => document.querySelector('#restaurar').click());
 // rolar a ficha até o fim para a foto
 await pg.evaluate(() => { const c = document.querySelector('.ficha-corpo'); c.scrollTop = 620; });
@@ -173,6 +206,9 @@ const pg2 = await abrir(1440, 900, '#imovel-' + id);
 await espera(1500);
 r = await pg2.evaluate(() => ({ aberta: !document.querySelector('#ficha').hidden, id: __E.aberto && __E.aberto.i }));
 confere(r.aberta && r.id === id, 'endereço com #imovel abre direto a ficha');
+await pg2.waitForFunction(() => document.querySelector('#ficha-palco') && document.querySelector('#ficha-palco').getAttribute('data-estado') === 'pronto', { timeout: 30000 }).catch(() => {});
+r = await pg2.evaluate(() => ({ estado: document.querySelector('#ficha-palco').getAttribute('data-estado'), dentro: document.querySelector('#gl').parentNode.id, home: !!__home.cena() }));
+confere(r.estado === 'pronto' && r.dentro === 'fp-tela', 'pelo link direto o palco 3D da ficha também abre');
 await pg2.close();
 
 // ---------- planilha (com o recurso de salvar simulado)
