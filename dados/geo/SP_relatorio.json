@@ -1,0 +1,25 @@
+{
+  "uf": "SP",
+  "imoveis": 3686,
+  "precisao": {
+    "logradouro": 435,
+    "numero": 1668,
+    "numero_proximo": 1024,
+    "bairro": 252,
+    "quadra": 6,
+    "municipio": 301
+  },
+  "como": {
+    "trecho_no_bairro": 252,
+    "numero": 1668,
+    "rua_inteira": 78,
+    "numero_proximo": 1024,
+    "quadra_na_rua": 4,
+    "trecho_perto_do_bairro": 105,
+    "quadra_no_bairro": 2
+  },
+  "enderecos_cnefe": 19906656,
+  "ruas_cnefe": 315648,
+  "ruas_repetidas": 38,
+  "cidades_sem_codigo": {}
+}

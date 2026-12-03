@@ -51,7 +51,8 @@ var Mapa = (function () {
       return p;
     },
     avisar: function () { if (this.aoMudar) this.aoMudar(this.baixando); },
-    pegar: function (z, x, y) {
+    /* Só o quadrado pedido, se ele estiver nos pacotes. */
+    exato: function (z, x, y) {
       var n = temGzip ? this.nivel(z) : null;
       if (!n) return Promise.resolve(null);
       var d = z - n.zchave;
@@ -62,8 +63,116 @@ var Mapa = (function () {
         var b64 = quadrados[z + '/' + x + '/' + y];
         return b64 ? abrirGzip(bytesDe(b64)) : null;
       });
+    },
+    /* O quadrado pedido; se ele não veio na página (longe dos imóveis, o detalhe é menor), o de cima ampliado.
+       O mapa trataria a falta como quadrado vazio e mostraria a tela preta. */
+    pegar: function (z, x, y) {
+      var self = this;
+      if (!temGzip || !this.indice) return Promise.resolve(null);
+      return this.exato(z, x, y).then(function (b) {
+        if (b) return b;
+        var sobe = function (dz) {
+          if (dz > z) return null;
+          var ax = x >> dz, ay = y >> dz;
+          return self.exato(z - dz, ax, ay).then(function (pai) {
+            return pai ? ampliar(new Uint8Array(pai), dz, x - ax * Math.pow(2, dz), y - ay * Math.pow(2, dz)) : sobe(dz + 1);
+          });
+        };
+        return sobe(1);
+      });
     }
   };
+
+  /* ---------- quadrado ampliado: as feições de um quadrado de cima, na escala de um dos seus filhos.
+     Reescreve só a geometria (MVT): cada coordenada vezes 2^dz, menos a posição do filho. O que fica
+     inteiro fora do filho sai; o resto o mapa recorta na hora de desenhar. */
+  function varint(b, p) {
+    var r = 0, m = 1, c;
+    do { c = b[p.i++]; r += (c & 127) * m; m *= 128; } while (c & 128);
+    return r;
+  }
+  function poeVarint(saida, v) {
+    while (v >= 128) { saida.push((v % 128) | 128); v = Math.floor(v / 128); }
+    saida.push(v);
+  }
+  function zz(n) { return n >= 0 ? n * 2 : -n * 2 - 1; }
+  function dezz(v) { return v % 2 ? -(v + 1) / 2 : v / 2; }
+  function pulaCampo(b, p, tipo) {
+    if (tipo === 0) varint(b, p);
+    else if (tipo === 1) p.i += 8;
+    else if (tipo === 2) { var n = varint(b, p); p.i += n; }
+    else if (tipo === 5) p.i += 4;
+    else throw new Error('quadrado em formato desconhecido');
+  }
+  function poeBytes(saida, campo, bytes) {
+    poeVarint(saida, campo * 8 + 2); poeVarint(saida, bytes.length);
+    for (var i = 0; i < bytes.length; i++) saida.push(bytes[i]);
+  }
+  function ampliarGeometria(b, ini, fim, k, ox, oy, ext) {
+    var p = { i: ini }, x = 0, y = 0, cx = 0, cy = 0, saida = [], x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    while (p.i < fim) {
+      var cmd = varint(b, p), id = cmd & 7, cont = cmd >> 3;
+      poeVarint(saida, cmd);
+      if (id === 7) continue;
+      for (var c = 0; c < cont; c++) {
+        x += dezz(varint(b, p)); y += dezz(varint(b, p));
+        var X = x * k - ox, Y = y * k - oy;
+        poeVarint(saida, zz(X - cx)); poeVarint(saida, zz(Y - cy));
+        cx = X; cy = Y;
+        if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y;
+      }
+    }
+    var folga = ext * 0.08;
+    return x1 < -folga || y1 < -folga || x0 > ext + folga || y0 > ext + folga ? null : saida;
+  }
+  function ampliarCamada(b, ini, fim, k, cx, cy) {
+    var p = { i: ini }, ext = 4096, partes = [];
+    while (p.i < fim) {                       // primeiro a extensão, que pode vir depois das feições
+      var t = varint(b, p), campo = Math.floor(t / 8), tipo = t & 7;
+      if (campo === 5 && tipo === 0) ext = varint(b, p); else pulaCampo(b, p, tipo);
+    }
+    var ox = cx * ext, oy = cy * ext, saida = [];
+    p.i = ini;
+    while (p.i < fim) {
+      var c0 = p.i, t2 = varint(b, p), campo2 = Math.floor(t2 / 8), tipo2 = t2 & 7;
+      if (campo2 === 2 && tipo2 === 2) {
+        var n = varint(b, p), fimF = p.i + n, f = [], fora = false, q = { i: p.i };
+        while (q.i < fimF) {
+          var c1 = q.i, t3 = varint(b, q), campo3 = Math.floor(t3 / 8), tipo3 = t3 & 7;
+          if (campo3 === 4 && tipo3 === 2) {
+            var ng = varint(b, q), g = ampliarGeometria(b, q.i, q.i + ng, k, ox, oy, ext);
+            q.i += ng;
+            if (!g) { fora = true; break; }
+            poeBytes(f, 4, g);
+          } else {
+            pulaCampo(b, q, tipo3);
+            for (var j = c1; j < q.i; j++) f.push(b[j]);
+          }
+        }
+        p.i = fimF;
+        if (!fora) poeBytes(saida, 2, f);
+      } else {
+        pulaCampo(b, p, tipo2);
+        for (var j2 = c0; j2 < p.i; j2++) saida.push(b[j2]);
+      }
+    }
+    return saida;
+  }
+  function ampliar(b, dz, cx, cy) {
+    var p = { i: 0 }, k = Math.pow(2, dz), saida = [];
+    while (p.i < b.length) {
+      var c0 = p.i, t = varint(b, p), campo = Math.floor(t / 8), tipo = t & 7;
+      if (campo === 3 && tipo === 2) {
+        var n = varint(b, p);
+        poeBytes(saida, 3, ampliarCamada(b, p.i, p.i + n, k, cx, cy));
+        p.i += n;
+      } else {
+        pulaCampo(b, p, tipo);
+        for (var j = c0; j < p.i; j++) saida.push(b[j]);
+      }
+    }
+    return new Uint8Array(saida).buffer;
+  }
 
   var Letras = {
     abertas: new Map(),
@@ -143,17 +252,21 @@ var Mapa = (function () {
         'beach', COR.areia,
         'bare_rock', COR.rocha,
         'rgba(0,0,0,0)'] } }),
-      { id: 'cidade-cor', type: 'fill', source: 'malha', filter: ['==', ['get', 't'], 'm'], maxzoom: 10.5,
+      // estados (de longe) e municípios (mais perto), mais claros onde há mais imóveis
+      { id: 'uf-cor', type: 'fill', source: 'malha', filter: ['==', ['get', 't'], 'u'], maxzoom: 6.2,
         paint: { 'fill-color': COR.tinta,
-          'fill-opacity': porZoom(6, ['*', 0.14, ['coalesce', ['feature-state', 'peso'], 0]], 9, ['*', 0.09, ['coalesce', ['feature-state', 'peso'], 0]], 10.5, 0) } },
+          'fill-opacity': porZoom(3, ['*', 0.16, ['coalesce', ['feature-state', 'peso'], 0]], 5.2, ['*', 0.1, ['coalesce', ['feature-state', 'peso'], 0]], 6.2, 0) } },
+      { id: 'cidade-cor', type: 'fill', source: 'malha', filter: ['==', ['get', 't'], 'm'], minzoom: 4.6, maxzoom: 10.5,
+        paint: { 'fill-color': COR.tinta,
+          'fill-opacity': porZoom(4.6, 0, 6, ['*', 0.14, ['coalesce', ['feature-state', 'peso'], 0]], 9, ['*', 0.09, ['coalesce', ['feature-state', 'peso'], 0]], 10.5, 0) } },
       { id: 'fora', type: 'fill', source: 'malha', filter: ['==', ['get', 't'], 'x'], maxzoom: 9.6,
-        paint: { 'fill-color': COR.mar, 'fill-opacity': porZoom(6, 0.6, 8.2, 0.6, 9.6, 0) } },
+        paint: { 'fill-color': COR.mar, 'fill-opacity': porZoom(3, 0.6, 8.2, 0.6, 9.6, 0) } },
       base('agua', 'fill', 'water', { filter: ['all', poligono, ['!=', ['get', 'kind'], 'swimming_pool']],
         paint: { 'fill-color': ['match', ['get', 'kind'], 'ocean', COR.mar, COR.lago] } }),
       base('rios', 'line', 'water', { filter: linha, minzoom: 9,
         paint: { 'line-color': COR.rio, 'line-width': porZoom(9, 0.5, 14, 1.6) } }),
       { id: 'grade', type: 'line', source: 'grade', maxzoom: 11,
-        paint: { 'line-color': COR.grade, 'line-width': 0.7, 'line-opacity': porZoom(6, 0.9, 10, 0.5, 11, 0) } },
+        paint: { 'line-color': COR.grade, 'line-width': 0.7, 'line-opacity': porZoom(3, 0.9, 10, 0.5, 11, 0) } },
       base('predios', 'fill', 'buildings', { minzoom: 13,
         paint: { 'fill-color': COR.predio, 'fill-opacity': porZoom(13, 0, 14, 0.75) } }),
       base('pistas', 'line', 'roads', { filter: ['==', ['get', 'kind'], 'aeroway'], minzoom: 10,
@@ -177,15 +290,20 @@ var Mapa = (function () {
         paint: { 'line-color': COR.rotAgua, 'line-width': 0.8, 'line-dasharray': [1, 3] } }),
       base('divisa-mun', 'line', 'boundaries', { filter: ['==', ['get', 'kind_detail'], 8], minzoom: 9.5,
         paint: { 'line-color': COR.divisaMun, 'line-width': 1, 'line-dasharray': [2, 2], 'line-opacity': porZoom(9.5, 0, 10.5, 1) } }),
-      { id: 'cidade-linha', type: 'line', source: 'malha', filter: ['==', ['get', 't'], 'm'], maxzoom: 10.5,
-        paint: { 'line-color': COR.divisaMun, 'line-width': 0.8, 'line-opacity': porZoom(9.5, 0.9, 10.5, 0) } },
+      { id: 'cidade-linha', type: 'line', source: 'malha', filter: ['==', ['get', 't'], 'm'], minzoom: 5.5, maxzoom: 10.5,
+        paint: { 'line-color': COR.divisaMun, 'line-width': 0.8, 'line-opacity': porZoom(5.5, 0, 7, 0.9, 9.5, 0.9, 10.5, 0) } },
       { id: 'cidade-realce', type: 'line', source: 'malha', filter: ['==', ['get', 't'], 'm'], maxzoom: 10.5,
         paint: { 'line-color': COR.tinta, 'line-width': 1.6,
                  'line-opacity': ['case', ['boolean', ['feature-state', 'realce'], false], 0.9, 0] } },
       base('divisa-uf', 'line', 'boundaries', { filter: ['==', ['get', 'kind_detail'], 4],
         paint: { 'line-color': COR.divisa, 'line-width': porZoom(6, 0.8, 12, 1.6), 'line-dasharray': [4, 2] } }),
-      { id: 'estado-brilho', type: 'line', source: 'malha', filter: ['==', ['get', 't'], 'e'], maxzoom: 9.6,
-        paint: { 'line-color': COR.farol, 'line-width': 7, 'line-blur': 7, 'line-opacity': porZoom(6, 0.26, 8.2, 0.2, 9.6, 0) } },
+      { id: 'uf-linha', type: 'line', source: 'malha', filter: ['==', ['get', 't'], 'u'], maxzoom: 6.5,
+        paint: { 'line-color': COR.divisa, 'line-width': 0.8, 'line-opacity': porZoom(3, 0.9, 5.5, 0.7, 6.5, 0) } },
+      { id: 'uf-realce', type: 'line', source: 'malha', filter: ['==', ['get', 't'], 'u'], maxzoom: 6.5,
+        paint: { 'line-color': COR.tinta, 'line-width': 1.6,
+                 'line-opacity': ['case', ['boolean', ['feature-state', 'realce'], false], 0.9, 0] } },
+      { id: 'estado-brilho', type: 'line', source: 'malha', filter: ['==', ['get', 't'], 'p'], maxzoom: 8,
+        paint: { 'line-color': COR.farol, 'line-width': 7, 'line-blur': 7, 'line-opacity': porZoom(3, 0.26, 6.5, 0.2, 8, 0) } },
 
       base('rot-agua', 'symbol', 'water', (function () {
         var r = rotulo('noto-regular', porZoom(7, 10.5, 13, 13), COR.rotAgua);
@@ -247,11 +365,11 @@ var Mapa = (function () {
     };
   }
 
-  /* Linhas de meio em meio grau, como numa carta. */
+  /* Linhas de dois em dois graus, como numa carta. */
   function grade() {
     var linhas = [], v;
-    for (v = -46; v <= -40; v += 0.5) linhas.push([[v, -24.5], [v, -20]]);
-    for (v = -24.5; v <= -20; v += 0.5) linhas.push([[-46, v], [-40, v]]);
+    for (v = -76; v <= -32; v += 2) linhas.push([[v, -36], [v, 8]]);
+    for (v = -36; v <= 8; v += 2) linhas.push([[-76, v], [-32, v]]);
     return { type: 'Feature', properties: {}, geometry: { type: 'MultiLineString', coordinates: linhas } };
   }
 
@@ -367,7 +485,7 @@ var Mapa = (function () {
   }
 
   return {
-    COR: COR, Pacotes: Pacotes, registrarProtocolo: registrarProtocolo, estilo: estilo,
+    COR: COR, Pacotes: Pacotes, registrarProtocolo: registrarProtocolo, estilo: estilo, ampliar: ampliar,
     camadasDosImoveis: camadasDosImoveis, pontoGeo: pontoGeo, circuloGeo: circuloGeo, distKm: distKm, varrer: varrer
   };
 })();

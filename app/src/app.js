@@ -25,7 +25,7 @@
   var GRUPO_PLURAL = ['apartamentos', 'casas', 'terrenos', 'imóveis comerciais'];
   var GRUPO_SINGULAR = ['apartamento', 'casa', 'terreno', 'imóvel comercial'];
   var TOM_COR = { farol: 'var(--verde)', agua: '#7ab800', neutro: '#86868b', apagado: '#c7c7cc', risco: 'var(--risco)', atencao: 'var(--atencao)', bom: '#7ab800' };
-  var ESTADO_LIMITES = [[-44.9, -23.4], [-40.95, -20.75]];
+  var BRASIL_LIMITES = [[-73.99, -33.75], [-34.79, 5.27]];
   var CHAVE_PREMISSAS = 'radar-premissas-v1';
   var movimentoCurto = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -51,7 +51,7 @@
     diario: [], inicio: Date.now(), vigia: null,
     filtro: novoFiltro(), ordem: 'nota', seguir: true,
     filtrados: [], lista: [], limite: 60, porLocal: new Map(), porId: new Map(),
-    cidades: [], bairros: [], cidadePorNome: new Map(), malhaMun: [], contCidade: new Map(),
+    cidades: [], bairros: [], estados: [], cidadesDoCod: new Map(), malhaMun: [], contCod: new Map(),
     vista: '', pronto: false, falhou: '', mapaPedido: false,
     aberto: null, lance: 0, fichaD: null, salvar: null, semMapaBase: false, raioArmado: false, raioPendente: false, congelaAte: 0, semLimites: false, realceCidade: null
   };
@@ -253,28 +253,42 @@
   }
 
   function preparar(imoveis) {
-    var cid = new Map(), bai = new Map();
+    var cid = new Map(), bai = new Map(), est = new Map(), m = E.meta, ufs = m.cidades_uf || [], cods = m.cidades_cod || [];
     imoveis.forEach(function (im, k) {
+      Motor.completar(im);
       im.k = k;
-      im.cid = E.meta.cidades[im.c];
-      im.tipo = E.meta.tipos[im.t];
-      im.modo = E.meta.modalidades[im.m];
+      im.cid = m.cidades[im.c];
+      im.uf = ufs[im.c] || m.uf;
+      im.cod = cods[im.c] || '';
+      im.tipo = m.tipos[im.t];
+      im.modo = m.modalidades[im.m];
       im.bn = N(im.b);
-      im.busca = N(im.i + ' ' + im.cep + ' ' + im.e + ' ' + im.b + ' ' + im.cid);
+      im.busca = N(im.i + ' ' + im.cep + ' ' + im.e + ' ' + im.b + ' ' + im.cid + ' ' + im.uf);
       im.loc = im.la + ',' + im.lo;
       E.porId.set(im.i, im);
       var c = cid.get(im.c);
-      if (!c) cid.set(im.c, c = { tipo: 'cidade', c: im.c, nome: im.cid, chave: N(im.cid), n: 0 });
+      if (!c) cid.set(im.c, c = { tipo: 'cidade', c: im.c, nome: im.cid, uf: im.uf, cod: im.cod, chave: N(im.cid), n: 0 });
       c.n++;
       var kb = im.c + '|' + im.bn, b = bai.get(kb);
-      if (!b) bai.set(kb, b = { tipo: 'bairro', c: im.c, b: im.bn, nome: im.b, cidade: im.cid, chave: im.bn, n: 0 });
+      if (!b) bai.set(kb, b = { tipo: 'bairro', c: im.c, b: im.bn, nome: im.b, cidade: im.cid, uf: im.uf, chave: im.bn, n: 0 });
       b.n++;
+      var e = est.get(im.uf);
+      if (!e) est.set(im.uf, e = { tipo: 'estado', uf: im.uf, nome: (m.estados && m.estados[im.uf] && m.estados[im.uf].nome) || im.uf, n: 0 });
+      e.n++;
     });
     E.imoveis = imoveis;
     E.cidades = Array.from(cid.values()).sort(function (a, b) { return b.n - a.n; });
     E.bairros = Array.from(bai.values()).sort(function (a, b) { return b.n - a.n; });
-    E.cidades.forEach(function (c) { E.cidadePorNome.set(c.nome, c.c); });
+    E.estados = Array.from(est.values()).sort(function (a, b) { return b.n - a.n; });
+    E.estados.forEach(function (e) { e.chave = N(e.nome); });
+    E.cidades.forEach(function (c) {
+      if (!c.cod) return;
+      if (!E.cidadesDoCod.has(c.cod)) E.cidadesDoCod.set(c.cod, []);
+      E.cidadesDoCod.get(c.cod).push(c.c);
+    });
   }
+  /* "Niterói, RJ": a cidade com o estado, porque há cidades de mesmo nome em estados diferentes. */
+  function ondeCurto(im) { return im.cid + ', ' + im.uf; }
 
   function recalcular() {
     var prem = E.prem, ctx = E.ctx;
@@ -291,8 +305,8 @@
     malha = malha.filter(function (f) { return f.properties.t !== 'f'; });
     E.malhaMun = malha.filter(function (f) { return f.properties.t === 'm'; }).map(function (f) { return f.properties; });
     var mapa = E.mapaNovo = new maplibregl.Map({
-      container: 'mapa', style: Mapa.estilo(folga && folga.geometry), center: [-42.9, -22.1], zoom: 7,
-      minZoom: 5.5, maxZoom: 17.5, maxBounds: [[-49.5, -26.5], [-36.5, -17.5]],
+      container: 'mapa', style: Mapa.estilo(folga && folga.geometry), center: [-52, -14.5], zoom: 3.6,
+      minZoom: 1.8, maxZoom: 17.5, maxBounds: [[-100, -48], [-12, 18]],
       attributionControl: false, dragRotate: false, pitchWithRotate: false, touchPitch: false, fadeDuration: 120
     });
     anotar('mapa criado, à espera do primeiro quadro na tela');
@@ -345,7 +359,7 @@
     if (F.raio) enquadrarRaio(false);
     else if (E.aberto) E.mapa.easeTo({ center: [E.aberto.lo, E.aberto.la], zoom: E.aberto.pz >= 3 ? 12.5 : 14.6, offset: desvio(), duration: 0 });
     else if (F.regiao || F.tokens.length || F.ponto) enquadrar(E.filtrados);
-    else E.mapa.fitBounds(ESTADO_LIMITES, { padding: 36, duration: 0 });
+    else E.mapa.fitBounds(BRASIL_LIMITES, { padding: 36, duration: 0 });
   }
 
   var redeTimer = null;
@@ -380,16 +394,30 @@
   function atualizarCidades() {
     var cont = new Map(), max = 1;
     E.filtrados.forEach(function (im) {
-      var c = cont.get(im.c);
-      if (!c) cont.set(im.c, c = { n: 0, fortes: 0 });
+      if (!im.cod) return;
+      var c = cont.get(im.cod);
+      if (!c) cont.set(im.cod, c = { n: 0, fortes: 0 });
       c.n++; if (im.nota >= Motor.FORTE) c.fortes++;
       if (c.n > max) max = c.n;
     });
-    E.contCidade = cont;
+    // por estado também, para o mapa do país
+    var porUf = new Map(), maxUf = 1;
+    E.filtrados.forEach(function (im) {
+      var u = porUf.get(im.uf);
+      if (!u) porUf.set(im.uf, u = { n: 0, fortes: 0 });
+      u.n++; if (im.nota >= Motor.FORTE) u.fortes++;
+      if (u.n > maxUf) maxUf = u.n;
+    });
+    E.contCod = cont;
+    E.contUf = porUf;
     if (!E.mapa) return;
     E.malhaMun.forEach(function (m) {
-      var x = cont.get(E.cidadePorNome.get(m.nome));
+      var x = cont.get(m.cod);
       E.mapa.setFeatureState({ source: 'malha', id: m.cod }, { peso: x ? Math.log(1 + x.n) / Math.log(1 + max) : 0 });
+    });
+    (E.meta.estados ? Object.keys(E.meta.estados) : []).forEach(function (uf) {
+      var x = porUf.get(uf);
+      E.mapa.setFeatureState({ source: 'malha', id: 'uf-' + uf }, { peso: x ? Math.log(1 + x.n) / Math.log(1 + maxUf) : 0 });
     });
   }
 
@@ -402,12 +430,18 @@
 
   function caixaDoPonto(p, folga) { return [[p.x - folga, p.y - folga], [p.x + folga, p.y + folga]]; }
 
+  /* O município (ou, de longe, o estado) debaixo do ponteiro. */
   function cidadeNoPonto(ponto) {
-    if (E.mapa.getZoom() >= 10) return null;
-    var f = E.mapa.queryRenderedFeatures(ponto, { layers: ['cidade-cor'] })[0];
-    if (!f) return null;
-    var c = E.cidadePorNome.get(f.properties.nome);
-    return c == null ? null : { cod: f.properties.cod, nome: f.properties.nome, c: c };
+    var z = E.mapa.getZoom(), f;
+    if (z >= 10) return null;
+    if (z < 5) {
+      f = E.mapa.queryRenderedFeatures(ponto, { layers: ['uf-cor'] })[0];
+      if (!f || !(E.contUf && E.contUf.has(f.properties.uf))) return null;
+      return { estado: true, cod: f.properties.cod, uf: f.properties.uf, nome: f.properties.nome };
+    }
+    f = E.mapa.queryRenderedFeatures(ponto, { layers: ['cidade-cor'] })[0];
+    if (!f || !E.cidadesDoCod.has(f.properties.cod)) return null;
+    return { cod: f.properties.cod, nome: f.properties.nome + ', ' + f.properties.uf };
   }
 
   function aoClicarMapa(e) {
@@ -425,7 +459,7 @@
       return;
     }
     var cid = cidadeNoPonto(e.point);
-    if (cid) escolherRegiao({ tipo: 'cidade', c: cid.c, nome: cid.nome });
+    if (cid) escolherRegiao(cid.estado ? { tipo: 'estado', uf: cid.uf, nome: cid.nome } : { tipo: 'municipio', cod: cid.cod, nome: cid.nome });
   }
 
   function aoPassarNoMapa(e) {
@@ -449,7 +483,7 @@
     }
     var cid = cidadeNoPonto(e.point);
     if (cid) {
-      var x = E.contCidade.get(cid.c);
+      var x = cid.estado ? E.contUf.get(cid.uf) : E.contCod.get(cid.cod);
       if (x) {
         tela.style.cursor = 'pointer';
         realcarCidade(cid.cod);
@@ -501,7 +535,9 @@
     if (im.p > F.precoMax) return false;
     if (F.quartos && im.q < F.quartos) return false;
     if (F.regiao) {
-      if (F.regiao.c !== im.c) return false;
+      if (F.regiao.uf && F.regiao.uf !== im.uf) return false;
+      if (F.regiao.cod && F.regiao.cod !== im.cod) return false;
+      if (F.regiao.c != null && F.regiao.c !== im.c) return false;
       if (F.regiao.b && F.regiao.b !== im.bn) return false;
     }
     if (F.ponto && F.ponto !== im.loc) return false;
@@ -598,7 +634,7 @@
     if (im.nb > 1) det += '<span>' + num(im.nb) + ' neste endereço</span>';
     if (E.filtro.raio && im.dist != null) det += '<span>' + distancia(im.dist) + '</span>';
     return '<button class="cartao' + (E.aberto === im ? ' ativo' : '') + '" role="listitem" data-k="' + im.k + '">' + htmlNota(im) +
-      '<span class="onde">' + esc(im.b) + ', ' + esc(im.cid) + '<small>' + esc(tituloCurto(im)) + '</small></span>' +
+      '<span class="onde">' + esc(im.b) + ', ' + esc(ondeCurto(im)) + '<small>' + esc(tituloCurto(im)) + '</small></span>' +
       '<span class="valor num">' + reaisCurto(im.p) + desc + '</span>' +
       '<span class="detalhe">' + det + '</span></button>';
   }
@@ -641,12 +677,14 @@
       for (var j = 0; j < tokens.length; j++) if (b.indexOf(tokens[j]) < 0) { ok = false; break; }
       if (ok) achados++;
     }
-    var peso = function (x) { return x.chave === t ? 0 : x.chave.indexOf(t) === 0 ? 1 : 2; };
-    var lug = E.cidades.concat(E.bairros).filter(function (x) { return x.chave.indexOf(t) >= 0; })
-      .sort(function (a, b) { return peso(a) - peso(b) || b.n - a.n; }).slice(0, 6);
+    var peso = function (x) { return x.chave === t || x.tipo === 'estado' && x.uf === t ? 0 : x.chave.indexOf(t) === 0 ? 1 : 2; };
+    var siglas = t.length === 2 ? E.estados.filter(function (x) { return x.uf === t; }) : [];
+    var lug = siglas.concat(E.estados.filter(function (x) { return siglas.indexOf(x) < 0 && x.chave.indexOf(t) >= 0; }),
+      E.cidades.concat(E.bairros).filter(function (x) { return x.chave.indexOf(t) >= 0; }))
+      .sort(function (a, b) { return peso(a) - peso(b) || b.n - a.n; }).slice(0, 7);
     var lugares = lug.map(function (x) {
-      return { tipo: x.tipo, c: x.c, b: x.b, nome: x.tipo === 'cidade' ? x.nome : x.nome + ', ' + x.cidade, n: x.n,
-               rotulo: x.tipo === 'cidade' ? 'cidade' : 'bairro', exato: x.chave === t };
+      var nome = x.tipo === 'estado' ? x.nome : x.tipo === 'cidade' ? x.nome + ', ' + x.uf : x.nome + ', ' + x.cidade + ', ' + x.uf;
+      return { tipo: x.tipo, c: x.c, b: x.b, uf: x.uf, nome: nome, n: x.n, rotulo: x.tipo, exato: x.chave === t || x.uf === t && x.tipo === 'estado' };
     });
     var livre = { tipo: 'texto', texto: texto.trim(), n: achados, nome: 'Buscar “' + texto.trim() + '” em rua, CEP e número', rotulo: '' };
     sugestoes = lugares.filter(function (x) { return x.exato; }).concat([livre], lugares.filter(function (x) { return !x.exato; }));
@@ -676,7 +714,8 @@
 
   function escolherRegiao(s) {
     E.filtro.texto = ''; E.filtro.tokens = []; E.filtro.ponto = null;
-    E.filtro.regiao = { c: s.c, b: s.tipo === 'bairro' ? s.b : null, nome: s.nome };
+    E.filtro.regiao = s.tipo === 'estado' ? { uf: s.uf, nome: s.nome } : s.tipo === 'municipio' ? { cod: s.cod, nome: s.nome }
+      : { c: s.c, b: s.tipo === 'bairro' ? s.b : null, nome: s.nome };
     $('#busca').value = s.nome;
     aplicarFiltros({ enquadrar: true });
   }
@@ -833,7 +872,7 @@
   function linkGoogleMaps(im) {
     var partes = im.e.split(', '), numero = /^n\.\s*(\d+)/i.exec(partes[1] || '');
     var rua = partes[0] + (numero && +numero[1] > 0 ? ', ' + numero[1] : '');
-    return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(rua + ', ' + im.b.replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim() + ', ' + im.cid + ' - ' + E.meta.uf);
+    return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(rua + ', ' + im.b.replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim() + ', ' + im.cid + ' - ' + im.uf);
   }
   function htmlVerRua(im) {
     var sv = linkStreetView(im);
@@ -900,7 +939,7 @@
       return '<tr' + (classe ? ' class="' + classe + '"' : '') + '><td>' + nome + (obs ? '<small>' + obs + '</small>' : '') + '</td><td>' + reais(v) + '</td></tr>';
     };
     var h = linha(s.lance === im.p ? 'Lance pelo preço mínimo' : 'Seu lance', '', s.lance);
-    h += linha('ITBI', num(t.itbi * 100, 1) + '% para a prefeitura', s.itbi);
+    h += linha('ITBI', num(t.itbi * 100, 1) + '% para a prefeitura' + (D.itbi && D.itbi.tabela ? ', alíquota de ' + esc(im.cid) : ', premissa'), s.itbi);
     h += linha('Cartório', num(t.cartorio * 100, 1) + '% de escritura e registro, estimativa', s.cartorio);
     if (D.temLeiloeiro) h += linha('Comissão do leiloeiro', num(t.leiloeiro * 100, 1) + '% nesta modalidade', s.leiloeiro);
     if (s.reforma > 0) h += linha(Motor.REFORMA_NOME[E.prem.reforma], num(im.ar) + ' m² a ' + reais(Motor.REFORMA_M2[E.prem.reforma]) + ' por m²', s.reforma);
@@ -1004,12 +1043,25 @@
     return '<div class="campo"><label for="p-' + chave + '">' + rotulo + (sufixo ? ' (' + sufixo + ')' : '') + '</label><input id="p-' + chave + '" data-p="' + chave + '" type="number" inputmode="decimal" min="0" step="' + passo + '" value="' + E.prem[chave] + '"></div>';
   }
 
+  /* "São Paulo, Rio de Janeiro, ... 3%; Curitiba 2,7%": as cidades com alíquota de ITBI conhecida. */
+  function textoTabelaItbi() {
+    var tab = (E.ref.itbi && E.ref.itbi.cidades) || {}, por = {};
+    Object.keys(tab).forEach(function (k) {
+      var v = num(tab[k].v, 1);
+      (por[v] = por[v] || []).push(tab[k].nome || k.split('|')[1]);
+    });
+    var partes = Object.keys(por).sort(function (a, b) { return por[b].length - por[a].length; }).map(function (v) {
+      return por[v].join(', ').replace(/, ([^,]*)$/, ' e $1') + ': ' + v + '%';
+    });
+    return partes.length ? 'Com alíquota da lei municipal: ' + partes.join('; ') + '.' : '';
+  }
+
   function htmlPremissas(aberto) {
     var h = '<details class="premissas" id="premissas"' + (aberto ? ' open' : '') + '><summary>Mudar as premissas da conta</summary><div class="campos">';
     h += '<div class="campo inteiro"><label for="p-reforma">Reforma</label><select id="p-reforma" data-p="reforma">' +
       Motor.REFORMA_NOME.map(function (n, k) { return '<option value="' + k + '"' + (E.prem.reforma === k ? ' selected' : '') + '>' + n + (k ? ', ' + reais(Motor.REFORMA_M2[k]) + ' por m²' : '') + '</option>'; }).join('') + '</select></div>';
     h += campo('Desocupação', 'desocupacao', 500, 'R$') + campo('Dívidas que ficam com você', 'dividas', 500, 'R$');
-    h += campo('ITBI no Rio', 'itbiCapital', 0.1, '%') + campo('ITBI nas outras cidades', 'itbiOutras', 0.1, '%');
+    h += campo('ITBI nas cidades fora da tabela', 'itbiOutras', 0.1, '%') + '<p class="nota-pe">' + esc(textoTabelaItbi()) + '</p>';
     h += campo('Cartório', 'cartorio', 0.1, '%') + campo('Leiloeiro', 'leiloeiro', 0.5, '%');
     h += campo('Meses até revender', 'meses', 1, '') + campo('Custo por mês parado', 'custoMensal', 50, 'R$');
     h += campo('Corretagem na revenda', 'corretagem', 0.5, '%') + campo('Imposto sobre o ganho', 'ir', 0.5, '%');
@@ -1048,7 +1100,7 @@
       '<div class="fp-pe"><p class="fp-legenda" id="fp-legenda">Carregando as ruas em volta…</p><div class="fp-pecas" id="fp-pecas" hidden></div></div></div>';
 
     h += '<div class="ficha-topo">' + htmlNota(im) +
-      '<div><h2>' + esc(tituloCurto(im)) + '</h2><p>' + esc(im.e) + '</p><p>' + esc(im.b) + ', ' + esc(im.cid) + '</p>' +
+      '<div><h2>' + esc(tituloCurto(im)) + '</h2><p>' + esc(im.e) + '</p><p>' + esc(im.b) + ', ' + esc(ondeCurto(im)) + '</p>' +
       '<p class="veredito" style="--cor:' + TOM_COR[v.tom] + '">' + v.texto + '</p></div></div>';
 
     h += '<div class="etiquetas">' + etqs + '</div>' + htmlVerRua(im);
@@ -1109,7 +1161,7 @@
   function resumoEmTexto(im) {
     var D = Motor.detalhar(im, E.prem, E.ctx), s = D.noMinimo;
     var l = [];
-    l.push(tituloCurto(im) + ', ' + im.b + ', ' + im.cid);
+    l.push(tituloCurto(im) + ', ' + im.b + ', ' + ondeCurto(im));
     l.push(im.e);
     l.push('Preço mínimo: ' + reais(im.p) + ' (' + (MODO_CURTO[N(im.modo)] || im.modo) + (im.f ? ', aceita financiamento' : ', só à vista') + ')');
     l.push('Valor de referência: ' + reais(im.vr));
@@ -1147,14 +1199,14 @@
   }
 
   function listaEmCsv() {
-    var cab = ['numero_imovel', 'cidade', 'bairro', 'endereco', 'tipo', 'area_m2', 'quartos', 'vagas', 'modalidade', 'aceita_financiamento',
+    var cab = ['numero_imovel', 'uf', 'cidade', 'bairro', 'endereco', 'tipo', 'area_m2', 'quartos', 'vagas', 'modalidade', 'aceita_financiamento',
                'preco_minimo', 'avaliacao_caixa', 'valor_referencia', 'gasto_total_no_minimo', 'desconto_real_pct', 'teto_para_morar', 'teto_para_investir',
                'aluguel_estimado', 'nota', 'veredito', 'posicao_no_mapa', 'latitude', 'longitude', 'anuncio', 'street_view'];
-    var precisao = ['número exato', 'número próximo', 'rua', 'bairro', 'cidade'];
+    var precisao = ['número ou lote exato', 'número próximo ou quadra', 'rua', 'bairro', 'cidade'];
     var linhas = [cab.join(';')];
     E.lista.forEach(function (im) {
       var D = Motor.detalhar(im, E.prem, E.ctx);
-      linhas.push([im.i, im.cid, im.b, im.e, im.tipo, im.ar, im.q, im.v, im.modo, im.f ? 'sim' : 'não',
+      linhas.push([im.i, im.uf, im.cid, im.b, im.e, im.tipo, im.ar, im.q, im.v, im.modo, im.f ? 'sim' : 'não',
         im.p, im.a, im.vr, D.noMinimo.total, D.resumo.ecoPct * 100, D.tetoMorar, D.tetoInvestir,
         D.aluguel ? D.aluguel.valor : '', im.nota, D.veredito.texto, precisao[im.pz], { num: im.la }, { num: im.lo }, linkCaixa(im), linkStreetView(im)].map(celula).join(';'));
     });
@@ -1163,7 +1215,7 @@
 
   function baixarLista() {
     if (!E.salvar || !E.lista.length) return;
-    var nome = 'radar-leiloes-rj-' + (E.meta.data_geracao || 'lista') + '.csv';
+    var nome = 'radar-leiloes-' + (E.meta.uf || 'br').toLowerCase() + '-' + (E.meta.data_geracao || 'lista') + '.csv';
     E.salvar.save({ filename: nome, data: listaEmCsv() }).then(function () {
       avisar(plural(E.lista.length, 'imóvel salvo', 'imóveis salvos') + ' na planilha');
     }, function (erro) {
@@ -1197,15 +1249,15 @@
     var m = E.meta, r = E.ref, pz = m.precisao || {}, tot = m.imoveis || 1;
     var p = function (k) { return pct((pz[k] || 0) / tot); };
     var d = m.data_geracao ? m.data_geracao.split('-').reverse().join('/') : '';
-    var rio = r.rentabilidade_aluguel_aa.cidades['RIO DE JANEIRO'], pad = r.rentabilidade_aluguel_aa.padrao, tp = r.temporada.cidades['RIO DE JANEIRO'];
+    var rent = r.rentabilidade_aluguel_aa, pad = rent.padrao, tp = r.temporada.cidades['RJ|RIO DE JANEIRO'], nEst = Object.keys(m.estados || {}).length;
     var h = '<h2 id="sobre-titulo">Como a conta é feita</h2>' +
       '<p>O Radar pega a lista pública de imóveis da Caixa, põe cada um no mapa e faz a conta que o anúncio não faz: quanto você gasta de verdade, até onde vale dar lance e para que o imóvel serve.</p>' +
-      '<h3>Os imóveis</h3><p>' + num(tot) + ' imóveis do estado do Rio de Janeiro, da lista gerada pela Caixa em ' + esc(d) + '. Fotos, edital e matrícula ficam no anúncio da Caixa, a um clique da ficha. Para ver a fachada, a ficha abre o Street View do Google no ponto do imóvel.</p>' +
-      '<h3>Onde cada um fica</h3><p>Os endereços foram localizados com o cadastro de endereços do Censo 2022, do IBGE: ' + p(0) + ' no número exato, ' + p(1) + ' no número mais próximo da mesma rua, ' + p(2) + ' na rua, ' + p(3) + ' no bairro e ' + p(4) + ' só na cidade. Posição aproximada aparece com contorno vazado.</p>' +
+      '<h3>Os imóveis</h3><p>' + num(tot) + ' imóveis em ' + num(m.cidades.length) + ' cidades de ' + (nEst === 27 ? 'todos os 27 estados' : num(nEst) + ' estados') + ', da lista nacional gerada pela Caixa em ' + esc(d) + '. Fotos, edital e matrícula ficam no anúncio da Caixa, a um clique da ficha. Para ver a fachada, a ficha abre o Street View do Google no ponto do imóvel.</p>' +
+      '<h3>Onde cada um fica</h3><p>Os endereços foram localizados com o cadastro de endereços do Censo 2022, do IBGE: ' + p(0) + ' no número ou no lote exato, ' + p(1) + ' no número mais próximo da mesma rua ou na quadra, ' + p(2) + ' na rua, ' + p(3) + ' no bairro e ' + p(4) + ' só na cidade. Posição aproximada aparece com contorno vazado.</p>' +
       '<h3>Valor de referência</h3><p>É o menor entre a avaliação da Caixa e o valor pelos parecidos da própria lista: imóveis do mesmo tipo no mesmo endereço ou, na mesma rua e bem perto, com os mesmos quartos e tamanho parecido. Sem parecidos, vale a avaliação da Caixa. Ainda não entram anúncios de mercado.</p>' +
-      '<h3>Quanto você gasta</h3><p>Lance, ITBI (' + num(E.prem.itbiCapital, 1) + '% no Rio, ' + num(E.prem.itbiOutras, 1) + '% nas outras cidades), cartório (' + num(E.prem.cartorio, 1) + '%), comissão do leiloeiro (' + num(E.prem.leiloeiro, 1) + '%, só em leilão e licitação aberta), reforma por metro quadrado, provisão para desocupação e dívidas. Você muda cada número na ficha.</p>' +
+      '<h3>Quanto você gasta</h3><p>Lance, ITBI (' + esc(textoTabelaItbi().replace(/\.$/, '')) + '; ' + num(E.prem.itbiOutras, 1) + '% nas outras cidades), cartório (' + num(E.prem.cartorio, 1) + '%), comissão do leiloeiro (' + num(E.prem.leiloeiro, 1) + '%, só em leilão e licitação aberta), reforma por metro quadrado, provisão para desocupação e dívidas. Você muda cada número na ficha.</p>' +
       '<h3>Até onde dar lance</h3><p>Para morar: o lance em que o gasto total empata com o valor de referência. Para investir: o lance em que ainda sobra o lucro que você escolheu depois de corretagem, meses parado e imposto sobre o ganho.</p>' +
-      '<h3>Aluguel e temporada</h3><p>Onde existe preço público de aluguel por metro quadrado no bairro, ele é usado. No resto, o Radar aplica o rendimento médio de aluguel (' + num(rio.v, 2) + '% ao ano no Rio, ' + esc(rio.fonte) + ', ' + esc(rio.mes) + '; ' + num(pad.v, 2) + '% nas outras cidades, ' + esc(pad.fonte) + ', ' + esc(pad.mes) + ') ao valor de referência. Temporada usa a média da cidade do Rio (' + esc(tp.fonte) + ', ' + esc(tp.mes) + ': ' + num(tp.anuncios) + ' anúncios, ' + num(tp.ocupacao) + '% de ocupação) e só aparece em bairros turísticos.</p>' +
+      '<h3>Aluguel e temporada</h3><p>Onde existe preço público de aluguel por metro quadrado no bairro, ele é usado. No resto, o Radar aplica o rendimento médio de aluguel da cidade, nas ' + num(Object.keys(rent.cidades).length) + ' cidades que o ' + esc(pad.fonte.split(',')[0]) + ' acompanha (' + esc(pad.mes) + '), ou a média delas, ' + num(pad.v, 2) + '% ao ano, nas outras, sempre sobre o valor de referência. Temporada usa a média da cidade do Rio (' + esc(tp.fonte) + ', ' + esc(tp.mes) + ': ' + num(tp.anuncios) + ' anúncios, ' + num(tp.ocupacao) + '% de ocupação) e só aparece em bairros turísticos.</p>' +
       '<h3>A nota</h3><p>De 0 a 100: ' + Motor.PESOS.preco + ' pontos para o preço frente ao valor de referência, ' + Motor.PESOS.confianca + ' para a confiança nessa referência, ' + Motor.PESOS.facilidade + ' para a facilidade de compra e ' + Motor.PESOS.liquidez + ' para a facilidade de revenda. De ' + Motor.FORTE + ' para cima é oportunidade forte.</p>' +
       '<h3>O que a conta não vê</h3><ul><li>Se o imóvel está ocupado e quanto custa desocupar.</li><li>Dívidas de IPTU e condomínio e quem paga cada uma.</li><li>O estado de conservação e a vizinhança.</li><li>O que está na matrícula: penhoras, ações, restrições.</li></ul>' +
       '<p>Use o Radar para achar e comparar. Antes do lance, leia o edital e a matrícula e, se puder, visite.</p>' +
@@ -1335,7 +1387,7 @@
     $('#zoom-mais').addEventListener('click', function () { if (E.mapa) E.mapa.zoomIn({ duration: movimentoCurto ? 0 : 250 }); });
     $('#zoom-menos').addEventListener('click', function () { if (E.mapa) E.mapa.zoomOut({ duration: movimentoCurto ? 0 : 250 }); });
     $('#ferr-estado').addEventListener('click', function () {
-      if (E.mapa) E.mapa.fitBounds(ESTADO_LIMITES, { padding: margens(), duration: movimentoCurto ? 0 : 900 });
+      if (E.mapa) E.mapa.fitBounds(BRASIL_LIMITES, { padding: margens(), duration: movimentoCurto ? 0 : 900 });
     });
 
     var ficha = $('#ficha');
@@ -1412,7 +1464,8 @@
   var esperando = [];
   var API = {
     E: E, PRECOS: PRECOS, fmt: { reais: reais, num: num, pct: pct, curto: reaisCurto, plural: plural, esc: esc },
-    titulo: tituloCurto, modo: function (im) { return MODO_CURTO[N(im.modo)] || im.modo; },
+    titulo: tituloCurto, modo: function (im) { return MODO_CURTO[N(im.modo)] || im.modo; }, onde: ondeCurto,
+    chaveCidade: function (im) { return E.ctx.cidadesN[im.c]; },
     detalhar: function (im) { return Motor.detalhar(im, E.prem, E.ctx); },
     simular: function (im, lance) { return Motor.simular(im, E.prem, E.ctx, lance); },
     cartao: htmlCartao, notaPartes: htmlNotaPartes, resumo: resumoEmTexto, linkCaixa: linkCaixa, linkStreetView: linkStreetView, escala: escalaDaRegua,
@@ -1425,6 +1478,7 @@
     },
     abrir: function (id) { location.hash = 'imovel-' + id; },
     buscar: buscarDaHome, filtrar: filtrarDaHome,
+    regiao: function (s) { limparTudo(); escolherRegiao(s); location.hash = 'radar'; },
     sobre: function () { location.hash = 'radar'; abrirSobre(); }
   };
   window.Radar = {

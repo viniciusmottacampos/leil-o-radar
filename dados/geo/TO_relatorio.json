@@ -1,0 +1,27 @@
+{
+  "uf": "TO",
+  "imoveis": 20,
+  "precisao": {
+    "bairro": 5,
+    "municipio": 6,
+    "logradouro": 3,
+    "numero_proximo": 1,
+    "quadra": 2,
+    "numero": 1,
+    "lote": 2
+  },
+  "como": {
+    "trecho_no_bairro": 1,
+    "numero_proximo": 1,
+    "rua_inteira": 2,
+    "quadra_no_bairro": 1,
+    "quadra_na_rua": 1,
+    "numero": 1,
+    "lote_no_bairro": 1,
+    "lote_na_rua": 1
+  },
+  "enderecos_cnefe": 271873,
+  "ruas_cnefe": 15499,
+  "ruas_repetidas": 2,
+  "cidades_sem_codigo": {}
+}

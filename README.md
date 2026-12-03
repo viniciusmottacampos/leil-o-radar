@@ -9,7 +9,8 @@ Este repositório guarda três coisas:
 
 1. **Os dados**: a lista oficial de imóveis da Caixa e a posição de cada um no mapa.
 2. **O motor**: os programas que validam, localizam e analisam esses dados.
-3. **A página**: o Radar em si, hoje publicado para o estado do Rio de Janeiro.
+3. **A página**: o Radar em si, para o Brasil inteiro (a lista nacional de 02/12/2026
+   tem 22.349 imóveis em 1.150 cidades dos 27 estados).
 
 ## Estrutura
 
@@ -23,16 +24,21 @@ dados/caixa/
   status.json            situação de cada estado na última coleta
 dados/geo/
   UF_coordenadas.csv     onde fica cada imóvel e com que precisão
+  UF_relatorio.json      quantos ficaram em cada nível de precisão
 geo/
-  geocodificar.py        acha cada endereço no cadastro do Censo 2022 (IBGE)
-  mapa_base.sh           recorta o mapa-base do estado (Protomaps, OpenStreetMap)
-  empacotar_mapa.py      reparte o mapa-base em pacotes JSON e recolhe os nomes com acento
-  conferir_pacotes.mjs   abre todos os pacotes e diz o que há dentro
-  nomes-rj.json          nomes de ruas e bairros com acento, tirados do mapa-base
-  malha/                 contorno dos municípios e do estado (ver geo/malha/LEIA-ME.md)
+  execucao.json          o que a próxima rodada do geo.yml faz (estados a localizar, mapa sim ou não)
+  geocodificar.py        acha cada endereço no cadastro do Censo 2022 (IBGE), em qualquer estado
+  mapa_brasil.py         recorta o mapa-base do país (Protomaps, OpenStreetMap), só detalhado onde há imóveis
+  empacotar_brasil.py    enxuga e reparte o mapa-base em pacotes JSON e recolhe os nomes com acento
+  municipios-br.json     os 5.571 municípios do IBGE (código, nome, UF, centro)
+  estados-br.json        os 27 estados (código, nome, região)
+  nomes-br.json          nomes de ruas e bairros com acento, tirados do mapa-base
+  malha/                 contornos do país, dos estados e dos municípios (ver geo/malha/LEIA-ME.md)
+  mapa_base.sh, empacotar_mapa.py, detalhe.py, municipios-rj.json, nomes-rj.json
+                         a primeira versão, só do RJ (ficam para refazer o mapa de um estado)
 motor/
   montar_dados.py        junta lista e coordenadas e calcula o valor de referência
-  referencias-rj.json    aluguel, venda e temporada: números públicos, com fonte e mês
+  referencias-br.json    venda, aluguel, rentabilidade, ITBI e temporada: números públicos, com fonte e mês
 app/
   src/                   a página, em duas vistas no mesmo arquivo:
                            sistema: index.html, style.css, motor.js (contas), mapa.js, app.js,
@@ -53,12 +59,14 @@ daquele dia.
 ## A página
 
 Um arquivo só (`index.html`) mais dados em JSON. Roda em qualquer hospedagem
-de arquivos estáticos. A versão do RJ está publicada como artefato do Claude.
+de arquivos estáticos. Está publicada como artefato do Claude (a versão do
+Brasil num artefato próprio; as duas versões só do RJ continuam nos delas).
 
 São duas vistas no mesmo arquivo, trocadas pelo endereço:
 
 - **Home** (sem nada depois do `#`): a apresentação, em três palcos de 3D.
-  - *A história*, presa à rolagem: sai do mapa do estado, mergulha num
+  - *A história*, presa à rolagem: abre no Brasil inteiro, com os 22 mil pontos
+    e os estados de mais imóveis marcados, desce para o Rio de Janeiro, mergulha num
     apartamento de verdade (hoje o da Rua Jornalista Moacir Padilha, 70, em
     Niterói), mostra os arredores (ruas, mar, praia e prédios do mapa, os
     outros imóveis da lista em volta, o metro quadrado, a valorização e o
@@ -76,8 +84,10 @@ São duas vistas no mesmo arquivo, trocadas pelo endereço:
   a planta são modelos ilustrativos (a planta acompanha a área e o número de
   quartos do anúncio, e o andar vem do número do apartamento); o estado, os
   pontos, as ruas, o mar, a praia e os prédios vizinhos vêm dos dados.
-- **Sistema** (`#radar` para a lista, `#imovel-NÚMERO` para uma ficha): mapa,
-  busca, filtros, lista e ficha. A ficha abre com um palco 3D no lugar da foto
+- **Sistema** (`#radar` para a lista, `#imovel-NÚMERO` para uma ficha): mapa do
+  país, busca (estado, cidade, bairro, rua, CEP ou número), filtros, lista e
+  ficha. De longe, o mapa pinta os estados pela quantidade de imóveis e um
+  clique filtra o estado; mais perto, os municípios. A ficha abre com um palco 3D no lugar da foto
   que a lista não traz, com três vistas: *Região* (as ruas de verdade vistas de
   cima, com os outros imóveis da lista), *Imóvel* (a maquete do tipo certo:
   prédio com o andar aceso, casa ou terreno) e *Conta* (a maquete em peças,
@@ -102,8 +112,8 @@ lista e explica como ligar o mapa.
 Como refazer, depois de uma lista nova:
 
 ```
-# 1. dados da página (lista + coordenadas + valor de referência)
-python3 motor/montar_dados.py --uf RJ --repo . --saida PASTA/data
+# 1. dados da página (lista + coordenadas + valor de referência), todos os estados
+python3 motor/montar_dados.py --uf BR --repo . --saida PASTA/data
 
 # 2. a página
 python3 app/montar.py --saida PASTA
@@ -124,14 +134,28 @@ Os testes de página rodam de dentro de `app/testes`, que tem o seu próprio
 história, o peça por peça, os recursos da sanfona e as vistas da ficha, para
 qualquer imóvel da lista. Serve para ajustar câmera e luz sem abrir a página.
 
-O mapa-base e as letras só precisam ser refeitos quando o recorte muda:
+O mapa-base e as coordenadas rodam no GitHub Actions (`geo.yml`), porque
+precisam de internet aberta. O que a rodada faz está em `geo/execucao.json`:
+`"ufs"` são os estados a localizar (o arquivo do IBGE de cada um é baixado e
+apagado em seguida) e `"mapa": true` recorta o mapa-base do país. O resultado
+vai para a branch `geo-saida` (coordenadas, relatórios e o relato de cada
+estado em `logs/`). Depois, à mão:
 
 ```
-bash geo/mapa_base.sh SAIDA                 # roda no GitHub Actions (geo.yml)
-python3 geo/empacotar_mapa.py SAIDA/mapa PASTA/mapa --nomes geo/nomes-rj.json
+# coordenadas para o repositório
+cp geo-saida/coordenadas/* dados/geo/
+# mapa da página (só onde há imóveis; nível de rua a 600 m de cada um)
+python3 geo/empacotar_brasil.py geo-saida/mapa dados/geo PASTA/mapa --nomes geo/nomes-br.json
 python3 app/letras.py PASTA_COM_AS_FONTES PASTA/fonts
-node geo/conferir_pacotes.mjs PASTA
 ```
+
+O mapa vem em níveis: o país inteiro até o zoom 7; zooms 8 a 12 só nos
+quadrados com imóveis; o nível de rua (zoom 14) em volta deles. Onde um
+quadrado não veio, a própria página amplia o de cima (`ampliar` em
+`mapa.js`): a biblioteca do mapa mostraria um quadrado vazio. A cena 3D da
+ficha usa os mesmos quadrados. Para caber, cada zoom leva só o que a página
+desenha nele: matas e pastos (que no mapa escuro quase não aparecem) saem até
+o zoom 12, caminhos de pedestre e prédios só entram no nível de rua.
 
 ### Como a conta é feita
 
@@ -140,12 +164,16 @@ node geo/conferir_pacotes.mjs PASTA
   a até 300 números, com os mesmos quartos e tamanho parecido). Sem parecidos,
   vale a avaliação da Caixa. Anúncios de mercado ainda não entram.
 - **Gasto total**: lance, ITBI, cartório, comissão do leiloeiro (só em leilão e
-  licitação aberta), reforma por m², provisão para desocupação e dívidas.
+  licitação aberta), reforma por m², provisão para desocupação e dívidas. O
+  ITBI usa a alíquota da lei municipal onde ela foi confirmada em fonte pública
+  (hoje São Paulo, Rio de Janeiro, Porto Alegre, Belo Horizonte, Salvador e
+  Recife, 3%; Curitiba, 2,7%); nas outras cidades vale a premissa de 2%.
 - **Teto para morar**: o lance em que o gasto total empata com o valor de
   referência. **Teto para investir**: o lance em que ainda sobra o lucro
   escolhido depois de corretagem, meses parado e imposto sobre o ganho.
 - **Aluguel**: preço público por m² onde existe para o bairro; no resto, o
-  rendimento médio de aluguel aplicado ao valor de referência.
+  rendimento médio de aluguel da cidade (as 36 cidades do FipeZap) ou a média
+  delas, aplicado ao valor de referência.
 - **Nota de 0 a 100**: 50 pontos de preço, 20 de confiança na referência, 15 de
   facilidade de compra e 15 de facilidade de revenda.
 
@@ -175,6 +203,9 @@ Depois do download, o resto é automático: a pessoa envia o arquivo para a
 pasta `entrada/` (passo a passo em [entrada/LEIA-ME.md](entrada/LEIA-ME.md)) e
 o repositório processa sozinho, em cerca de um minuto. O relato de cada
 processamento fica na aba Actions.
+
+Em 02/12/2026 a opção "Todos" voltou a funcionar: a lista nacional de
+22.349 imóveis entrou no repositório nesse dia.
 
 O programa aceita a lista de um estado, a lista nacional ("Todos") ou várias
 de uma vez, com qualquer nome de arquivo. O estado de cada imóvel vem da

@@ -1,0 +1,27 @@
+{
+  "uf": "PA",
+  "imoveis": 215,
+  "precisao": {
+    "municipio": 15,
+    "numero": 51,
+    "logradouro": 54,
+    "bairro": 51,
+    "numero_proximo": 27,
+    "quadra": 6,
+    "lote": 11
+  },
+  "como": {
+    "numero": 51,
+    "rua_inteira": 19,
+    "numero_proximo": 27,
+    "trecho_no_bairro": 17,
+    "trecho_perto_do_bairro": 18,
+    "quadra_na_rua": 5,
+    "quadra_no_bairro": 1,
+    "lote_na_rua": 11
+  },
+  "enderecos_cnefe": 2212691,
+  "ruas_cnefe": 39570,
+  "ruas_repetidas": 22,
+  "cidades_sem_codigo": {}
+}

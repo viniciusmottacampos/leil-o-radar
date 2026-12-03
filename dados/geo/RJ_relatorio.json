@@ -1,13 +1,28 @@
 {
-  "imoveis": 8296,
+  "uf": "RJ",
+  "imoveis": 8365,
   "precisao": {
-    "numero_proximo": 2500,
-    "numero": 3944,
-    "bairro": 791,
-    "logradouro": 957,
-    "municipio": 104
+    "numero_proximo": 2036,
+    "numero": 3876,
+    "bairro": 690,
+    "logradouro": 1046,
+    "quadra": 199,
+    "municipio": 142,
+    "lote": 376
   },
-  "enderecos_cnefe": 8962200,
-  "ruas_cnefe": 124790,
+  "como": {
+    "numero_proximo": 2036,
+    "numero": 3876,
+    "trecho_no_bairro": 847,
+    "quadra_na_rua": 166,
+    "lote_na_rua": 191,
+    "trecho_perto_do_bairro": 125,
+    "quadra_no_bairro": 33,
+    "lote_no_bairro": 185,
+    "rua_inteira": 74
+  },
+  "enderecos_cnefe": 8190067,
+  "ruas_cnefe": 102415,
+  "ruas_repetidas": 104,
   "cidades_sem_codigo": {}
 }

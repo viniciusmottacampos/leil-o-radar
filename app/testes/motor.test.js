@@ -8,7 +8,8 @@ const Motor = require('../src/motor.js');
 
 const pasta = process.argv[2];
 const ler = n => JSON.parse(fs.readFileSync(path.join(pasta, n), 'utf8'));
-const imoveis = ler('imoveis.json'), meta = ler('meta.json'), ref = ler('referencias.json');
+const meta = ler('meta.json'), ref = ler('referencias.json');
+const imoveis = ler('imoveis.json').map(Motor.completar);
 const ctx = Motor.contexto(meta, ref);
 const prem = Object.assign({}, Motor.PADRAO);
 const perto = (a, b, tol) => Math.abs(a - b) <= (tol || 0.01);

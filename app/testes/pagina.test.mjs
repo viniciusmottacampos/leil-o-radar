@@ -62,18 +62,20 @@ const confere = (cond, texto) => { console.log((cond ? 'ok   ' : 'FALHA') + ' ' 
 const pg = await abrir(1440, 900);
 await parado(pg); await espera(1800);
 let r = await pg.evaluate(() => ({ cartoes: document.querySelectorAll('#lista .cartao').length, contagem: document.querySelector('#contagem').innerText, selo: document.querySelector('#selo-data').textContent,
-  filtrados: __E.filtrados.length, lista: __E.lista.length, zoom: __E.mapa.getZoom().toFixed(2), terra: __E.mapa.queryRenderedFeatures({ layers: ['terra'] }).length,
-  grupos: __E.mapa.queryRenderedFeatures({ layers: ['grupo'] }).length, cidades: __E.mapa.queryRenderedFeatures({ layers: ['cidade-cor'] }).length, fonte: getComputedStyle(document.body).fontFamily,
+  filtrados: __E.filtrados.length, total: __E.meta.imoveis, lista: __E.lista.length, zoom: __E.mapa.getZoom().toFixed(2), terra: __E.mapa.queryRenderedFeatures({ layers: ['terra'] }).length,
+  grupos: __E.mapa.queryRenderedFeatures({ layers: ['grupo'] }).length, cidades: __E.mapa.queryRenderedFeatures({ layers: ['cidade-cor'] }).length,
+  estados: __E.mapa.queryRenderedFeatures({ layers: ['uf-cor'] }).length, fonte: getComputedStyle(document.body).fontFamily,
   fonteOk: document.fonts.check('16px Inter') }));
 console.log('inicial', JSON.stringify(r));
-confere(r.cartoes === 60 && r.filtrados === 8296, 'lista inicial com 60 cartões e 8.296 imóveis filtrados');
-confere(r.terra > 0 && r.grupos > 0 && r.cidades > 0, 'mapa-base, grupos e municípios desenhados');
+const TOTAL = r.total;
+confere(r.cartoes === 60 && r.filtrados === TOTAL && TOTAL > 20000, 'lista inicial com 60 cartões e todos os ' + TOTAL + ' imóveis do país filtrados');
+confere(r.terra > 0 && r.grupos > 0 && r.estados >= 20, 'mapa-base, grupos e estados desenhados no mapa do país');
 await pg.screenshot({ path: path.join(fotos, '1-inicial.png') });
 
 // filtro por tipo
 await pg.click('#chips-tipo .chip[data-g="0"]');
-r = await pg.evaluate(() => ({ f: __E.filtrados.length, so: __E.filtrados.every(i => i.g === 0) }));
-confere(r.f === 5594 && r.so, 'chip Apartamento deixa 5.594 apartamentos');
+r = await pg.evaluate(() => ({ f: __E.filtrados.length, so: __E.filtrados.every(i => i.g === 0), aptos: __E.imoveis.filter(i => i.g === 0).length }));
+confere(r.f === r.aptos && r.f > 10000 && r.so, 'chip Apartamento deixa só os ' + r.aptos + ' apartamentos');
 await pg.click('#chips-tipo .chip[data-g="0"]');
 
 // busca por bairro
@@ -103,6 +105,31 @@ await parado(pg); await espera(300);
 r = await pg.evaluate(() => ({ f: __E.filtrados.length, tokens: __E.filtro.tokens, um: __E.filtrados[0] && __E.filtrados[0].e }));
 console.log('texto livre', JSON.stringify(r));
 confere(r.f > 0 && /Campinho, n\. 5150/.test(r.um), 'busca por rua e número acha o endereço');
+// busca por estado: a sugestão "estado" filtra só os imóveis dele
+await pg.evaluate(() => { const b = document.querySelector('#busca'); b.value = ''; b.dispatchEvent(new Event('input', { bubbles: true })); });
+await pg.type('#busca', 'goias');
+await espera(150);
+r = await pg.evaluate(() => [...document.querySelectorAll('#sugestoes button')].map(b => b.innerText.replace(/\n/g, ' | ')).slice(0, 3));
+console.log('sugestões estado', JSON.stringify(r));
+await pg.keyboard.press('Enter');
+await parado(pg); await espera(300);
+r = await pg.evaluate(() => ({ f: __E.filtrados.length, todosGO: __E.filtrados.every(i => i.uf === 'GO'), go: __E.imoveis.filter(i => i.uf === 'GO').length, regiao: __E.filtro.regiao,
+  primeiro: __E.lista[0] && document.querySelector('#lista .cartao .onde').innerText.split('\n')[0] }));
+console.log('estado', JSON.stringify(r));
+confere(r.f === r.go && r.todosGO && r.regiao && r.regiao.uf === 'GO' && /, GO$/.test(r.primeiro || ''), 'busca por "goias" sugere o estado e filtra os imóveis de Goiás, com a UF no cartão');
+// um imóvel de outro estado abre a ficha com o palco 3D e as ruas de lá
+await pg.evaluate(() => { const o = __E.imoveis.find(i => i.uf === 'SP' && i.cid === 'São Paulo' && i.pz === 0 && i.g === 0); location.hash = 'imovel-' + o.i; });
+await pg.waitForFunction(() => document.querySelector('#ficha-palco') && document.querySelector('#ficha-palco').getAttribute('data-estado') === 'pronto', { timeout: 30000 });
+await espera(2500);
+r = await pg.evaluate(() => ({ uf: __E.aberto && __E.aberto.uf, onde: document.querySelector('.ficha-topo').innerText, itbi: [...document.querySelectorAll('.conta tr, table tr')].map(t => t.innerText).find(t => /^ITBI/.test(t)) || '',
+  maq: __palco.estado().maq && __palco.estado().maq.tipo }));
+console.log('ficha SP', JSON.stringify(r));
+confere(r.uf === 'SP' && /São Paulo, SP/.test(r.onde) && r.maq === 'apto', 'ficha de um apartamento em São Paulo abre com o palco 3D e a UF no endereço');
+confere(/3(,0)?% para a prefeitura, alíquota de São Paulo/.test(r.itbi), 'em São Paulo o ITBI usa a alíquota da cidade (3%)', r.itbi);
+await pg.keyboard.press('Escape');
+await espera(400);
+await pg.evaluate(() => { const b = document.querySelector('#limpar-tudo'); if (b && !b.hidden) b.click(); });
+await parado(pg); await espera(300);
 await pg.evaluate(() => document.querySelector('#limpar-tudo').click());
 await pg.evaluate(() => document.querySelector('#ferr-estado').click());
 await espera(1200); await parado(pg); await espera(300);
@@ -180,11 +207,11 @@ r = await pg.evaluate(() => ({ aberta: !document.querySelector('#ficha').hidden,
 confere(!r.aberta && r.hash === '#radar', 'Esc fecha a ficha e o endereço volta para #radar');
 await pg.evaluate(() => document.querySelector('#limpar-tudo').click());
 r = await pg.evaluate(() => ({ f: __E.filtrados.length, busca: document.querySelector('#busca').value }));
-confere(r.f === 8296 && r.busca === '', 'limpar filtros volta aos 8.296');
+confere(r.f === TOTAL && r.busca === '', 'limpar filtros volta a todos os imóveis');
 
 // área sem ruas detalhadas: tem de cair no quadrado de cima, sem erro
 await pg.evaluate(() => __E.mapa.jumpTo({ center: [-41.9, -21.25], zoom: 14 }));
-await parado(pg); await espera(800);
+await parado(pg); await espera(800); await parado(pg); await espera(1500); await parado(pg);
 r = await pg.evaluate(() => ({ terra: __E.mapa.queryRenderedFeatures({ layers: ['terra'] }).length, erros: window.__errosMapa.length, amostra: window.__errosMapa.slice(0, 4), pacotes: [...window.Mapa.Pacotes.abertos.keys()].length }));
 console.log('sem detalhe', JSON.stringify(r));
 confere(r.terra > 0, 'longe dos imóveis o mapa usa o quadrado de zoom menor');
@@ -226,7 +253,7 @@ await pg3.type('#busca', 'niteroi'); await pg3.keyboard.press('Enter'); await es
 await pg3.click('#baixar-lista'); await espera(400);
 r = await pg3.evaluate(() => { const t = window.__salvo.data.replace(/^\uFEFF/, '').trim().split('\r\n'); return { nome: window.__salvo.filename, linhas: t.length, colunas: [...new Set(t.map(l => l.split(';').length))], cab: t[0].slice(0, 90), um: t[1], aviso: document.querySelector('#toast').textContent }; });
 console.log('planilha', JSON.stringify(r));
-confere(r.linhas > 50 && r.colunas.length === 1 && r.colunas[0] === 25 && /\.csv$/.test(r.nome), 'planilha sai com uma linha por imóvel e 25 colunas em todas');
+confere(r.linhas > 50 && r.colunas.length === 1 && r.colunas[0] === 26 && /\.csv$/.test(r.nome), 'planilha sai com uma linha por imóvel e 26 colunas em todas (com a UF)');
 await pg3.close();
 
 // ---------- celular

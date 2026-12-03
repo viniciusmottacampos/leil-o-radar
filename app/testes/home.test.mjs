@@ -8,6 +8,8 @@ const LOCAIS = [[/three(@0\.128\.0|\.js\/r128)\/(build\/)?three\.min\.js$/, 'nod
 const CSP = "default-src 'none'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net/npm/ https://cdnjs.cloudflare.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src data: blob:; connect-src 'self'; worker-src blob:; child-src blob:";
 const espera = ms => new Promise(r => setTimeout(r, ms));
 let falhas = 0;
+const META = JSON.parse(fs.readFileSync(path.join(raiz, 'data', 'meta.json'), 'utf8'));
+const __TOTAL_OK = t => t === META.imoveis.toLocaleString('pt-BR');
 const confere = (cond, texto, extra) => { console.log((cond ? 'ok   ' : 'FALHA') + ' ' + texto + (cond || extra === undefined ? '' : '  -> ' + JSON.stringify(extra))); if (!cond) falhas++; };
 
 function servir(op = {}) {
@@ -68,10 +70,12 @@ const rolar = (q, p) => q.evaluate(p => { const r = document.querySelector('#ini
       limites: !!document.querySelector('#limites') || /ainda não faz/i.test(document.querySelector('#inicio').textContent),
       regua: !!document.querySelector('#h-regua .regua'), cartoes: document.querySelectorAll('#h-lista .cartao').length, atalhos: document.querySelectorAll('#h-cidades-atalho button').length,
       resumo: document.querySelector('#h-resumo').textContent.includes(im.i), caixa: document.querySelector('#h-caixa').href, ficha: document.querySelector('#h-ficha').getAttribute('href'),
-      mapaDoSistema: !!document.querySelector('#mapa canvas'), fortesContadas: __E.imoveis.filter(i => i.nota >= Motor.FORTE).length }; });
+      mapaDoSistema: !!document.querySelector('#mapa canvas'), fortesContadas: __E.imoveis.filter(i => i.nota >= Motor.FORTE).length,
+      totalFmt: __E.meta.imoveis.toLocaleString('pt-BR'), precisaoEsperada: Math.round(((__E.meta.precisao[0] || 0) + (__E.meta.precisao[1] || 0)) / __E.meta.imoveis * 100) + '%' }; });
   console.log('home', JSON.stringify(r));
   confere(r.vista === 'inicio' && /cena-pronta/.test(r.classes) && !/v-radar/.test(r.classes), 'abre na home com a cena 3D pronta');
-  confere(r.imoveis === '8.296' && r.fortes === '813' && +r.fortes === r.fortesContadas && r.precisao === '78%', 'números gerais vêm dos dados', r);
+  const TOTAL_FMT = r.totalFmt, FORTES = r.fortesContadas;
+  confere(r.imoveis === TOTAL_FMT && +r.fortes.replace(/\./g, '') === FORTES && r.precisao === r.precisaoEsperada && __TOTAL_OK(r.imoveis), 'números gerais vêm dos dados (país inteiro)', r);
   confere(r.id === '1444405687454' && /Niterói/.test(await q.evaluate(() => document.querySelector('[data-n="endereco"]').textContent)) && r.andar === 'Terceiro andar.', 'a história abre no apartamento de Niterói, no terceiro andar', r);
   confere(r.tetos && r.total && r.pecas && r.metro && r.aluguel && /^Nota \d+\./.test(r.nota), 'os números da história são os do motor e das referências para aquele imóvel', r);
   confere(/praia mais próxima fica a uns \d+ m/.test(r.arredores) && /outros? im[óo]ve(l|is)/.test(r.arredores) && /^Praia a \d+ m$/.test(r.praia) && r.bairros >= 3, 'os arredores vêm do mapa: praia, vizinhos da lista e nomes de bairros', r);
@@ -90,7 +94,7 @@ const rolar = (q, p) => q.evaluate(p => { const r = document.querySelector('#ini
     const querPeca = ['lance', 'itbi', 'custas', 'reforma', 'iptu', 'teto'].includes(c);
     if (!(v.o > 0.98 && v.outros === 0 && v.dentro && (!!v.peca === querPeca))) ruins.push([c, v]);
   }
-  confere(cenas.length === 18 && ruins.length === 0, 'as 18 cenas mostram só o seu texto, dentro da tela, com a etiqueta da peça nas 6 cenas da conta', ruins);
+  confere(cenas.length === 19 && ruins.length === 0, 'as 19 cenas (com o Brasil) mostram só o seu texto, dentro da tela, com a etiqueta da peça nas 6 cenas da conta', ruins);
   // nos arredores aparecem os nomes dos bairros e a praia; no andar, a etiqueta do andar
   await rolar(q, await q.evaluate(() => Cena.P('arredores', 0.6))); await espera(900);
   r = await q.evaluate(() => ({ bairros: [...document.querySelectorAll('#h-bairros .bairro')].filter(b => +b.style.opacity > 0.5).map(b => b.textContent), praia: +document.querySelector('#h-praia').style.opacity, aneis: [...document.querySelectorAll('#h-anel1, #h-anel2')].filter(b => +b.style.opacity > 0.5).length, d: Math.round(__home.cena().distancia()) }));
@@ -100,7 +104,21 @@ const rolar = (q, p) => q.evaluate(p => { const r = document.querySelector('#ini
   confere(r.o > 0.9 && r.t === '3º andar' && r.med.tipo === 'apto' && r.med.k === 3, 'o prédio abre no andar do apartamento, com a etiqueta do andar', { o: r.o, t: r.t });
   await rolar(q, 1); await espera(700);
   r = await q.evaluate(() => ({ p: __home.S.p, nav: document.querySelector('#h-nav').className, trilha: document.querySelectorAll('#h-trilha button').length, atual: [...document.querySelectorAll('#h-trilha button')].findIndex(b => b.getAttribute('aria-current')) }));
-  confere(r.trilha === 18 && r.atual === 17 && /dark/.test(r.nav), 'trilha com 18 pontos acompanha a rolagem', r);
+  confere(r.trilha === 19 && r.atual === 18 && /dark/.test(r.nav), 'trilha com 19 pontos acompanha a rolagem', r);
+  // a abertura no Brasil: o país inteiro com os estados, depois o Rio de Janeiro com as cidades, e o Brasil de novo no fim
+  const vistaBR = async p => { await rolar(q, p); await espera(900); return q.evaluate(() => ({
+    d: Math.round(__home.cena().distancia()), estados: [...document.querySelectorAll('#h-estados .uf')].filter(b => +b.style.opacity > 0.5).map(b => b.textContent),
+    cidades: [...document.querySelectorAll('#h-cidades .cid')].filter(b => +b.style.opacity > 0.5).map(b => b.textContent) })); };
+  r = await vistaBR(await q.evaluate(() => Cena.P('brasil', 0.5)));
+  console.log('brasil', JSON.stringify(r));
+  confere(r.d > 4e6 && r.estados.length >= 5 && r.estados.some(t => /^Rio de Janeiro/.test(t)) && r.estados.some(t => /^São Paulo/.test(t)) && r.cidades.length === 0,
+    'a história abre no Brasil inteiro, com os estados de mais imóveis marcados', r);
+  r = await vistaBR(await q.evaluate(() => Cena.P('mapa', 0.9)));
+  console.log('estado', JSON.stringify(r));
+  confere(r.d < 1.2e6 && r.estados.length === 0 && r.cidades.length >= 3 && r.cidades.every(t => !/São Paulo|Goiânia|Luziânia/.test(t)),
+    'depois desce para o Rio de Janeiro, só com as cidades do estado', r);
+  r = await vistaBR(await q.evaluate(() => Cena.P('todos', 0.7)));
+  confere(r.d > 4e6 && r.estados.length >= 4, 'no fim, a conta em todos os imóveis volta para o Brasil inteiro', r);
   // outro imóvel
   const antes = await q.evaluate(() => __home.casa().i);
   await q.evaluate(() => document.querySelector('#h-outro').click()); await espera(2500);
@@ -140,7 +158,7 @@ const rolar = (q, p) => q.evaluate(p => { const r = document.querySelector('#ini
   await q.waitForFunction(() => document.querySelector('#carregando').hidden, { timeout: 60000 }); await espera(800);
   r = await q.evaluate(() => ({ vista: __E.vista, hash: location.hash, regiao: __E.filtro.regiao && __E.filtro.regiao.nome, f: __E.filtrados.length, mapa: !!__E.mapa, busca: document.querySelector('#busca').value, inicio: getComputedStyle(document.querySelector('#inicio')).display }));
   console.log('busca', JSON.stringify(r));
-  confere(r.vista === 'radar' && r.hash === '#radar' && r.regiao === 'Niterói' && r.f > 0 && r.mapa && r.inicio === 'none', 'buscar na home abre o sistema já filtrado e o mapa nasce nessa hora');
+  confere(r.vista === 'radar' && r.hash === '#radar' && /^Niterói, RJ$/.test(r.regiao || '') && r.f > 0 && r.mapa && r.inicio === 'none', 'buscar na home abre o sistema já filtrado e o mapa nasce nessa hora', r);
   // volta para a home pelo nome
   await q.evaluate(() => document.querySelector('.marca h1 a').click()); await espera(900);
   r = await q.evaluate(() => ({ vista: __E.vista, app: getComputedStyle(document.querySelector('#app')).display, topo: document.querySelector('#inicio').scrollTop > 100 }));
@@ -164,7 +182,7 @@ const rolar = (q, p) => q.evaluate(p => { const r = document.querySelector('#ini
   await q.evaluate(() => { location.hash = 'inicio'; }); await espera(400);
   await q.evaluate(() => [...document.querySelectorAll('#h-filtros button')].find(b => b.textContent === 'Só as fortes').click()); await espera(900);
   r = await q.evaluate(() => ({ f: __E.filtrados.length, chips: document.querySelectorAll('.chip[aria-pressed="true"]').length }));
-  confere(r.f === 813 && r.chips === 0, 'atalho "Só as fortes" troca o filtro anterior pelas 813', r);
+  confere(r.f === FORTES && r.chips === 0, 'atalho "Só as fortes" troca o filtro anterior por todas as fortes', r);
   await q.evaluate(() => { location.hash = 'inicio'; }); await espera(400);
   await q.evaluate(() => document.querySelector('#h-sobre').click()); await espera(600);
   r = await q.evaluate(() => ({ vista: __E.vista, sobre: !document.querySelector('#sobre').hidden }));
@@ -188,7 +206,7 @@ const rolar = (q, p) => q.evaluate(p => { const r = document.querySelector('#ini
   const t = await abrir({ moldura: true, csp: true }); const q = t.quadro();
   await cenaPronta(q); await espera(2500);
   const r = await q.evaluate(() => ({ classes: document.documentElement.className, rua: document.querySelector('#h-rua').textContent, imoveis: document.querySelector('[data-n="t-imoveis"]').textContent, diario: __E.diario.slice(-4) }));
-  confere(/cena-pronta/.test(r.classes) && r.rua.length > 2 && r.imoveis === '8.296', 'em moldura isolada a home abre com cena, ruas e números', r);
+  confere(/cena-pronta/.test(r.classes) && r.rua.length > 2 && __TOTAL_OK(r.imoveis), 'em moldura isolada a home abre com cena, ruas e números', r);
   confere(t.problemas.length === 0, 'sem pedidos barrados nem erros na moldura', t.problemas.slice(0, 5));
   await t.fechar();
 }
@@ -196,7 +214,7 @@ const rolar = (q, p) => q.evaluate(p => { const r = document.querySelector('#ini
 {
   const t = await abrir({ semGl: true }); const q = t.quadro(); await espera(1500);
   let r = await q.evaluate(() => ({ classes: document.documentElement.className, visiveis: [...document.querySelectorAll('.copy')].filter(c => getComputedStyle(c).opacity === '1' && c.getBoundingClientRect().height > 20).length, aviso: getComputedStyle(document.querySelector('.aviso-cena')).display, imoveis: document.querySelector('[data-n="t-imoveis"]').textContent, largura: document.querySelector('#inicio').scrollWidth - document.querySelector('#inicio').clientWidth }));
-  confere(/sem-cena/.test(r.classes) && r.visiveis === 18 && r.aviso === 'block' && r.imoveis === '8.296' && r.largura <= 0 && !t.pedidos.includes('three'), 'sem WebGL a história vira texto, com aviso, e o resto funciona', r);
+  confere(/sem-cena/.test(r.classes) && r.visiveis === 19 && r.aviso === 'block' && __TOTAL_OK(r.imoveis) && r.largura <= 0 && !t.pedidos.includes('three'), 'sem WebGL a história vira texto, com aviso, e o resto funciona', r);
   r = await q.evaluate(() => ({ cartoes: [...document.querySelectorAll('#d-acc .card .t')].filter(e => getComputedStyle(e).opacity === '1' && getComputedStyle(e).visibility === 'visible' && e.getBoundingClientRect().height > 40).length, abas: [...document.querySelectorAll('#d-acc .aba')].filter(a => getComputedStyle(a).display !== 'none').length }));
   confere(r.cartoes === 6 && r.abas === 0, 'sem WebGL a sanfona vira seis cartões de texto', r);
   await q.evaluate(() => { location.hash = 'radar'; }); await espera(1500);

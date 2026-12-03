@@ -1,0 +1,23 @@
+{
+  "uf": "ES",
+  "imoveis": 37,
+  "precisao": {
+    "numero": 15,
+    "logradouro": 8,
+    "numero_proximo": 10,
+    "municipio": 1,
+    "bairro": 2,
+    "lote": 1
+  },
+  "como": {
+    "numero": 15,
+    "trecho_no_bairro": 7,
+    "numero_proximo": 10,
+    "lote_na_rua": 1,
+    "trecho_perto_do_bairro": 1
+  },
+  "enderecos_cnefe": 1095511,
+  "ruas_cnefe": 15514,
+  "ruas_repetidas": 4,
+  "cidades_sem_codigo": {}
+}

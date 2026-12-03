@@ -28,7 +28,8 @@
   var X = { e: 1, alvo: 1, az: -0.5, el: 24, sel: null, visto: false, noAr: false, px: -1, py: -1 };
   var D = { i: -1, k: 1, t0: 0, sel: null, passo: -1 };
   var arrasto = { on: false, x: 0, y: 0, andou: 0 };
-  var api = null, im = null, det = null, maq = null, ent = null, viz = [], candidatos = [], qual = 0, cidades = [], bairros = [], rua = null, praia = null, pecaAtual = '', valores = {}, niveis = null, situado = '';
+  var api = null, im = null, det = null, maq = null, ent = null, viz = [], candidatos = [], qual = 0, cidades = [], estadosRot = [], bairros = [], rua = null, praia = null, pecaAtual = '', valores = {}, niveis = null, situado = '';
+  var UF_HISTORIA = 'RJ';      // o estado em que a história se passa (o destacado no mapa 3D)
 
   function c01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
   function sm(t) { t = c01(t); return t * t * (3 - 2 * t); }
@@ -199,8 +200,22 @@
     }
     var kRua = rua && rua.nome ? sm((p - P('predio', -0.36)) / 0.008) * (1 - sm((p - P('predio', 0.5)) / 0.01)) : 0, pr = kRua > 0.01 ? eng.pontoDaRua() : null;
     por(ruaEl, livre(pr, 130, 16) ? pr : null, kRua);
+    // nomes dos estados, com o país inteiro na tela
+    var kUF = sm((dist - 2.6e6) / 1.6e6) * (p < 0.5 ? 1 : sm((p - P('todos', 0.3)) / 0.01)), postasUF = [];
+    var DESVIOS_UF = [[0, 0], [0, 27], [0, -27], [-70, 0], [70, 0]];
+    for (i = 0; i < estadosRot.length; i++) {
+      q0 = kUF > 0.01 && (vw >= 700 || i < 4) ? eng.geo(estadosRot[i].lo, estadosRot[i].la) : null;
+      var achou = null;
+      for (var dv = 0; q0 && q0[2] && !achou && dv < DESVIOS_UF.length; dv++) {
+        var q1 = [q0[0] + DESVIOS_UF[dv][0], q0[1] + DESVIOS_UF[dv][1], true];
+        var cabeUF = q1[0] > (vw >= 700 && vw / vh >= 0.9 ? vw * 0.36 : 20) && q1[0] < vw - 60 && q1[1] > 60 && q1[1] < vh - 20 && (vw / vh >= 0.9 || q1[1] < vh * 0.5);
+        for (var j3 = 0; cabeUF && j3 < postasUF.length; j3++) if (Math.abs(postasUF[j3][0] - q1[0]) < 165 && Math.abs(postasUF[j3][1] - q1[1]) < 25) cabeUF = false;
+        if (cabeUF) achou = q1;
+      }
+      if (por(estadosRot[i].el, achou, kUF)) postasUF.push(achou);
+    }
     // nomes das cidades, com o estado inteiro na tela
-    var kCid = vw < 700 ? 0 : sm((dist - 2.2e5) / 2.5e5) * (p < 0.5 ? 1 : sm((p - P('todos', 0.4)) / 0.01));
+    var kCid = vw < 700 ? 0 : sm((dist - 2.2e5) / 2.5e5) * (1 - sm((dist - 1.3e6) / 1.3e6)) * (p < 0.5 ? 1 : sm((p - P('todos', 0.4)) / 0.01));
     var jaPostas = [];
     for (i = 0; i < cidades.length; i++) {
       q0 = kCid > 0.01 ? eng.geo(cidades[i].lo, cidades[i].la) : null;
@@ -340,14 +355,14 @@
   function candidatosDaHistoria(E) {
     var comIndice = E.ref.venda_m2.cidades, primeiro = E.porId.get(ID_DA_HISTORIA);
     var lista = E.imoveis.filter(function (o) {
-      return o.g === 0 && o.pz === 0 && o.nota >= Motor.FORTE && o.q >= 1 && o.ar >= 38 && o.ar <= 170 && o.vr > 0 && o.p >= 80e3 && comIndice[Motor.norm(o.cid)] && Cena.andarDe(o.e).andar > 0;
+      return o.uf === UF_HISTORIA && o.g === 0 && o.pz === 0 && o.nota >= Motor.FORTE && o.q >= 1 && o.ar >= 38 && o.ar <= 170 && o.vr > 0 && o.p >= 80e3 && comIndice[api.chaveCidade(o)] && Cena.andarDe(o.e).andar > 0;
     });
     lista.sort(function (a, b) { return b.nota - a.nota || b.f - a.f || b.ecoPct - a.ecoPct; });
     var visto = {}, r = [];
     if (primeiro && primeiro.g === 0) { r.push(primeiro); visto[primeiro.loc] = 1; }
     lista.forEach(function (o) { if (!visto[o.loc] && r.length < 6) { visto[o.loc] = 1; r.push(o); } });
     if (!r.length) {
-      lista = E.imoveis.filter(function (o) { return o.g === 0 && o.pz <= 1 && o.vr > 0 && o.ar > 0; });
+      lista = E.imoveis.filter(function (o) { return o.uf === UF_HISTORIA && o.g === 0 && o.pz <= 1 && o.vr > 0 && o.ar > 0; });
       lista.sort(function (a, b) { return b.nota - a.nota; });
       if (lista.length) r.push(lista[0]);
     }
@@ -358,23 +373,27 @@
     var E = api.E, m = E.meta, f = api.fmt, n = f.num, total = m.imoveis || E.imoveis.length;
     var data = m.data_geracao ? m.data_geracao.split('-').reverse().join('/') : '';
     var quando = data ? ', gerada em ' + data : '';
+    var nEst = Object.keys(m.estados || {}).length;
     texto('imoveis', n(total));
-    texto('lista', quando + ', em ' + n(m.cidades.length) + ' cidades');
+    texto('lista', quando + ': ' + n(m.cidades.length) + ' cidades ' + (nEst === 27 ? 'nos 27 estados' : 'em ' + n(nEst) + ' estados'));
+    var doEstado = E.cidades.filter(function (c) { return c.uf === UF_HISTORIA; }), nNoEstado = doEstado.reduce(function (s0, c) { return s0 + c.n; }, 0);
+    var maior = E.estados && E.estados[0] && E.estados[0].uf === UF_HISTORIA;
+    texto('estado', (maior ? 'O estado com mais imóveis na lista: ' : 'São ') + '<b>' + n(nNoEstado) + '</b>, em ' + n(doEstado.length) + ' cidades. A história segue um deles.');
     texto('rodape-lista', quando);
 
     // contagens por veredito e por cidade
     var cont = { farol: 0, agua: 0, neutro: 0, apagado: 0, risco: 0 };
     E.imoveis.forEach(function (o) { cont[Motor.veredito(o.nota, o.ecoPct).tom]++; });
-    var tres = E.cidades.slice(0, 3), soma3 = tres.reduce(function (s, c) { return s + c.n; }, 0);
+    var tres = (E.estados || []).slice(0, 3);
     texto('t-imoveis', n(total));
-    texto('t-imoveis-texto', 'A lista pública de imóveis à venda da Caixa para o Rio de Janeiro' + quando + '. ' +
-      tres.map(function (c) { return f.esc(c.nome); }).join(', ').replace(/, ([^,]*)$/, ' e $1') + ' somam ' + n(soma3) + '.');
+    texto('t-imoveis-texto', 'A lista pública de imóveis à venda da Caixa, no Brasil inteiro' + quando + '. Os estados com mais imóveis: ' +
+      tres.map(function (c) { return f.esc(c.nome) + ' (' + n(c.n) + ')'; }).join(', ').replace(/, ([^,]*)$/, ' e $1') + '.');
     texto('t-fortes', n(cont.farol));
     texto('todos', 'O Radar fez essa conta ' + n(total) + ' vezes.');
     texto('todos-texto', '<b>' + n(cont.farol) + '</b> passam de ' + Motor.FORTE + ' e aparecem em verde. A lista abre em ordem de oportunidade.');
     var pz = m.precisao || {}, exato = (pz[0] || 0) / total, vizinho = (pz[1] || 0) / total;
     texto('t-precisao', f.pct(exato + vizinho));
-    texto('t-precisao-texto', f.pct(exato) + ' no número exato e ' + f.pct(vizinho) + ' no número mais próximo da mesma rua, pelo cadastro de endereços do Censo 2022. O resto aparece como posição aproximada.');
+    texto('t-precisao-texto', f.pct(exato) + ' no número ou no lote exato e ' + f.pct(vizinho) + ' no número mais próximo da mesma rua ou na quadra, pelo cadastro de endereços do Censo 2022. O resto aparece como posição aproximada.');
     var partes = [['farol', 'Forte', '#b3f302'], ['agua', 'Boa', '#7ab800'], ['neutro', 'Razoável', '#86868b'], ['apagado', 'Fraca', '#c7c7cc'], ['risco', 'Acima da referência', '#d70015']];
     $('#h-faixa').innerHTML = partes.map(function (q) { return '<i style="width:' + (cont[q[0]] / total * 100).toFixed(2) + '%;background:' + q[2] + '"></i>'; }).join('');
     $('#h-faixa').setAttribute('aria-label', 'Divisão das notas: ' + partes.map(function (q) { return n(cont[q[0]]) + ' ' + q[1].toLowerCase(); }).join(', '));
@@ -382,7 +401,7 @@
 
     // atalhos de cidade, as três melhores notas e as premissas
     $('#h-cidades-atalho').innerHTML = E.cidades.slice(0, 5).map(function (c) {
-      return '<li><button type="button" data-cidade="' + f.esc(c.nome) + '">' + f.esc(c.nome) + '<small>' + n(c.n) + '</small></button></li>';
+      return '<li><button type="button" data-cidade-c="' + c.c + '" data-cidade="' + f.esc(c.nome + ', ' + c.uf) + '">' + f.esc(c.nome) + '<small>' + n(c.n) + '</small></button></li>';
     }).join('');
     var visto = {}, tops = [];
     E.imoveis.slice().sort(function (a, b) { return b.nota - a.nota || b.ecoPct - a.ecoPct; })
@@ -390,17 +409,31 @@
     $('#h-lista').innerHTML = tops.map(api.cartao).join('');
     var Pm = E.prem;
     $('#h-prem').innerHTML = [
-      ['ITBI no Rio', n(Pm.itbiCapital, 1) + '%'], ['ITBI nas outras cidades', n(Pm.itbiOutras, 1) + '%'], ['Cartório', n(Pm.cartorio, 1) + '%'],
+      ['ITBI', 'a alíquota da cidade; ' + n(Pm.itbiOutras, 1) + '% onde ela não está na tabela'], ['Cartório', n(Pm.cartorio, 1) + '%'],
       ['Leiloeiro, quando há', n(Pm.leiloeiro, 1) + '%'], [Motor.REFORMA_NOME[Pm.reforma], f.reais(Motor.REFORMA_M2[Pm.reforma]) + ' por m²'],
       ['Desocupação', f.reais(Pm.desocupacao)], ['Lucro de quem investe', n(Pm.margem) + '%']
     ].map(function (l) { return '<dt>' + l[0] + '</dt><dd>' + l[1] + '</dd>'; }).join('');
 
-    // nomes das cidades com mais imóveis, presos ao mapa do palco
-    var porCidade = {};
-    E.imoveis.forEach(function (o) { var c = porCidade[o.c] || (porCidade[o.c] = { la: 0, lo: 0, n: 0 }); c.la += o.la; c.lo += o.lo; c.n++; });
+    // nomes das cidades com mais imóveis no estado da história, presos ao mapa do palco
+    var porCidade = {}, porUf = {};
+    E.imoveis.forEach(function (o) {
+      var c = porCidade[o.c] || (porCidade[o.c] = { la: 0, lo: 0, n: 0 }); c.la += o.la; c.lo += o.lo; c.n++;
+      var u = porUf[o.uf] || (porUf[o.uf] = { la: 0, lo: 0, n: 0 }); u.la += o.la; u.lo += o.lo; u.n++;
+    });
+    var caixaUF = $('#h-estados');
+    if (caixaUF) {
+      caixaUF.innerHTML = '';
+      estadosRot = (E.estados || []).slice(0, 7).map(function (e) {
+        var q = porUf[e.uf], el = d.createElement('div');
+        el.className = 'marca-3d cid uf';
+        el.innerHTML = '<span>' + f.esc(e.nome) + '<small>' + n(e.n) + '</small></span>';
+        caixaUF.appendChild(el);
+        return { el: el, la: q.la / q.n, lo: q.lo / q.n };
+      });
+    }
     var caixa = $('#h-cidades');
     caixa.innerHTML = '';
-    cidades = E.cidades.slice(0, 6).map(function (c) {
+    cidades = E.cidades.filter(function (c) { return c.uf === UF_HISTORIA; }).slice(0, 6).map(function (c) {
       var q = porCidade[c.c], el = d.createElement('div');
       el.className = 'marca-3d cid';
       el.innerHTML = '<span>' + f.esc(c.nome) + '<small>' + n(c.n) + '</small></span>';
@@ -423,7 +456,7 @@
 
   function preencherImovel() {
     var E = api.E, f = api.fmt, R = f.reais, n = f.num, Dt = det = api.detalhar(im), s = Dt.noMinimo, Pm = E.prem, ref = E.ref;
-    var cidN = Motor.norm(im.cid), chave = cidN + '|' + Motor.norm(im.b), mqt = Cena.maqueteDe(im), modo = api.modo(im);
+    var cidN = api.chaveCidade(im), chave = cidN + '|' + Motor.norm(im.b), mqt = Cena.maqueteDe(im), modo = api.modo(im);
     var partesE = im.e.split(', '), numero = (partesE[1] || '').replace(/^n\.\s*/i, '');
     var curto = f.esc(partesE[0] + (numero && numero !== '0' ? ', ' + numero : '') + (mqt.numero && mqt.tipo === 'apto' ? ', apto ' + mqt.numero : ''));
     valores = { piso: s.lance, porta: s.itbi, placa: s.cartorio + s.leiloeiro, paredes: s.reforma, moveis: s.desocupacao, predio: s.dividas, lote: s.dividas, teto: Dt.tetoMorar };
@@ -675,7 +708,8 @@
       return;
     }
     if (!api || !e.target.closest('#inicio')) return;
-    if ((el = e.target.closest('[data-cidade]'))) api.buscar(el.getAttribute('data-cidade'));
+    if ((el = e.target.closest('[data-cidade-c]'))) api.regiao({ tipo: 'cidade', c: +el.getAttribute('data-cidade-c'), nome: el.getAttribute('data-cidade') });
+    else if ((el = e.target.closest('[data-cidade]'))) api.buscar(el.getAttribute('data-cidade'));
     else if ((el = e.target.closest('[data-f]'))) { try { api.filtrar(JSON.parse(el.getAttribute('data-f'))); } catch (x) { location.hash = 'radar'; } }
     else if ((el = e.target.closest('#h-lista .cartao'))) { var o = api.E.imoveis[+el.getAttribute('data-k')]; if (o) api.abrir(o.i); }
     else if (e.target.closest('#h-sobre')) api.sobre();

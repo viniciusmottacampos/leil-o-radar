@@ -17,7 +17,7 @@ const pagina = `<!DOCTYPE html><html><body style="margin:0;background:#222;font:
   try {
     const [ims, meta, ref, malha, indice] = await Promise.all(['data/imoveis.json','data/meta.json','data/referencias.json','data/malha.json','mapa/indice.json'].map(u => fetch('/' + u).then(r => r.json())));
     const ctx = Motor.contexto(meta, ref), prem = Object.assign({}, Motor.PADRAO);
-    ims.forEach(im => { im.nota = Motor.resumir(im, prem, ctx).nota; im.loc = im.la + ',' + im.lo; });
+    ims.forEach(im => { Motor.completar(im); im.uf = (meta.cidades_uf || [])[im.c] || meta.uf; im.nota = Motor.resumir(im, prem, ctx).nota; im.loc = im.la + ',' + im.lo; });
     const tela = document.getElementById('gl'), eng = Cena.criar(THREE, tela, {});
     const t0 = performance.now();
     eng.definirEstado(malha); eng.definirPontos(ims, Motor.FORTE);

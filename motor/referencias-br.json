@@ -1,0 +1,1146 @@
+{
+ "atualizado_em": "2026-12-02",
+ "observacao": "Referências públicas usadas nas estimativas. Preços de anúncio, não de venda fechada. Cada valor traz fonte e mês. Chaves: UF|CIDADE e UF|CIDADE|BAIRRO, sem acento.",
+ "rentabilidade_aluguel_aa": {
+  "padrao": {
+   "v": 6.13,
+   "fonte": "FipeZap, média de 36 cidades",
+   "mes": "out/2026"
+  },
+  "cidades": {
+   "SP|SAO PAULO": {
+    "v": 6.44,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "RJ|RIO DE JANEIRO": {
+    "v": 6.27,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "DF|BRASILIA": {
+    "v": 6.11,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "BA|SALVADOR": {
+    "v": 7.04,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "RS|PORTO ALEGRE": {
+    "v": 7.39,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "PR|CURITIBA": {
+    "v": 5.0,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "MG|BELO HORIZONTE": {
+    "v": 5.44,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "PE|RECIFE": {
+    "v": 8.24,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "CE|FORTALEZA": {
+    "v": 4.95,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SC|FLORIANOPOLIS": {
+    "v": 5.41,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "GO|GOIANIA": {
+    "v": 6.07,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "ES|VITORIA": {
+    "v": 4.18,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "MS|CAMPO GRANDE": {
+    "v": 6.24,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "MT|CUIABA": {
+    "v": 8.04,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SE|ARACAJU": {
+    "v": 6.32,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "PB|JOAO PESSOA": {
+    "v": 6.79,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "AL|MACEIO": {
+    "v": 6.72,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "RN|NATAL": {
+    "v": 8.02,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "MA|SAO LUIS": {
+    "v": 7.48,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "PI|TERESINA": {
+    "v": 6.2,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "PA|BELEM": {
+    "v": 8.2,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "AM|MANAUS": {
+    "v": 8.01,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SP|BARUERI": {
+    "v": 7.09,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SP|CAMPINAS": {
+    "v": 8.15,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SP|GUARULHOS": {
+    "v": 6.73,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SP|PRAIA GRANDE": {
+    "v": 8.22,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SP|RIBEIRAO PRETO": {
+    "v": 7.96,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SP|SANTO ANDRE": {
+    "v": 6.47,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SP|SANTOS": {
+    "v": 8.37,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SP|SAO BERNARDO DO CAMPO": {
+    "v": 6.31,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SP|SAO JOSE DO RIO PRETO": {
+    "v": 6.6,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SP|SAO JOSE DOS CAMPOS": {
+    "v": 6.03,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "RJ|NITEROI": {
+    "v": 6.12,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "RS|PELOTAS": {
+    "v": 5.33,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SC|JOINVILLE": {
+    "v": 5.36,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SC|SAO JOSE": {
+    "v": 5.83,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   }
+  }
+ },
+ "aluguel_m2": {
+  "cidades": {
+   "SP|SAO PAULO": {
+    "v": 66.16,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "RJ|RIO DE JANEIRO": {
+    "v": 61.91,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "DF|BRASILIA": {
+    "v": 53.91,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "BA|SALVADOR": {
+    "v": 55.47,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "RS|PORTO ALEGRE": {
+    "v": 47.11,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "PR|CURITIBA": {
+    "v": 50.01,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "MG|BELO HORIZONTE": {
+    "v": 51.29,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "PE|RECIFE": {
+    "v": 64.94,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "CE|FORTALEZA": {
+    "v": 42.85,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SC|FLORIANOPOLIS": {
+    "v": 62.19,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "GO|GOIANIA": {
+    "v": 44.26,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "ES|VITORIA": {
+    "v": 56.7,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "MS|CAMPO GRANDE": {
+    "v": 33.15,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "MT|CUIABA": {
+    "v": 48.71,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SE|ARACAJU": {
+    "v": 36.4,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "PB|JOAO PESSOA": {
+    "v": 52.62,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "AL|MACEIO": {
+    "v": 57.56,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "RN|NATAL": {
+    "v": 45.57,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "MA|SAO LUIS": {
+    "v": 58.62,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "PI|TERESINA": {
+    "v": 32.27,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "PA|BELEM": {
+    "v": 62.24,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "AM|MANAUS": {
+    "v": 53.41,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SP|BARUERI": {
+    "v": 72.36,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SP|CAMPINAS": {
+    "v": 56.68,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SP|GUARULHOS": {
+    "v": 42.82,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SP|PRAIA GRANDE": {
+    "v": 47.57,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SP|RIBEIRAO PRETO": {
+    "v": 35.57,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SP|SANTO ANDRE": {
+    "v": 44.44,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SP|SANTOS": {
+    "v": 60.69,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SP|SAO BERNARDO DO CAMPO": {
+    "v": 40.56,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SP|SAO JOSE DO RIO PRETO": {
+    "v": 30.0,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SP|SAO JOSE DOS CAMPOS": {
+    "v": 49.37,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "RJ|NITEROI": {
+    "v": 42.93,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "RS|PELOTAS": {
+    "v": 21.12,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SC|JOINVILLE": {
+    "v": 38.47,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SC|SAO JOSE": {
+    "v": 45.01,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   }
+  },
+  "bairros": {
+   "RJ|RIO DE JANEIRO|LEBLON": {
+    "v": 124.5,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "RJ|RIO DE JANEIRO|IPANEMA": {
+    "v": 117.4,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "RJ|RIO DE JANEIRO|BOTAFOGO": {
+    "v": 81.6,
+    "fonte": "QuintoAndar Imovelweb",
+    "mes": "set/2026"
+   },
+   "RJ|RIO DE JANEIRO|LAGOA": {
+    "v": 81.6,
+    "fonte": "QuintoAndar Imovelweb",
+    "mes": "set/2026"
+   },
+   "RJ|RIO DE JANEIRO|COPACABANA": {
+    "v": 79.4,
+    "fonte": "QuintoAndar Imovelweb",
+    "mes": "set/2026"
+   },
+   "RJ|RIO DE JANEIRO|FLAMENGO": {
+    "v": 61.92,
+    "fonte": "Loft",
+    "mes": "out/2026"
+   }
+  }
+ },
+ "ticket_aluguel": {
+  "RJ|RIO DE JANEIRO|SANTA CRUZ": {
+   "v": 1015,
+   "fonte": "Loft",
+   "mes": "jul/2026"
+  },
+  "RJ|RIO DE JANEIRO|BANGU": {
+   "v": 1734,
+   "fonte": "Loft",
+   "mes": "jul/2026"
+  },
+  "RJ|RIO DE JANEIRO|PENHA": {
+   "v": 1916,
+   "fonte": "Loft",
+   "mes": "jul/2026"
+  },
+  "RJ|RIO DE JANEIRO|CAMPO GRANDE": {
+   "v": 2209,
+   "fonte": "Loft",
+   "mes": "jul/2026"
+  }
+ },
+ "venda_m2": {
+  "cidades": {
+   "SP|SAO PAULO": {
+    "v": 12254,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "RJ|RIO DE JANEIRO": {
+    "v": 11372,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "MG|BELO HORIZONTE": {
+    "v": 10696,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "DF|BRASILIA": {
+    "v": 10646,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "BA|SALVADOR": {
+    "v": 8696,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "CE|FORTALEZA": {
+    "v": 9767,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "PE|RECIFE": {
+    "v": 9179,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "RS|PORTO ALEGRE": {
+    "v": 7577,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "PR|CURITIBA": {
+    "v": 11716,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SC|FLORIANOPOLIS": {
+    "v": 13690,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "ES|VITORIA": {
+    "v": 15938,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "GO|GOIANIA": {
+    "v": 8531,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "PB|JOAO PESSOA": {
+    "v": 8460,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "MS|CAMPO GRANDE": {
+    "v": 6609,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "AL|MACEIO": {
+    "v": 10069,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "AM|MANAUS": {
+    "v": 7862,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "MA|SAO LUIS": {
+    "v": 9055,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "PI|TERESINA": {
+    "v": 6139,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SE|ARACAJU": {
+    "v": 5992,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "PA|BELEM": {
+    "v": 8779,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "MT|CUIABA": {
+    "v": 7193,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "RN|NATAL": {
+    "v": 6467,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SP|BARUERI": {
+    "v": 12259,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SP|CAMPINAS": {
+    "v": 8239,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SP|DIADEMA": {
+    "v": 6974,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SP|GUARUJA": {
+    "v": 6944,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SP|GUARULHOS": {
+    "v": 7555,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SP|OSASCO": {
+    "v": 8813,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SP|PRAIA GRANDE": {
+    "v": 6800,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SP|RIBEIRAO PRETO": {
+    "v": 5358,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SP|SANTO ANDRE": {
+    "v": 7988,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SP|SANTOS": {
+    "v": 8678,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SP|SAO BERNARDO DO CAMPO": {
+    "v": 7536,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SP|SAO CAETANO DO SUL": {
+    "v": 9652,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SP|SAO JOSE DO RIO PRETO": {
+    "v": 6092,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SP|SAO JOSE DOS CAMPOS": {
+    "v": 9689,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SP|SAO VICENTE": {
+    "v": 5175,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "MG|BETIM": {
+    "v": 5133,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "MG|CONTAGEM": {
+    "v": 6215,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "RJ|NITEROI": {
+    "v": 8170,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "ES|VILA VELHA": {
+    "v": 11536,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "PE|JABOATAO DOS GUARARAPES": {
+    "v": 6512,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SC|BALNEARIO CAMBORIU": {
+    "v": 15325,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SC|BLUMENAU": {
+    "v": 8232,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SC|ITAJAI": {
+    "v": 13511,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SC|ITAPEMA": {
+    "v": 15232,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SC|JOINVILLE": {
+    "v": 8458,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SC|SAO JOSE": {
+    "v": 9081,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "PR|LONDRINA": {
+    "v": 5938,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "PR|SAO JOSE DOS PINHAIS": {
+    "v": 6457,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "RS|CANOAS": {
+    "v": 5961,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "RS|CAXIAS DO SUL": {
+    "v": 6514,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "RS|NOVO HAMBURGO": {
+    "v": 5446,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "RS|PELOTAS": {
+    "v": 4739,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "RS|SANTA MARIA": {
+    "v": 5492,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "RS|SAO LEOPOLDO": {
+    "v": 5140,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   }
+  },
+  "bairros": {
+   "RJ|RIO DE JANEIRO|LEBLON": {
+    "v": 25717,
+    "fonte": "FipeZap",
+    "mes": "dez/2025"
+   },
+   "RJ|RIO DE JANEIRO|IPANEMA": {
+    "v": 25302,
+    "fonte": "FipeZap",
+    "mes": "dez/2025"
+   },
+   "RJ|RIO DE JANEIRO|LAGOA": {
+    "v": 17437,
+    "fonte": "FipeZap",
+    "mes": "dez/2025"
+   },
+   "RJ|RIO DE JANEIRO|BARRA DA TIJUCA": {
+    "v": 14011,
+    "fonte": "FipeZap",
+    "mes": "dez/2025"
+   },
+   "RJ|RIO DE JANEIRO|BOTAFOGO": {
+    "v": 13087,
+    "fonte": "FipeZap",
+    "mes": "dez/2025"
+   },
+   "RJ|RIO DE JANEIRO|COPACABANA": {
+    "v": 12882,
+    "fonte": "FipeZap",
+    "mes": "dez/2025"
+   },
+   "RJ|RIO DE JANEIRO|FLAMENGO": {
+    "v": 12243,
+    "fonte": "FipeZap",
+    "mes": "dez/2025"
+   },
+   "RJ|RIO DE JANEIRO|LARANJEIRAS": {
+    "v": 10804,
+    "fonte": "FipeZap",
+    "mes": "dez/2025"
+   },
+   "RJ|RIO DE JANEIRO|RECREIO DOS BANDEIRANTES": {
+    "v": 7752,
+    "fonte": "FipeZap",
+    "mes": "dez/2025"
+   },
+   "RJ|RIO DE JANEIRO|TIJUCA": {
+    "v": 6908,
+    "fonte": "FipeZap",
+    "mes": "dez/2025"
+   }
+  }
+ },
+ "valorizacao_12m": {
+  "cidades": {
+   "SP|SAO PAULO": {
+    "v": 3.59,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "RJ|RIO DE JANEIRO": {
+    "v": 5.8,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "MG|BELO HORIZONTE": {
+    "v": 0.89,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "DF|BRASILIA": {
+    "v": 11.6,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "BA|SALVADOR": {
+    "v": 10.16,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "CE|FORTALEZA": {
+    "v": 10.45,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "PE|RECIFE": {
+    "v": 8.2,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "RS|PORTO ALEGRE": {
+    "v": 0.76,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "PR|CURITIBA": {
+    "v": 0.22,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SC|FLORIANOPOLIS": {
+    "v": 8.61,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "ES|VITORIA": {
+    "v": 12.32,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "GO|GOIANIA": {
+    "v": 6.34,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "PB|JOAO PESSOA": {
+    "v": 7.48,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "MS|CAMPO GRANDE": {
+    "v": -0.6,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "AL|MACEIO": {
+    "v": 4.56,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "AM|MANAUS": {
+    "v": 10.3,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "MA|SAO LUIS": {
+    "v": 8.06,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "PI|TERESINA": {
+    "v": 7.7,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SE|ARACAJU": {
+    "v": 11.57,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "PA|BELEM": {
+    "v": 5.01,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "MT|CUIABA": {
+    "v": 6.05,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "RN|NATAL": {
+    "v": 7.68,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SP|BARUERI": {
+    "v": 4.97,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SP|CAMPINAS": {
+    "v": 10.45,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SP|DIADEMA": {
+    "v": 5.76,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SP|GUARUJA": {
+    "v": 4.59,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SP|GUARULHOS": {
+    "v": 7.0,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SP|OSASCO": {
+    "v": 7.52,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SP|PRAIA GRANDE": {
+    "v": 3.92,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SP|RIBEIRAO PRETO": {
+    "v": 5.55,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SP|SANTO ANDRE": {
+    "v": 5.72,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SP|SANTOS": {
+    "v": 9.56,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SP|SAO BERNARDO DO CAMPO": {
+    "v": 9.14,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SP|SAO CAETANO DO SUL": {
+    "v": 3.18,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SP|SAO JOSE DO RIO PRETO": {
+    "v": 7.51,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SP|SAO JOSE DOS CAMPOS": {
+    "v": 9.02,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SP|SAO VICENTE": {
+    "v": 11.01,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "MG|BETIM": {
+    "v": 8.04,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "MG|CONTAGEM": {
+    "v": 6.33,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "RJ|NITEROI": {
+    "v": 8.25,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "ES|VILA VELHA": {
+    "v": 13.27,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "PE|JABOATAO DOS GUARARAPES": {
+    "v": 11.77,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SC|BALNEARIO CAMBORIU": {
+    "v": 3.14,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SC|BLUMENAU": {
+    "v": 8.65,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SC|ITAJAI": {
+    "v": 5.53,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SC|ITAPEMA": {
+    "v": 3.48,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SC|JOINVILLE": {
+    "v": 5.32,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "SC|SAO JOSE": {
+    "v": 4.73,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "PR|LONDRINA": {
+    "v": 5.86,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "PR|SAO JOSE DOS PINHAIS": {
+    "v": 10.88,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "RS|CANOAS": {
+    "v": 2.68,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "RS|CAXIAS DO SUL": {
+    "v": 6.1,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "RS|NOVO HAMBURGO": {
+    "v": 2.4,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "RS|PELOTAS": {
+    "v": 7.4,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "RS|SANTA MARIA": {
+    "v": 4.81,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   },
+   "RS|SAO LEOPOLDO": {
+    "v": -1.17,
+    "fonte": "FipeZap",
+    "mes": "out/2026"
+   }
+  }
+ },
+ "temporada": {
+  "cidades": {
+   "RJ|RIO DE JANEIRO": {
+    "anuncios": 31008,
+    "ocupacao": 60,
+    "diaria_usd": 88,
+    "receita_anual_usd": 17400,
+    "fonte": "AirDNA",
+    "mes": "ago/2026"
+   }
+  },
+  "cidades_turisticas": [
+   "RJ|ARMACAO DOS BUZIOS",
+   "RJ|CABO FRIO",
+   "RJ|ARRAIAL DO CABO",
+   "RJ|ANGRA DOS REIS",
+   "RJ|PARATY",
+   "RJ|SAQUAREMA",
+   "RJ|ARARUAMA",
+   "RJ|IGUABA GRANDE",
+   "RJ|SAO PEDRO DA ALDEIA",
+   "RJ|RIO DAS OSTRAS",
+   "RJ|MANGARATIBA",
+   "RJ|PETROPOLIS",
+   "RJ|TERESOPOLIS",
+   "RJ|NOVA FRIBURGO",
+   "RJ|MARICA"
+  ],
+  "bairros_turisticos_rio": [
+   "COPACABANA",
+   "IPANEMA",
+   "LEBLON",
+   "LEME",
+   "BOTAFOGO",
+   "FLAMENGO",
+   "CATETE",
+   "GLORIA",
+   "LAPA",
+   "CENTRO",
+   "SANTA TERESA",
+   "BARRA DA TIJUCA",
+   "RECREIO DOS BANDEIRANTES",
+   "LAGOA",
+   "URCA",
+   "JARDIM BOTANICO"
+  ]
+ },
+ "itbi": {
+  "observacao": "Alíquota geral de cada cidade, confirmada em fonte pública. Nas outras, vale a premissa da página (2%). Faixas reduzidas (financiamento, imóvel popular) ficam de fora.",
+  "cidades": {
+   "RJ|RIO DE JANEIRO": {
+    "nome": "Rio de Janeiro",
+    "v": 3,
+    "fonte": "Prefeitura do Rio de Janeiro (Lei 6.250/2017)"
+   },
+   "SP|SAO PAULO": {
+    "nome": "São Paulo",
+    "v": 3,
+    "fonte": "Prefeitura de São Paulo, Secretaria da Fazenda"
+   },
+   "RS|PORTO ALEGRE": {
+    "nome": "Porto Alegre",
+    "v": 3,
+    "fonte": "Prefeitura de Porto Alegre, carta de serviços"
+   },
+   "MG|BELO HORIZONTE": {
+    "nome": "Belo Horizonte",
+    "v": 3,
+    "fonte": "QuintoAndar e Exame"
+   },
+   "BA|SALVADOR": {
+    "nome": "Salvador",
+    "v": 3,
+    "fonte": "Loft"
+   },
+   "PE|RECIFE": {
+    "nome": "Recife",
+    "v": 3,
+    "fonte": "InvestNews"
+   },
+   "PR|CURITIBA": {
+    "nome": "Curitiba",
+    "v": 2.7,
+    "fonte": "QuintoAndar e InvestNews"
+   }
+  }
+ },
+ "regras_caixa": {
+  "comissao_leiloeiro_pct": 5,
+  "modalidades_com_leiloeiro": [
+   "Leilão SFI - Edital Único",
+   "Licitação Aberta"
+  ],
+  "fonte": "Caixa, perguntas frequentes sobre imóveis à venda"
+ }
+}

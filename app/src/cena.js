@@ -1,4 +1,4 @@
-/* Cena 3D do Radar: o estado com os imóveis, os arredores de verdade de um endereço e a maquete do imóvel
+/* Cena 3D do Radar: o país e o estado com os imóveis, os arredores de verdade de um endereço e a maquete do imóvel
    (prédio com o apartamento, casa ou terreno), que se monta, abre no andar e explode peça por peça.
    O estado, os pontos, as ruas, o mar, a praia e os prédios vizinhos vêm dos dados. As maquetes são modelos ilustrativos. */
 var Cena = (function () {
@@ -7,6 +7,8 @@ var Cena = (function () {
   var RAD = Math.PI / 180, DOIS_PI = Math.PI * 2;
   var LON_C = -42.925, LAT_C = -22.075, KX_C = Math.cos(LAT_C * RAD) * 111320, KZ = 110574;
   var LARGURA_ESTADO = 440e3, ESPESSURA = 9e3;
+  // o Brasil inteiro, para a abertura: centro e tamanho na mesma medida (metros a partir do centro do RJ)
+  var LON_BR = -54.4, LAT_BR = -14.25, LARGURA_BR = 4.05e6, ALTURA_BR = 4.32e6, RAIO_VARRE = 2.7e6;
   var VERDE = 0xb3f302;
 
   function c01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
@@ -22,7 +24,7 @@ var Cena = (function () {
   /* ---------- roteiro da história: a ordem das cenas e o trecho da rolagem (0 a 1) de cada uma.
      A página usa os mesmos trechos para os textos. O terceiro número é o peso (a duração) da cena. */
   var CENAS = [
-    ['abertura', 'Início', 1], ['mapa', 'O mapa', 1], ['endereco', 'O endereço', 1.25],
+    ['abertura', 'Início', 1], ['brasil', 'O Brasil', 1], ['mapa', 'O estado', 1], ['endereco', 'O endereço', 1.25],
     ['arredores', 'Os arredores', 1], ['metro', 'O metro quadrado', 1], ['aluguel', 'O aluguel', 1],
     ['predio', 'O prédio', 1.25], ['andar', 'O andar', 1], ['apartamento', 'O apartamento', 1], ['conta', 'A conta', 0.8],
     ['lance', 'Lance', 1], ['itbi', 'ITBI', 1], ['custas', 'Custas', 1], ['reforma', 'Reforma', 1], ['iptu', 'IPTU e condomínio', 1], ['teto', 'Teto do lance', 1],
@@ -288,24 +290,26 @@ var Cena = (function () {
     var matContorno = new THREE.LineBasicMaterial({ color: cor(0x6e6e73), toneMapped: false, depthTest: false });
     var matMuni = new THREE.LineBasicMaterial({ color: cor(0xffffff), toneMapped: false, depthTest: false, transparent: true, opacity: 0.1 });
     var uPontos = {
-      uTam: { value: 3 }, uVarre: { value: 0 }, uVarreK: { value: 0 }, uAlfa: { value: 1 }, uSo: { value: 0 }, uHalo: { value: 0 }
+      uTam: { value: 3 }, uVarre: { value: 0 }, uVarreK: { value: 0 }, uAlfa: { value: 1 }, uSo: { value: 0 }, uHalo: { value: 0 },
+      uOutros: { value: 1 }, uCV: { value: new THREE.Vector2(0, 0) }
     };
-    var uBrilho = { uTam: uPontos.uTam, uVarre: uPontos.uVarre, uVarreK: uPontos.uVarreK, uAlfa: uPontos.uAlfa, uSo: uPontos.uSo, uHalo: { value: 1 } };
+    var uBrilho = { uTam: uPontos.uTam, uVarre: uPontos.uVarre, uVarreK: uPontos.uVarreK, uAlfa: uPontos.uAlfa, uSo: uPontos.uSo, uHalo: { value: 1 },
+      uOutros: uPontos.uOutros, uCV: uPontos.uCV };
     var VS_PONTO = [
-      'attribute float aK; attribute float aVis;',
-      'uniform float uTam; uniform float uVarre; uniform float uVarreK; uniform float uHalo;',
-      'varying float vK; varying float vL;',
+      'attribute float aK; attribute float aVis; attribute float aFora;',
+      'uniform float uTam; uniform float uVarre; uniform float uVarreK; uniform float uHalo; uniform vec2 uCV;',
+      'varying float vK; varying float vL; varying float vF;',
       'void main() {',
       '  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);',
-      '  float dif = mod(uVarre - atan(position.z, position.x), 6.2831853);',
+      '  float dif = mod(uVarre - atan(position.z - uCV.y, position.x - uCV.x), 6.2831853);',
       '  vL = exp(-dif * 2.4) * uVarreK;',
-      '  vK = aK;',
+      '  vK = aK; vF = aFora;',
       '  float t = uTam * mix(1.0, 1.5, aK) * (1.0 + vL * 0.7);',
       '  gl_PointSize = aVis * mix(t, t * 3.4, uHalo);',
       '}'].join('\n');
     var FS_PONTO = [
-      'uniform float uAlfa; uniform float uSo; uniform float uHalo;',
-      'varying float vK; varying float vL;',
+      'uniform float uAlfa; uniform float uSo; uniform float uHalo; uniform float uOutros;',
+      'varying float vK; varying float vL; varying float vF;',
       'void main() {',
       '  float d = length(gl_PointCoord - 0.5);',
       '  float disco = smoothstep(0.5, 0.34, d);',
@@ -313,7 +317,7 @@ var Cena = (function () {
       '  float forca = max(vK, vL * 0.9);',
       '  vec3 c = mix(vec3(0.56, 0.56, 0.60), vec3(0.702, 0.953, 0.008), forca);',
       '  float a = mix(disco * mix(0.6, 1.0, forca), halo * 0.2 * forca, uHalo);',
-      '  a *= uAlfa * mix(1.0, mix(0.2, 1.0, vK), uSo);',
+      '  a *= uAlfa * mix(1.0, mix(0.2, 1.0, vK), uSo) * mix(1.0, uOutros, vF);',
       '  if (a < 0.004) discard;',
       '  gl_FragColor = vec4(c, a);',
       '}'].join('\n');
@@ -326,16 +330,40 @@ var Cena = (function () {
       fragmentShader: 'uniform float uK; varying float vA; void main() { gl_FragColor = vec4(0.702, 0.953, 0.008, vA * uK); }'
     });
     var placa = null, linhasMuni = null, pontos = null, brilho = null, varre = null, geoPontos = null, locais = [], temEstado = false;
+    // o país: uma placa escura por baixo do estado e as divisas dos estados
+    var matPais = new THREE.MeshBasicMaterial({ color: cor(0x101012), toneMapped: false, side: THREE.DoubleSide, transparent: true, opacity: 1, depthWrite: false });
+    var matUF = new THREE.LineBasicMaterial({ color: cor(0x48484c), toneMapped: false, depthTest: false, transparent: true, opacity: 1 });
+    var pais = new THREE.Group(), ufDaHistoria = 'RJ', centroBR = new THREE.Vector3();
+    estado.add(pais);
 
     function xz(lon, lat) { return [(lon - LON_C) * KX_C, -(lat - LAT_C) * KZ]; }
 
     function definirEstado(malha) {
       if (temEstado) return;
       temEstado = true;
-      var formas = [], contorno = [], muni = [];
+      var formas = [], contorno = [], muni = [], formasBR = [], linhasUF = [];
+      malha.forEach(function (f) { if (f.properties.t === 'e' && f.properties.uf) ufDaHistoria = f.properties.uf; });
       malha.forEach(function (f) {
         var t = f.properties.t;
+        if (t === 'p' || t === 'u') {
+          (f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : [f.geometry.coordinates]).forEach(function (poli) {
+            var forma = null;
+            poli.forEach(function (anel, k) {
+              var pts = [], i;
+              for (i = 0; i < anel.length - 1; i++) {
+                var a = xz(anel[i][0], anel[i][1]), b = xz(anel[i + 1][0], anel[i + 1][1]);
+                if (t === 'u') linhasUF.push(a[0], 0, a[1], b[0], 0, b[1]);
+                else pts.push(new THREE.Vector2(a[0], -a[1]));
+              }
+              if (t !== 'p' || pts.length < 3) return;
+              if (k === 0) forma = new THREE.Shape(pts); else if (forma) forma.holes.push(new THREE.Path(pts));
+            });
+            if (forma) formasBR.push(forma);
+          });
+          return;
+        }
         if (t !== 'e' && t !== 'm') return;
+        if (t === 'm' && f.properties.uf && f.properties.uf !== ufDaHistoria) return;     // só os municípios do estado da história
         var polis = f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : [f.geometry.coordinates];
         polis.forEach(function (poli) {
           var forma = null;
@@ -352,6 +380,14 @@ var Cena = (function () {
           if (forma) formas.push(forma);
         });
       });
+      if (formasBR.length) {
+        var gp0 = new THREE.ShapeGeometry(formasBR, 1); gp0.rotateX(-Math.PI / 2);
+        var placaBR = new THREE.Mesh(gp0, matPais); placaBR.position.y = -ESPESSURA - 60; placaBR.renderOrder = 0; placaBR.frustumCulled = false; pais.add(placaBR);
+      }
+      if (linhasUF.length) {
+        var gu = new THREE.BufferGeometry(); gu.setAttribute('position', new THREE.Float32BufferAttribute(linhasUF, 3));
+        var lu = new THREE.LineSegments(gu, matUF); lu.position.y = -ESPESSURA + 40; lu.renderOrder = 1; lu.frustumCulled = false; pais.add(lu);
+      }
       var g = new THREE.ShapeGeometry(formas, 1);
       g.rotateX(-Math.PI / 2);
       placa = new THREE.Mesh(g, matTopo);
@@ -368,8 +404,8 @@ var Cena = (function () {
       var lc = new THREE.LineSegments(gc, matContorno); lc.renderOrder = 2; lc.frustumCulled = false; estado.add(lc);
       var gm = new THREE.BufferGeometry(); gm.setAttribute('position', new THREE.Float32BufferAttribute(muni, 3));
       linhasMuni = new THREE.LineSegments(gm, matMuni); linhasMuni.renderOrder = 3; linhasMuni.frustumCulled = false; estado.add(linhasMuni);
-      // varredura do radar: um setor que gira em volta do centro do estado
-      var pos = [], alfa = [], fatias = 26, abertura = 0.8, raio = 300e3, i;
+      // varredura do radar: um setor que gira em volta do centro do país
+      var pos = [], alfa = [], fatias = 26, abertura = 0.8, raio = RAIO_VARRE, i;
       for (i = 0; i < fatias; i++) {
         var a0 = -abertura * (i + 1) / fatias, a1 = -abertura * i / fatias;
         pos.push(0, 0, 0, raio * Math.cos(a0), 0, raio * Math.sin(a0), raio * Math.cos(a1), 0, raio * Math.sin(a1));
@@ -380,15 +416,18 @@ var Cena = (function () {
       gv.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       gv.setAttribute('aA', new THREE.Float32BufferAttribute(alfa, 1));
       varre = new THREE.Mesh(gv, matVarre); varre.renderOrder = 4; varre.frustumCulled = false; estado.add(varre);
+      var cbr = xz(LON_BR, LAT_BR);
+      varre.position.set(cbr[0], 0, cbr[1]);
+      uPontos.uCV.value.set(cbr[0], cbr[1]);
     }
 
     function definirPontos(imoveis, forte) {
-      var n = imoveis.length, pos = new Float32Array(n * 3), k = new Float32Array(n), vis = new Float32Array(n);
+      var n = imoveis.length, pos = new Float32Array(n * 3), k = new Float32Array(n), vis = new Float32Array(n), fora = new Float32Array(n);
       locais = [];
       for (var i = 0; i < n; i++) {
         var im = imoveis[i], p = xz(im.lo, im.la);
         pos[i * 3] = p[0]; pos[i * 3 + 2] = p[1];
-        k[i] = im.nota >= forte ? 1 : 0; vis[i] = 1;
+        k[i] = im.nota >= forte ? 1 : 0; vis[i] = 1; fora[i] = im.uf && im.uf !== ufDaHistoria ? 1 : 0;
         locais.push(im.loc);
       }
       if (pontos) { estado.remove(pontos); estado.remove(brilho); geoPontos.dispose(); }
@@ -396,6 +435,7 @@ var Cena = (function () {
       geoPontos.setAttribute('position', new THREE.BufferAttribute(pos, 3));
       geoPontos.setAttribute('aK', new THREE.BufferAttribute(k, 1));
       geoPontos.setAttribute('aVis', new THREE.BufferAttribute(vis, 1));
+      geoPontos.setAttribute('aFora', new THREE.BufferAttribute(fora, 1));
       brilho = new THREE.Points(geoPontos, matBrilho); brilho.renderOrder = 5; brilho.frustumCulled = false; estado.add(brilho);
       pontos = new THREE.Points(geoPontos, matPontos); pontos.renderOrder = 6; pontos.frustumCulled = false; estado.add(pontos);
       if (alvoLoc) esconderPontosDoAlvo();
@@ -571,6 +611,8 @@ var Cena = (function () {
       mapa.updateMatrixWorld(true);
       norte = teta;
       centro.set(0, 0, 0); estado.localToWorld(centro); centro.y = 0;
+      var cbr2 = xz(LON_BR, LAT_BR);
+      centroBR.set(cbr2[0], 0, cbr2[1]); estado.localToWorld(centroBR); centroBR.y = 0;
       poses = null;
       return rua;
     }
@@ -1123,11 +1165,12 @@ var Cena = (function () {
     var ultimo = { d: 1e6, p: 0 }, vista = { x: 0, y: 0, w: 2, h: 2 }, cheio = true;
 
     /* Os quadros-chave da câmera na história. Cada um mira num ponto (a), a uma distância (d), com azimute e elevação. */
-    function quadros(D0) {
-      var c = centro, n = norte, M = maq ? maq.M : null, sul = n + Math.PI;
+    function quadros(D0, DB) {
+      var c = centro, b = centroBR, n = norte, M = maq ? maq.M : null, sul = n + Math.PI;
       var alt = M ? M.alt : 12, apto = M && M.tipo === 'apto', ux = apto ? M.ux : 0, yk = apto ? M.yk : 0.3;
       var K = [
-        { p: 0, a: [c.x, 0, c.z], d: D0, az: n, el: 54 },
+        { p: 0, a: [b.x, 0, b.z], d: DB * 1.06, az: n, el: 64 },
+        { p: P('brasil', 0.72), a: [b.x, 0, b.z], d: DB, az: n, el: 61 },
         { p: P('mapa', 0.8), a: [c.x, 0, c.z], d: D0, az: n, el: 54 },
         { p: P('endereco', 0.3), a: [0, 0, 0], d: 42e3, az: n, el: 60 },
         { p: P('arredores', 0.05), a: [0, 0, 0], d: 2700, az: sul + 0.4, el: 51 },
@@ -1151,20 +1194,23 @@ var Cena = (function () {
       K.push(
         { p: P('nota', 0.3), a: [0, alt * 0.47, 0], d: alt * 3.7, az: AZ + 0.04, el: 13 },
         { p: P('nota', 1), a: [0, alt * 0.47, 0], d: alt * 3.9, az: AZ + 0.12, el: 13 },
-        { p: P('todos', 0.36), a: [c.x, 0, c.z], d: D0, az: n, el: 54 },
-        { p: 1.5, a: [c.x, 0, c.z], d: D0, az: n, el: 54 }
+        { p: P('todos', 0.36), a: [b.x, 0, b.z], d: DB * 1.03, az: n, el: 61 },
+        { p: 1.5, a: [b.x, 0, b.z], d: DB * 1.03, az: n, el: 61 }
       );
       return K;
     }
-    function pose(p, D0, folga) {
-      if (!poses || poses.D0 !== D0) { poses = quadros(D0); poses.D0 = D0; }
+    function pose(p, D0, folga, DB) {
+      if (!poses || poses.D0 !== D0 || poses.DB !== DB) { poses = quadros(D0, DB); poses.D0 = D0; poses.DB = DB; }
       var K = poses, i = 0;
       while (i < K.length - 2 && p > K[i + 1].p) i++;
       var a = K[i], b = K[i + 1], t = sm((p - a.p) / (b.p - a.p));
       var da = a.d < 1000 ? a.d * folga : a.d, db = b.d < 1000 ? b.d * folga : b.d;
+      var dd = Math.exp(lerp(Math.log(da), Math.log(db), t)), tm = t;
+      // num mergulho grande (do país ao estado), o alvo anda junto com a distância: o destino chega cedo ao meio da tela
+      if (Math.max(da, db) > 4 * Math.min(da, db)) tm = (da - dd) / (da - db);
       return {
-        x: lerp(a.a[0], b.a[0], t), y: lerp(a.a[1], b.a[1], t), z: lerp(a.a[2], b.a[2], t),
-        d: Math.exp(lerp(Math.log(da), Math.log(db), t)), az: angulo(a.az, b.az, t), el: lerp(a.el, b.el, t)
+        x: lerp(a.a[0], b.a[0], tm), y: lerp(a.a[1], b.a[1], tm), z: lerp(a.a[2], b.a[2], tm),
+        d: dd, az: angulo(a.az, b.az, t), el: lerp(a.el, b.el, t)
       };
     }
 
@@ -1246,6 +1292,8 @@ var Cena = (function () {
       vista.x = ret ? ret.x : 0; vista.y = ret ? ret.y : 0; vista.w = ret ? Math.max(2, ret.w) : largura; vista.h = ret ? Math.max(2, ret.h) : altura;
       var aspecto = vista.w / vista.h, emPe = aspecto < 0.9;
       var D0 = LARGURA_ESTADO / ((emPe ? 0.94 : 0.68) * 2 * Math.tan(15 * RAD) * aspecto);
+      // o país inteiro cabe na tela: pela largura (tela em pé) ou pela altura, já inclinada
+      var DB = Math.max(LARGURA_BR / ((emPe ? 0.94 : 0.6) * 2 * Math.tan(15 * RAD) * aspecto), ALTURA_BR * 0.88 / ((emPe ? 0.62 : 0.84) * 2 * Math.tan(15 * RAD)));
       var folga = Math.max(1, 1.12 / aspecto), M = maq ? maq.M : null, apto = !!M && M.tipo === 'apto', t = v.t || 0;
       var S = {
         u: 1, E: 0, tampa: 0, baixo: 1, cima: 1, resto: 1, teto: 1, porta: 0, sobe: 0, telhadoX: 0, telhadoZ: 0, destaque: {}, foco: 0, luz: 0, acende: 0,
@@ -1301,7 +1349,7 @@ var Cena = (function () {
         dx = 0; dy = v.dy || 0;
       } else {
         var p = v.p, calmo = v.calmo ? 0 : 1;
-        ps = pose(p, D0, folga);
+        ps = pose(p, D0, folga, DB);
         ps.az += (Math.sin(t * 0.23) * 0.03 + (v.mx || 0) * 0.07) * calmo;
         ps.el = Math.max(4, Math.min(80, ps.el - (v.my || 0) * 3.2 * calmo + Math.sin(t * 0.17) * 0.5 * calmo));
         S.u = (p - MONTA[0]) / (MONTA[1] - MONTA[0]);
@@ -1352,8 +1400,12 @@ var Cena = (function () {
 
       // o mapa: o que aparece em cada altura
       mapa.visible = !S.semMapa;
+      var kPais = sm((d - D0 * 1.15) / (D0 * 1.6));
+      pais.visible = kPais > 0.004;
+      matPais.opacity = kPais; matUF.opacity = 0.9 * kPais;
+      uPontos.uOutros.value = v.modo === 'ficha' || v.modo === 'explorar' || v.modo === 'recurso' ? 1 : kPais;
       uPontos.uAlfa.value = sm((d - 230) / 520);
-      uPontos.uTam.value = lerp(1.7, 8, Math.pow(c01(Math.log(D0 / d) / Math.log(D0 / 2500)), 1.5)) * renderer.getPixelRatio();
+      uPontos.uTam.value = lerp(d > D0 ? lerp(1.7, 2.2, c01((d - D0) / (D0 * 6))) : 1.7, 8, Math.pow(c01(Math.log(D0 / d) / Math.log(D0 / 2500)), 1.5)) * renderer.getPixelRatio();
       uPontos.uSo.value = S.soFortes;
       uPontos.uVarreK.value = S.varreK;
       uPontos.uVarre.value = t * (DOIS_PI / 6.5);

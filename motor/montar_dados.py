@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Monta a base que a página do Radar lê.
 
-Junta, para um estado:
+Junta, para os estados pedidos (todos, por padrão):
   - a lista da Caixa (dados/caixa/atual/UF.csv);
   - as coordenadas (dados/geo/UF_coordenadas.csv);
 e calcula o que não depende das premissas do usuário:
@@ -15,7 +15,8 @@ As contas que dependem de premissas (custos, lance máximo, nota) ficam na
 página, para o usuário poder mexer.
 
 Uso:
-  montar_dados.py --uf RJ --repo . --saida PASTA
+  montar_dados.py --uf BR --repo . --saida PASTA      (BR: todos os estados da pasta)
+  montar_dados.py --uf RJ,SP --repo . --saida PASTA
 """
 
 import argparse
@@ -30,14 +31,20 @@ import unicodedata
 GRUPO_POR_TIPO = {
     "Apartamento": 0,
     "Casa": 1, "Sobrado": 1,
-    "Terreno": 2,
+    "Terreno": 2, "Gleba": 2, "Gleba Urbana": 2, "Imóvel rural": 2,
     "Sala": 3, "Loja": 3, "Galpão": 3, "Comercial": 3, "Prédio": 3, "Outros": 3,
 }
 NOME_GRUPO = ["apartamento", "casa", "terreno", "comercial"]
-PRECISAO = {"numero": 0, "numero_proximo": 1, "logradouro": 2, "bairro": 3, "municipio": 4}
+# 0: número ou lote exato; 1: número vizinho ou quadra; 2: rua; 3: bairro; 4: cidade
+PRECISAO = {"numero": 0, "lote": 0, "numero_proximo": 1, "quadra": 1, "logradouro": 2, "bairro": 3, "municipio": 4}
+UFS = ("AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO").split()
 MINUSCULAS = {"de", "da", "do", "das", "dos", "e"}
-SIGLAS = {"BL", "QD", "LT", "CS", "AP", "SL", "PAL", "KM", "RJ", "BR", "II", "III", "IV",
-          "VI", "VII", "VIII", "IX", "XI", "SN", "LJ", "PA", "TR", "GL", "CJ", "COND"}
+SIGLAS = {"BL", "QD", "LT", "CS", "AP", "SL", "PAL", "KM", "BR", "II", "III", "IV",
+          "VI", "VII", "VIII", "IX", "XI", "SN", "LJ", "TR", "GL", "CJ", "COND", "QR", "QS", "QN",
+          "SQN", "SQS", "SHIS", "SHIN", "CSB", "CNB", "QNM", "QNN", "SRTVN", "SRTVS"} | set(
+    "AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO".split())
+APELIDOS = {("RJ", "PARATI"): "PARATY", ("RJ", "TRAJANO DE MORAIS"): "TRAJANO DE MORAES",
+            ("RN", "ASSU"): "ACU", ("PA", "SANTA ISABEL DO PARA"): "SANTA IZABEL DO PARA"}
 MINIMO_PARECIDOS = 3      # no mesmo endereço ou na mesma rua
 MINIMO_BAIRRO = 8         # para mostrar a mediana do bairro (só contexto)
 VIZINHANCA_NUMEROS = 300  # diferença máxima de numeração na mesma rua
@@ -114,9 +121,14 @@ def area_de_referencia(grupo, d):
     return d["ap"] or d["at"] or (d["ate"] if grupo == 3 else 0.0)
 
 
+def ler_csv(caminho):
+    with open(caminho, encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f))
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--uf", required=True)
+    ap.add_argument("--uf", default="BR")
     ap.add_argument("--repo", required=True)
     ap.add_argument("--saida", required=True)
     args = ap.parse_args()
@@ -124,67 +136,97 @@ def main():
     repo = pathlib.Path(args.repo)
     saida = pathlib.Path(args.saida)
     saida.mkdir(parents=True, exist_ok=True)
-    uf = args.uf.upper()
+    pasta_lista = repo / "dados" / "caixa" / "atual"
+    if args.uf.upper() == "BR":
+        ufs = [u for u in UFS if (pasta_lista / f"{u}.csv").exists()]
+    else:
+        ufs = [u.strip().upper() for u in args.uf.split(",") if u.strip()]
 
-    with open(repo / "dados" / "caixa" / "atual" / f"{uf}.csv", encoding="utf-8", newline="") as f:
-        lista = list(csv.DictReader(f))
-    with open(repo / "dados" / "geo" / f"{uf}_coordenadas.csv", encoding="utf-8", newline="") as f:
-        coords = {r["numero_imovel"]: r for r in csv.DictReader(f)}
     status = json.loads((repo / "dados" / "caixa" / "status.json").read_text(encoding="utf-8"))
-    nomes_mun = {}
-    arq_mun = repo / "geo" / f"municipios-{uf.lower()}.json"
-    if arq_mun.exists():
-        for m in json.loads(arq_mun.read_text(encoding="utf-8")):
-            nomes_mun[chave(m["nome"])] = m["nome"]
-    nomes_mun.setdefault("PARATI", "Paraty")
-    arq_nomes = repo / "geo" / f"nomes-{uf.lower()}.json"
+    municipios = json.loads((repo / "geo" / "municipios-br.json").read_text(encoding="utf-8"))
+    por_nome = {(m["uf"], chave(m["nome"])): m for m in municipios}
+    estados = json.loads((repo / "geo" / "estados-br.json").read_text(encoding="utf-8"))
+    arq_nomes = repo / "geo" / "nomes-br.json"
+    if not arq_nomes.exists():
+        arq_nomes = repo / "geo" / "nomes-rj.json"
     nomes = json.loads(arq_nomes.read_text(encoding="utf-8")) if arq_nomes.exists() else {}
     palavras, lugares = nomes.get("palavras", {}), nomes.get("lugares", {})
 
-    cidades, tipos, modalidades = [], [], []
+    cidades, cidades_uf, cidades_cod, tipos, modalidades = [], [], [], [], []
+    pos_cidade = {}
 
     def indice(tabela, valor):
         if valor not in tabela:
             tabela.append(valor)
         return tabela.index(valor)
 
+    def cidade_de(uf, bruto):
+        k = chave(bruto)
+        k = APELIDOS.get((uf, k), k)
+        if uf == "DF":                       # a Caixa lista as regiões administrativas; o IBGE só tem Brasília
+            m = por_nome.get(("DF", "BRASILIA"))
+            nome = m["nome"] if k == "BRASILIA" else titulo(bruto, palavras)
+        else:
+            m = por_nome.get((uf, k))
+            nome = m["nome"] if m else titulo(bruto, palavras)
+        chave_c = (uf, nome)
+        if chave_c not in pos_cidade:
+            pos_cidade[chave_c] = len(cidades)
+            cidades.append(nome)
+            cidades_uf.append(uf)
+            cidades_cod.append(m["codigo"] if m else "")
+        return pos_cidade[chave_c]
+
     registros = []
-    for r in lista:
-        d = ler_descricao(r["descricao"])
-        grupo = GRUPO_POR_TIPO.get(d["tipo"], 3)
-        ar = area_de_referencia(grupo, d)
-        preco, aval = num(r["preco"]), num(r["valor_avaliacao"])
-        c = coords.get(r["numero_imovel"], {})
-        cid_chave = chave(r["cidade"])
-        cidade = nomes_mun.get(cid_chave, titulo(r["cidade"]))
-        m = re.match(r"^(.*?),\s*N[\.º°o]?\s*(?:([0-9]+)[A-Z]?|S\s*/?\s*N)\b", r["endereco"], re.I)
-        rua = chave(m.group(1) if m else r["endereco"].split(",")[0])
-        numero = int(m.group(2)) if m and m.group(2) and int(m.group(2)) > 0 else None
-        minimo = 50 if grupo == 2 else 15
-        registros.append({
-            "_cid": cid_chave, "_bairro": chave(re.sub(r"\(.*?\)", " ", r["bairro"])),
-            "_predio": (cid_chave, rua, numero) if numero else None,
-            "_rua": rua, "_numero": numero,
-            "_m2": aval / ar if ar >= minimo and aval > 0 else None,
-            "i": r["numero_imovel"],
-            "c": indice(cidades, cidade),
-            "b": lugares.get(chave(r["bairro"])) or titulo(r["bairro"], palavras),
-            "e": titulo(r["endereco"], palavras),
-            "la": round(float(c["lat"]), 5) if c.get("lat") else None,
-            "lo": round(float(c["lon"]), 5) if c.get("lon") else None,
-            "pz": PRECISAO.get(c.get("precisao"), 4),
-            "cep": c.get("cep") or "",
-            "un": int(c["domicilios_no_numero"]) if c.get("precisao") == "numero"
-                  and (c.get("domicilios_no_numero") or "0").isdigit() else 0,
-            "t": indice(tipos, d["tipo"]),
-            "g": grupo,
-            "ar": round(ar, 2), "ap": round(d["ap"], 2), "at": round(d["at"], 2),
-            "ate": round(d["ate"], 2),
-            "q": d["quartos"], "v": d["vagas"], "x": d["extras"],
-            "p": round(preco, 2), "a": round(aval, 2), "d": round(num(r["desconto_pct"]), 2),
-            "f": 1 if r["financiamento"].strip().lower().startswith("s") else 0,
-            "m": indice(modalidades, r["modalidade"]),
-        })
+    datas, coletas = [], []
+    for uf in ufs:
+        lista = ler_csv(pasta_lista / f"{uf}.csv")
+        arq_coord = repo / "dados" / "geo" / f"{uf}_coordenadas.csv"
+        coords = {r["numero_imovel"]: r for r in ler_csv(arq_coord)} if arq_coord.exists() else {}
+        info = status["ufs"].get(uf, {})
+        if info.get("data_geracao"):
+            datas.append(info["data_geracao"])
+        if info.get("ultima_coleta_boa"):
+            coletas.append(info["ultima_coleta_boa"])
+        for r in lista:
+            d = ler_descricao(r["descricao"])
+            grupo = GRUPO_POR_TIPO.get(d["tipo"], 3)
+            ar = area_de_referencia(grupo, d)
+            preco, aval = num(r["preco"]), num(r["valor_avaliacao"])
+            c = coords.get(r["numero_imovel"], {})
+            ci = cidade_de(uf, r["cidade"])
+            cid_chave = uf + "|" + chave(cidades[ci])
+            m = re.match(r"^(.*?),\s*N[\.º°o]?\s*(?:([0-9]+)[A-Z]?|S\s*/?\s*N)\b", r["endereco"], re.I)
+            rua = chave(m.group(1) if m else r["endereco"].split(",")[0])
+            numero = int(m.group(2)) if m and m.group(2) and int(m.group(2)) > 0 else None
+            minimo = 50 if grupo == 2 else 15
+            if not c.get("lat"):
+                continue                     # sem lugar nenhum no mapa (cidade desconhecida): fica de fora
+            registros.append({
+                "_cid": cid_chave, "_bairro": chave(re.sub(r"\(.*?\)", " ", r["bairro"])),
+                "_predio": (cid_chave, rua, numero) if numero else None,
+                "_rua": rua, "_numero": numero, "_precisao": c.get("precisao") or "municipio",
+                "_m2": aval / ar if ar >= minimo and aval > 0 else None,
+                "i": r["numero_imovel"],
+                "c": ci,
+                "b": lugares.get(chave(r["bairro"])) or titulo(r["bairro"], palavras),
+                "e": titulo(r["endereco"], palavras),
+                "la": round(float(c["lat"]), 5),
+                "lo": round(float(c["lon"]), 5),
+                "pz": PRECISAO.get(c.get("precisao"), 4),
+                "cep": c.get("cep") or "",
+                "un": int(c["domicilios_no_numero"]) if c.get("precisao") == "numero"
+                      and (c.get("domicilios_no_numero") or "0").isdigit() else 0,
+                "t": indice(tipos, d["tipo"]),
+                "g": grupo,
+                "ar": round(ar, 2), "ap": round(d["ap"], 2), "at": round(d["at"], 2),
+                "ate": round(d["ate"], 2),
+                "q": d["quartos"], "v": d["vagas"], "x": d["extras"],
+                "p": round(preco, 2), "a": round(aval, 2), "d": round(num(r["desconto_pct"]), 2),
+                "f": 1 if r["financiamento"].strip().lower().startswith("s") else 0,
+                "m": indice(modalidades, r["modalidade"]),
+            })
+        print(f"{uf}: {len(lista)} imóveis", flush=True)
 
     # ---------- referência de valor por m² (só imóveis parecidos da própria lista)
     por_predio = collections.defaultdict(list)
@@ -231,52 +273,91 @@ def main():
         niveis[r["rl"]] += 1
 
     limpos = [{k: v for k, v in r.items() if not k.startswith("_")} for r in registros]
+    # Os valores de sempre ficam de fora (a página os põe de volta, Motor.completar): o arquivo fica 1/4 menor.
+    PADRAO = {"ate": 0, "rm": 0, "rn": 0, "mb": 0, "nbb": 0, "pg": 0, "un": 0, "x": [], "v": 0, "q": 0,
+              "cep": "", "nb": 1, "f": 0, "d": 0, "rl": 2}
+    enxutos = []
+    for r in limpos:
+        o = {k: v for k, v in r.items() if not (k in PADRAO and v == PADRAO[k])}
+        for k in ("ar", "ap", "at", "ate", "p", "a", "vr", "mb", "rm"):
+            if isinstance(o.get(k), float) and o[k] == int(o[k]):
+                o[k] = int(o[k])
+        if "ap" in o and o["ap"] == o.get("ar"):
+            del o["ap"]
+        if "at" in o and o["at"] == o.get("ar"):
+            del o["at"]
+        if "vr" in o and o["vr"] == o.get("a"):
+            del o["vr"]
+        enxutos.append(o)
     with open(saida / "imoveis.json", "w", encoding="utf-8") as f:
         f.write("[\n")
-        f.write(",\n".join(json.dumps(r, ensure_ascii=False, separators=(",", ":")) for r in limpos))
+        f.write(",\n".join(json.dumps(r, ensure_ascii=False, separators=(",", ":")) for r in enxutos))
         f.write("\n]\n")
 
-    info_uf = status["ufs"].get(uf, {})
+    por_uf = collections.Counter(cidades_uf[r["c"]] for r in limpos)
     meta = {
-        "uf": uf,
-        "data_geracao": info_uf.get("data_geracao"),
-        "coletado_em": info_uf.get("ultima_coleta_boa"),
+        "uf": "BR" if len(ufs) > 1 else ufs[0],
+        "data_geracao": max(datas) if datas else None,
+        "coletado_em": max(coletas) if coletas else None,
         "imoveis": len(limpos),
-        "cidades": cidades, "tipos": tipos, "modalidades": modalidades,
+        "estados": {u: {"nome": estados[u]["nome"], "imoveis": por_uf[u]} for u in ufs if por_uf[u]},
+        "cidades": cidades, "cidades_uf": cidades_uf, "cidades_cod": cidades_cod,
+        "tipos": tipos, "modalidades": modalidades,
         "grupos": NOME_GRUPO,
         "precisao": dict(collections.Counter(r["pz"] for r in limpos)),
+        "precisao_nome": dict(collections.Counter(r["_precisao"] for r in registros)),
         "nivel_referencia": {str(k): v for k, v in sorted(niveis.items())},
     }
-    (saida / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1) + "\n",
-                                     encoding="utf-8")
+    (saida / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+
+    # ---------- contornos: o país, os estados, os municípios com imóveis e o estado da história (RJ)
     malha = repo / "geo" / "malha"
-    if (malha / "municipios.geojson").exists():
-        linhas = []
-        mun = json.loads((malha / "municipios.geojson").read_text(encoding="utf-8"))
-        for f in mun["features"]:
+    linhas = []
+
+    def geometria(arq):
+        d = json.loads((malha / arq).read_text(encoding="utf-8"))
+        if d["type"] == "FeatureCollection":
+            return d["features"]
+        if d["type"] == "GeometryCollection":
+            return [{"geometry": g, "properties": {}} for g in d["geometries"]]
+        return [{"geometry": d, "properties": {}}]
+
+    if (malha / "municipios-br.geojson").exists():
+        tem = set(cidades_cod)
+        for f in geometria("municipios-br.geojson"):
+            cod = str(f["properties"]["id"])
+            uf_cod = next((u for u, e in estados.items() if e["codigo"] == cod[:2]), "")
+            if cod not in tem and uf_cod != "RJ":
+                continue
             linhas.append({"type": "Feature", "geometry": f["geometry"],
-                           "properties": {"t": "m", "cod": f["properties"]["id"], "nome": f["properties"]["name"]}})
-        est = json.loads((malha / "estado.geojson").read_text(encoding="utf-8"))
-        geo = est["geometries"][0] if est["type"] == "GeometryCollection" else est["features"][0]["geometry"]
-        partes = geo["coordinates"] if geo["type"] == "MultiPolygon" else [geo["coordinates"]]
-        linhas.append({"type": "Feature", "geometry": geo, "properties": {"t": "e", "cod": "estado"}})
-        fora = [[[-60, -35], [-25, -35], [-25, -10], [-60, -10], [-60, -35]]] + [p[0] for p in partes]
+                           "properties": {"t": "m", "cod": cod, "nome": f["properties"]["name"], "uf": uf_cod}})
+        for f in geometria("estados-br.geojson"):
+            sig = next(u for u, e in estados.items() if e["codigo"] == str(f["properties"]["cuf"]))
+            linhas.append({"type": "Feature", "geometry": f["geometry"],
+                           "properties": {"t": "u", "cod": "uf-" + sig, "uf": sig, "nome": estados[sig]["nome"]}})
+        pais = geometria("brasil.geojson")[0]["geometry"]
+        linhas.append({"type": "Feature", "geometry": pais, "properties": {"t": "p", "cod": "pais"}})
+        est = geometria("estado.geojson")[0]["geometry"]
+        linhas.append({"type": "Feature", "geometry": est, "properties": {"t": "e", "cod": "estado", "uf": "RJ"}})
+        partes = pais["coordinates"] if pais["type"] == "MultiPolygon" else [pais["coordinates"]]
+        fora = [[[-100, -60], [-10, -60], [-10, 20], [-100, 20], [-100, -60]]] + [p[0] for p in partes]
         linhas.append({"type": "Feature", "geometry": {"type": "Polygon", "coordinates": fora},
                        "properties": {"t": "x", "cod": "fora"}})
-        if (malha / "estado_folga.geojson").exists():
-            folga = json.loads((malha / "estado_folga.geojson").read_text(encoding="utf-8"))
-            linhas.append({"type": "Feature", "geometry": folga, "properties": {"t": "f", "cod": "folga"}})
+        folga = geometria("brasil_folga.geojson")[0]["geometry"]
+        linhas.append({"type": "Feature", "geometry": folga, "properties": {"t": "f", "cod": "folga"}})
         with open(saida / "malha.json", "w", encoding="utf-8") as f:
             f.write("[\n" + ",\n".join(json.dumps(x, ensure_ascii=False, separators=(",", ":")) for x in linhas) + "\n]\n")
 
-    ref = repo / "motor" / f"referencias-{uf.lower()}.json"
+    ref = repo / "motor" / "referencias-br.json"
     if ref.exists():
         (saida / "referencias.json").write_text(ref.read_text(encoding="utf-8"), encoding="utf-8")
-    print(json.dumps({k: v for k, v in meta.items() if k not in ("cidades",)}, ensure_ascii=False, indent=1))
+    print(json.dumps({k: v for k, v in meta.items() if k not in ("cidades", "cidades_uf", "cidades_cod")},
+                     ensure_ascii=False, indent=1))
     desc_real = [1 - r["p"] / r["vr"] for r in limpos if r["vr"] > 0]
     print("desconto sobre a referência: mediana %.1f%%, p90 %.1f%%" % (
         100 * statistics.median(desc_real), 100 * sorted(desc_real)[int(len(desc_real) * .9)]))
-    print("tamanho imoveis.json: %.2f MB" % ((saida / "imoveis.json").stat().st_size / 1e6))
+    print("tamanho imoveis.json: %.2f MB; malha.json: %.2f MB" % (
+        (saida / "imoveis.json").stat().st_size / 1e6, (saida / "malha.json").stat().st_size / 1e6))
 
 
 if __name__ == "__main__":

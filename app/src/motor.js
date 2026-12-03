@@ -5,8 +5,7 @@
   'use strict';
 
   var PADRAO = Object.freeze({
-    itbiCapital: 3,        // % na cidade do Rio
-    itbiOutras: 2,         // % nas outras cidades (o mais comum; confirmar na prefeitura)
+    itbiOutras: 2,         // % nas cidades fora da tabela das referências (o mais comum; confirmar na prefeitura)
     cartorio: 2,           // % escritura e registro (estimativa)
     leiloeiro: 5,          // % só em leilão e licitação aberta
     reforma: 1,            // nível: 0 nenhuma, 1 leve, 2 média, 3 pesada
@@ -32,13 +31,28 @@
   }
   function limitar(v, a, b) { return v < a ? a : v > b ? b : v; }
 
-  /* Junta os dados fixos (cidades, modalidades, referências) num só lugar. */
+  /* O arquivo da lista deixa de fora os valores de sempre (zeros, a área repetida, a referência igual
+     à avaliação). Aqui eles voltam, antes de qualquer conta. */
+  var COMPLETAR = { ate: 0, rm: 0, rn: 0, mb: 0, nbb: 0, pg: 0, un: 0, v: 0, q: 0, cep: '', nb: 1, f: 0, d: 0, rl: 2 };
+  function completar(im) {
+    for (var k in COMPLETAR) if (im[k] === undefined) im[k] = COMPLETAR[k];
+    if (!im.x) im.x = [];
+    if (im.ap === undefined) im.ap = im.ar || 0;
+    if (im.at === undefined) im.at = im.ar || 0;
+    if (im.vr === undefined) im.vr = im.a;
+    return im;
+  }
+
+  /* Junta os dados fixos (cidades, modalidades, referências) num só lugar.
+     Cada cidade vira a chave "UF|CIDADE" (sem acento), a mesma das referências. */
   function contexto(meta, ref) {
-    var cidadesN = meta.cidades.map(norm);
+    var ufs = meta.cidades_uf || [], ufPadrao = meta.uf && meta.uf.length === 2 && meta.uf !== 'BR' ? meta.uf : 'RJ';
+    var cidadesN = meta.cidades.map(function (c, i) { return (ufs[i] || ufPadrao) + '|' + norm(c); });
     var comLeiloeiro = (ref.regras_caixa && ref.regras_caixa.modalidades_com_leiloeiro) || [];
+    var tabItbi = (ref.itbi && ref.itbi.cidades) || {};
     return {
       meta: meta, ref: ref, cidadesN: cidadesN,
-      capital: cidadesN.indexOf('RIO DE JANEIRO'),
+      itbiCid: cidadesN.map(function (k) { return tabItbi[k] ? tabItbi[k] : null; }),
       modLeiloeiro: meta.modalidades.map(function (m) { return comLeiloeiro.indexOf(m) >= 0; }),
       modFacil: meta.modalidades.map(function (m) {
         var n = norm(m);
@@ -52,8 +66,14 @@
     };
   }
 
+  /* A alíquota de ITBI da cidade, quando ela está na tabela; senão, a premissa. */
+  function itbiDe(im, prem, ctx) {
+    var t = ctx.itbiCid[im.c];
+    return t ? { v: t.v, fonte: t.fonte, tabela: true } : { v: prem.itbiOutras, fonte: '', tabela: false };
+  }
+
   function taxasDe(im, prem, ctx) {
-    var itbi = (im.c === ctx.capital ? prem.itbiCapital : prem.itbiOutras) / 100;
+    var itbi = itbiDe(im, prem, ctx).v / 100;
     var cartorio = prem.cartorio / 100;
     var leiloeiro = ctx.modLeiloeiro[im.m] ? prem.leiloeiro / 100 : 0;
     return { itbi: itbi, cartorio: cartorio, leiloeiro: leiloeiro, soma: itbi + cartorio + leiloeiro };
@@ -130,7 +150,7 @@
     if (im.g > 1) return null;
     var cid = ctx.cidadesN[im.c];
     var dados = ctx.ref.temporada.cidades[cid];
-    if (dados && cid === 'RIO DE JANEIRO' && ctx.turBairros.has(norm(im.b))) {
+    if (dados && cid === 'RJ|RIO DE JANEIRO' && ctx.turBairros.has(norm(im.b))) {
       var bruto = dados.receita_anual_usd * prem.cambio / 12;
       return { nivel: 2, diaria: dados.diaria_usd * prem.cambio, ocupacao: dados.ocupacao,
                brutoMes: bruto, liqMes: bruto * (1 - prem.custoTemporada / 100), base: dados };
@@ -181,13 +201,15 @@
 
     var cid = ctx.cidadesN[im.c];
     var mercado = ctx.ref.venda_m2.bairros[cid + '|' + norm(im.b)] || null;
+    var mercadoCidade = ctx.ref.venda_m2.cidades[cid] || null;
     var valorizacao = (ctx.ref.valorizacao_12m && ctx.ref.valorizacao_12m.cidades[cid]) || null;
 
     return {
       resumo: r, veredito: veredito(r.nota, r.ecoPct), taxas: t, fixos: f, noMinimo: noMinimo,
       tetoMorar: tetoMorar, tetoInvestir: tetoInvestir,
       folgaMorar: tetoMorar - im.p, folgaInvestir: tetoInvestir - im.p,
-      aluguel: aluguel, temporada: temporada, mercado: mercado, valorizacao: valorizacao,
+      aluguel: aluguel, temporada: temporada, mercado: mercado, mercadoCidade: mercadoCidade, valorizacao: valorizacao,
+      itbi: itbiDe(im, prem, ctx),
       temLeiloeiro: !!ctx.modLeiloeiro[im.m],
       vocacao: vocacaoDe(im, prem, noMinimo, aluguel, temporada),
       atencoes: atencoesDe(im, ctx)
@@ -253,7 +275,7 @@
   var Motor = {
     PADRAO: PADRAO, REFORMA_M2: REFORMA_M2, REFORMA_NOME: REFORMA_NOME, PESOS: PESOS,
     FORTE: FORTE, BOA: BOA, RAZOAVEL: RAZOAVEL, DESCONTO_CHEIO: DESCONTO_CHEIO,
-    norm: norm, contexto: contexto, resumir: resumir, detalhar: detalhar, simular: simular,
+    norm: norm, completar: completar, contexto: contexto, resumir: resumir, detalhar: detalhar, simular: simular, itbiDe: itbiDe,
     veredito: veredito, comoComprar: comoComprar
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Motor;

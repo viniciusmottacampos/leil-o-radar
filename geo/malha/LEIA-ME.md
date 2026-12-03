@@ -1,20 +1,28 @@
-# Malha do estado
+# Malha do país
 
-Contornos usados pela página no zoom do estado inteiro: municípios, estado e
-o estado com folga (para saber que nomes do mapa ficam do lado de dentro).
+Contornos usados pela página e pela cena 3D:
 
-Origem: malha municipal do RJ do projeto `tbrugz/geodata-br` (IBGE), já
-simplificada. Ela serve para o zoom do estado; de perto, as divisas vêm do
+| Arquivo | O que é |
+| --- | --- |
+| `brasil.geojson` | o contorno do país (placa da cena 3D e brilho do mapa) |
+| `brasil_folga.geojson` | o país com 4 km de folga: diz que nomes do mapa ficam do lado de dentro |
+| `estados-br.geojson` | os 27 estados (divisas e cor por quantidade de imóveis) |
+| `municipios-br.geojson` | os municípios que têm imóveis na lista, mais todos os do RJ |
+| `codigos-com-imoveis.json` | os códigos IBGE desses municípios |
+| `estado.geojson`, `municipios.geojson`, `estado_folga.geojson` | o RJ da primeira versão (a placa do estado na história) |
+
+Origem: malha municipal do IBGE no projeto `tbrugz/geodata-br`
+(`geojson/geojs-100-mun.json`), simplificada. De perto, as divisas vêm do
 mapa-base (OpenStreetMap).
 
-Como refazer:
+Como refazer (precisa de `mapshaper` e dos pacotes `@turf/buffer`,
+`@turf/simplify` e `@turf/boolean-point-in-polygon` numa pasta de ferramentas):
 
 ```
-python3 geo/malha/corrigir_malha.py rj-municipios.geojson rj-corrigido.geojson
-npx mapshaper rj-corrigido.geojson -clean -dissolve -o geo/malha/estado.geojson precision=0.0001
-npx mapshaper rj-corrigido.geojson -clean -simplify 60% keep-shapes -o geo/malha/municipios.geojson precision=0.0001
-node geo/malha/folga.mjs geo/malha/estado.geojson geo/malha/estado_folga.geojson   # precisa de @turf/buffer e @turf/simplify
+bash geo/malha/malha_brasil.sh geojs-100-mun.json geo/malha/codigos-com-imoveis.json PASTA_DAS_FERRAMENTAS
 ```
 
-O primeiro passo existe porque a origem traz as ilhas como anéis soltos do
-mesmo polígono; sem ele, Rio, Paraty, Angra e Mangaratiba viram só uma ilha.
+O `corrigir_malha.py` roda antes de tudo porque a origem traz as ilhas como
+anéis soltos do mesmo polígono; sem ele, Rio, Paraty, Angra e Mangaratiba
+viram só uma ilha. Taboão da Serra vem com um contorno tão tosco que o
+simplificador some com ele: o script devolve o contorno original.

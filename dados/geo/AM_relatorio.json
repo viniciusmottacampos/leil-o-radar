@@ -1,0 +1,24 @@
+{
+  "uf": "AM",
+  "imoveis": 175,
+  "precisao": {
+    "numero": 42,
+    "municipio": 15,
+    "quadra": 2,
+    "logradouro": 65,
+    "bairro": 17,
+    "numero_proximo": 34
+  },
+  "como": {
+    "numero": 42,
+    "quadra_na_rua": 1,
+    "trecho_no_bairro": 55,
+    "numero_proximo": 34,
+    "quadra_no_bairro": 1,
+    "rua_inteira": 10
+  },
+  "enderecos_cnefe": 1059293,
+  "ruas_cnefe": 14234,
+  "ruas_repetidas": 3,
+  "cidades_sem_codigo": {}
+}

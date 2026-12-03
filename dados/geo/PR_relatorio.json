@@ -1,0 +1,26 @@
+{
+  "uf": "PR",
+  "imoveis": 444,
+  "precisao": {
+    "numero_proximo": 88,
+    "numero": 249,
+    "municipio": 14,
+    "bairro": 31,
+    "logradouro": 58,
+    "quadra": 3,
+    "lote": 1
+  },
+  "como": {
+    "numero_proximo": 88,
+    "numero": 249,
+    "rua_inteira": 11,
+    "trecho_no_bairro": 41,
+    "quadra_no_bairro": 3,
+    "trecho_perto_do_bairro": 6,
+    "lote_no_bairro": 1
+  },
+  "enderecos_cnefe": 3646168,
+  "ruas_cnefe": 68776,
+  "ruas_repetidas": 1,
+  "cidades_sem_codigo": {}
+}
