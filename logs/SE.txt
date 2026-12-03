@@ -1,0 +1,55 @@
+[SE] imóveis: 227; municípios: 27; cidades sem código: {}; com número: 156; com quadra: 143; com lote: 133
+[SE] endereços do CNEFE nos municípios da lista: 916610; com quadra: 6006; com lote: 2918
+[SE] complementos mais comuns: [('CASA', 67674), ('BLOCO', 63078), ('APARTAMENTO', 25769), ('TERREO', 19909), ('FUNDOS', 16462), ('SOBRADO', 15941), ('ANDAR', 15533), ('FRENTE', 7621), ('EDIFICIO', 6903), ('PREDIO', 6105), ('QUADRA', 5675), ('LADO', 4029)]
+[SE] ruas distintas: 19774; bairros distintos: 2444
+[SE] ruas casadas: 122
+[SE] ruas de nome repetido na mesma cidade: 27 de 121
+[SE] quadra e lote: 175 lotes e 472 quadras nas ruas casadas; 827 lotes e 90 quadras nos bairros
+{"uf": "SE", "imoveis": 227, "precisao": {"logradouro": 60, "municipio": 17, "bairro": 31, "numero": 61, "quadra": 4, "numero_proximo": 54}, "como": {"rua_inteira": 8, "numero": 61, "trecho_perto_do_bairro": 11, "quadra_no_bairro": 2, "numero_proximo": 54, "trecho_no_bairro": 41, "quadra_na_rua": 2}, "enderecos_cnefe": 916610, "ruas_cnefe": 19774, "ruas_repetidas": 27, "cidades_sem_codigo": {}}
+[SE] --- amostra de imóveis que ficaram no bairro, na cidade ou sem lugar:
+   municipio | ESTANCIA | PRAIA DA BOA VIAGEM | RUA DO LOTEAMENTO MORADA NOVA, N. 00, QD 13, LT 11 | rua: -
+   municipio | ESTANCIA | PRAIA DA BOA VIAGEM | RUA DO LOTEAMENTO MORADA NOVA, N. 00, QD 13, LT 10 | rua: -
+   municipio | ESTANCIA | PRAIA DA BOA VIAGEM | RUA DO LOTEAMENTO MORADA NOVA, N. 00, QD 13, LT 12 | rua: -
+   bairro | NOSSA SENHORA DAS DORES | CENTRO | TRAVESSA SACO JATOBÁ, N. 00 | rua: -
+   bairro | MACAMBIRA | CENTRO | RUA SÃO ROQUE, N. S/N, POSTO DE COMBUSTÍVEL | rua: -
+   bairro | NOSSA SENHORA DO SOCORRO | COMPLEXO JARDIM | RUA S - POVOADO PALESTINA, N. 00 | rua: -
+   bairro | TOBIAS BARRETO | MACAE | RUA 24, N. SN, QD 28 LT 12 | rua: -
+   bairro | ARACAJU | SAO CONRADO | AVENIDA HERACLITO ROLLEMBERG LEITE, N. 4242, Apto 204, BL F | rua: -
+   bairro | ARACAJU | JABOTIANA | RUA 01, N. 170, Apto 102, | rua: RUA UM
+   bairro | ARACAJU | JABOTIANA | RUA TRES, N. 123, Apto 303, | rua: RUA TRES
+   bairro | BOQUIM | JOSE JACOMILDES BARR | PRAÇA LUZIANE ARAUJO S JESUS, N. 32, | rua: -
+   municipio | UMBAUBA | PORTO BELLO | R B, N. 47, LT 31 QD 02 | rua: RUA B
+   bairro | NOSSA SENHORA DO SOCORRO | MARCOS FREIRE III | RUA 198, N. 59, LT 08 QD 300 | rua: -
+   bairro | PROPRIA | CENTRO | RUA GETULIO VARGAS, N. 66 | rua: -
+   bairro | ARACAJU | AEROPORTO | RUA JULIO CESAR LEITE, N. 1445, Apto 501, BL 5 | rua: -
+   bairro | NOSSA SENHORA DO SOCORRO | PIABETA | RUA MARIA MIRALDA DOS SANTOS, N. 106, LOTE 35, QD 03, LOTEAMENTO PARQUE ILZA | rua: -
+   bairro | TOBIAS BARRETO | MACAE | RUA 24, N. SN, Apto 202, LT 12 QD 28 | rua: -
+   municipio | NOSSA SENHORA DO SOCORRO | PARQUE MAIO | RUA F, N. 79A, QD E LT 79A | rua: RUA F
+   bairro | CAPELA | SOBRADINHO | RUA PROJETADA F, N. 158, 01 | rua: -
+   municipio | CAPELA | AEROPORTO | RUA PROJETADA A, N. 272, LT 47 QD A | rua: -
+   bairro | NOSSA SENHORA DO SOCORRO | SANTA INES | RUA PERIMETRAL CENTRO, N. 52, LT 26-D QD 44 | rua: -
+   municipio | NOSSA SENHORA DO SOCORRO | COMPLEX JARDIM | RUA 04, N. 35, QD R LT 113 LOT JD GUAJARA | rua: RUA QUATRO
+   bairro | NOSSA SENHORA DO SOCORRO | GUAJARA | RUA 02, N. 33, LT 41-A QD C | rua: RUA 2
+   municipio | LAGARTO | ZONA E-02 | RUA PROJETADA A, N. 111, LT 53 QD 05 | rua: -
+   bairro | NOSSA SENHORA DO SOCORRO | PAI ANDRE | RUA PRESIDENTE VARGAS, N. 78, LT 03 QD L | rua: -
+[SE] --- amostra de ruas casadas por aproximação:
+   93.33333333333333 | RUA 12 DE MARCO => RUA 2 DE MARCO
+   95.65217391304348 | RUA 4 DE FEVEREIRO => RUA 14 DE FEVEREIRO
+   100.0 | AVENIDA SANEAMENTO 1 => AVENIDA 1 SANEAMENTO
+   95.65217391304348 | RUA 4 DE FEVEREIRO => RUA 14 DE FEVEREIRO
+   93.33333333333333 | RUA 1 DE MARCO => RUA 13 DE MARCO
+   93.33333333333333 | RUA 12 DE MARCO => RUA 2 DE MARCO
+   94.73684210526316 | PRACA 15 DE JANEIRO => RUA CINCO DE JANEIRO
+   94.44444444444444 | RUA PADRE MANOEL GOMES => RUA PADRE MANUEL GOMES
+   94.44444444444444 | RUA PADRE MANOEL GOMES => RUA PADRE MANUEL GOMES
+   94.44444444444444 | RUA PADRE MANOEL GOMES => RUA PADRE MANUEL GOMES
+   95.65217391304348 | RUA MARIA ELISABETE BARRETO => TRAVESSA MARIA ELIZABETE BARRETO
+   90.0 | RUA PROJETADA C => RUA PROJETADA
+   94.73684210526316 | PRACA 15 DE JANEIRO => RUA 5 DE JANEIRO
+   100.0 | AVENIDA SANEAMENTO 1 => AVENIDA 1 SANEAMENTO
+   94.73684210526316 | PRACA 15 DE JANEIRO => RUA CINCO DE JANEIRO
+[SE] --- amostra de quadra e lote:
+   quadra | ARACAJU | MOSQUEIRO | RUA E, N. SN, QD B LOTE 11 => RUA E | MOSQUEIRO | -11.107833 -37.13294
+   quadra | SAO CRISTOVAO | ROSA ELZE | RODOVIA JOAO BEBE AGUA, N. 189, Apto 104, QD 02 BL 02 => RODOVIA JOAO BEBE AGUA | ROSA ELZE | -10.93488 -37.113643
+   quadra | NOSSA SENHORA DO SOCORRO | SANTA INES | RUA N, N. 47, LT 31A QD 12 LT JD VILA NEY => RUA N | SOBRADO | -10.891106 -37.115484
+   quadra | NOSSA SENHORA DO SOCORRO | JARDIM | RUA A, N. SN, AREA 03 QD 02 => RUA A | SOBRADO | -10.8951 -37.113541

@@ -1,0 +1,24 @@
+{
+  "uf": "RS",
+  "imoveis": 1186,
+  "precisao": {
+    "numero": 610,
+    "logradouro": 139,
+    "bairro": 129,
+    "numero_proximo": 288,
+    "municipio": 14,
+    "quadra": 6
+  },
+  "como": {
+    "numero": 610,
+    "trecho_no_bairro": 96,
+    "numero_proximo": 288,
+    "trecho_perto_do_bairro": 34,
+    "rua_inteira": 9,
+    "quadra_no_bairro": 6
+  },
+  "enderecos_cnefe": 4400504,
+  "ruas_cnefe": 81167,
+  "ruas_repetidas": 8,
+  "cidades_sem_codigo": {}
+}

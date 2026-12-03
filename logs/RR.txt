@@ -1,0 +1,11 @@
+[RR] imóveis: 4; municípios: 1; cidades sem código: {}; com número: 3; com quadra: 4; com lote: 4
+[RR] endereços do CNEFE nos municípios da lista: 158533; com quadra: 1074; com lote: 517
+[RR] complementos mais comuns: [('CASA', 22201), ('APARTAMENTO', 20347), ('HABITACAO', 12962), ('FUNDOS', 5448), ('FRENTE', 4709), ('LADO', 2390), ('LOTE', 2301), ('CONJUNTO', 2192), ('BLOCO', 1806), ('SITIO', 1582), ('GRUPO', 1490), ('LOJA', 1419)]
+[RR] ruas distintas: 2219; bairros distintos: 141
+[RR] ruas casadas: 4
+[RR] ruas de nome repetido na mesma cidade: 0 de 4
+[RR] quadra e lote: 0 lotes e 0 quadras nas ruas casadas; 0 lotes e 2 quadras nos bairros
+{"uf": "RR", "imoveis": 4, "precisao": {"numero_proximo": 1, "numero": 2, "logradouro": 1}, "como": {"numero_proximo": 1, "numero": 2, "trecho_no_bairro": 1}, "enderecos_cnefe": 158533, "ruas_cnefe": 2219, "ruas_repetidas": 0, "cidades_sem_codigo": {}}
+[RR] --- amostra de imóveis que ficaram no bairro, na cidade ou sem lugar:
+[RR] --- amostra de ruas casadas por aproximação:
+[RR] --- amostra de quadra e lote:

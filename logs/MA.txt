@@ -1,0 +1,47 @@
+[MA] imóveis: 155; municípios: 28; cidades sem código: {}; com número: 86; com quadra: 91; com lote: 74
+[MA] endereços do CNEFE nos municípios da lista: 1352113; com quadra: 92923; com lote: 20725
+[MA] complementos mais comuns: [('CASA', 170653), ('QUADRA', 101587), ('BLOCO', 73900), ('QUITINETE', 35074), ('APARTAMENTO', 28419), ('FUNDOS', 15460), ('SOBRADO', 11644), ('TERREO', 11280), ('LADO', 9653), ('FRENTE', 8960), ('ANDAR', 8267), ('LOJA', 5700)]
+[MA] ruas distintas: 23990; bairros distintos: 6094
+[MA] ruas casadas: 99
+[MA] ruas de nome repetido na mesma cidade: 32 de 97
+[MA] quadra e lote: 130 lotes e 386 quadras nas ruas casadas; 108 lotes e 384 quadras nos bairros
+{"uf": "MA", "imoveis": 155, "precisao": {"numero": 38, "bairro": 22, "logradouro": 54, "municipio": 23, "numero_proximo": 12, "quadra": 6}, "como": {"numero": 38, "rua_inteira": 19, "numero_proximo": 12, "trecho_no_bairro": 10, "trecho_perto_do_bairro": 25, "quadra_na_rua": 4, "quadra_no_bairro": 2}, "enderecos_cnefe": 1352113, "ruas_cnefe": 23990, "ruas_repetidas": 32, "cidades_sem_codigo": {}}
+[MA] --- amostra de imóveis que ficaram no bairro, na cidade ou sem lugar:
+   bairro | CHAPADINHA | PARQUE MOISÉS AMORIM | AVENIDA PRINCIPAL, N. 00 | rua: AVENIDA PRINCIPAL
+   bairro | CHAPADINHA | PARQUE MOISÉS AMORIM | AVENIDA PRINCIPAL, N. 00 | rua: AVENIDA PRINCIPAL
+   bairro | CHAPADINHA | PARQUE MOISÉS AMORIM | AVENIDA PRINCIPAL, N. 00 | rua: AVENIDA PRINCIPAL
+   bairro | CHAPADINHA | PARQUE MOISÉS AMORIM | AVENIDA PRINCIPAL, N. 00 | rua: AVENIDA PRINCIPAL
+   municipio | ARAGUANA | ZONA RURAL | POVOADO NOVA ARAGUANÃ, N. 00, FAZENDA OURO BRANCO | rua: -
+   municipio | TASSO FRAGOSO | ZONA RURAL | FAZENDA GLEBA VÃO FUNDO - PARCELA 02-C, N. 00, DATA GARROTE | rua: -
+   municipio | TIMON | TIMON | RUA 16 - BAIRRO POPULAR, N. 0, QD 27J, LT 11B, 12A, 13 A 22, | rua: -
+   municipio | PAULO RAMOS | ZONA RURAL | POVOADO BREJO GRANDE (Gleba rural), N. 00 | rua: -
+   bairro | ACAILANDIA | CENTRO | RUA BARRA DO CORDA, N. 1, Q 15 LT 01 A | rua: -
+   bairro | HUMBERTO DE CAMPOS | CENTRO | RUA 03, N. 10, LT 10 QD 08 | rua: -
+   bairro | TIMON | CIDADE NOVA | RUA 24, N. 384, QD 65 LT 23 | rua: RUA 24
+   bairro | PACO DO LUMIAR | BACURITIUA | RUA 16, N. SN, LT 15 QD 89 | rua: RUA 16
+   bairro | PINDARE-MIRIM | PITOMBEIRA | RUA JACARANDA, N. SN, CASA 78 | rua: -
+   municipio | SAO JOSE DE RIBAMAR | SANTA ROSA | RUA 04, N. SN, LT 03 QD 09 LOT ALTOS DO JAGUAREMA | rua: RUA QUATRO
+   bairro | IMPERATRIZ | VILA FIQUENE | RUA PROJETADA I, N. SN, LT 02E QD 01C | rua: RUA PROJETADA I
+   bairro | SAO LUIS | VINHAIS | AV JERONIMO DE ALBUQUERQUE MARANHAO, N. SN, Apto 106, TORRE B - ED BRISA DA NOIT | rua: -
+   municipio | PACO DO LUMIAR | SARAMANTA | RODOVIA SAO LUIS, N. SN, Apto 101, QD 30 | rua: RUA SAO LUIS
+   bairro | HUMBERTO DE CAMPOS | CENTRO | RUA 05 QUADRA 11 CONDO IRINEU FONSECA, N. 17, | rua: -
+   municipio | TIMON | CINTURAO VERDE | RUA 30A, N. 1424, QD 258, LT15 16 | rua: -
+   municipio | SAO JOSE DE RIBAMAR | LOT AUTO DO TURU I | RUA 21, N. SN, LT 15A QD 04 | rua: RUA 21
+   bairro | SAO JOSE DE RIBAMAR | MAIOBINHA | QUADRA F, N. 8, Apto 306, BL 02 ÁREA 1 RUA F | rua: -
+   bairro | PACO DO LUMIAR | MAIOBA | RUA 14, N. 17, QD 09 LT17 | rua: RUA 14
+   municipio | TIMON | CINTURAO VERDE | RUA PROJETADA QUADRA 05 LT19, N. 96, LT 18L | rua: RUA PROJETADA
+   municipio | BACABAL | ESTR DA BELA VISTA | RUA CATARATAS DO IGUAÇU, N. 07, 27 | rua: -
+   bairro | SANTA INES | AEROPORTO | AVENIDA TÂNIA RAMOS, N. 476, LT 05 QD 08 | rua: -
+[MA] --- amostra de ruas casadas por aproximação:
+   95.65217391304348 | RUA PROJETADA I => RUA PROJETADA II
+   95.65217391304348 | RUA PROJETADA 0 => RUA PROJETADA 10
+   97.14285714285714 | ALAMEDA JOAO DAMASO PAVAO => RUA JOAO DAMASIO PAVAO
+   96.55172413793103 | RUA SAMPAIO CORREA => AVENIDA SAMPAIO CORREIA
+   96.55172413793103 | RUA SAMPAIO CORREA => AVENIDA SAMPAIO CORREIA
+[MA] --- amostra de quadra e lote:
+   quadra | CHAPADINHA | BOA VISTA | RUA 03, N. 14, QD 01 => RUA TRES | COHAB | -3.723611 -43.36429
+   quadra | SAO JOSE DE RIBAMAR | ARACAGY | ESTRADA NOVA DO TURU, N. SN, CS19 QD17 RETIRO N05 => - | ARACAGY | -2.544204 -44.200546
+   quadra | TIMON | CINTURAO VERDE | RUA 05, N. 04, QD 05, LT 04 => RUA CINCO | MUTIRAO | -5.110922 -42.849452
+   quadra | SAO LUIS | SAO RAIMUNDO | RUA 26, N. 47, QD81 => RUA 26 | SAO RAIMUNDO | -2.598968 -44.22702
+   quadra | SAO LUIS | VILA JANAINA | RUA JOSE GERARDO, N. SN, QUADRA 25 => RUA JOSE GERARDO | VILA JANAINA | -2.593224 -44.192211
+   quadra | SAO JOSE DE RIBAMAR | RIO SAO JOAO | ESTRADA SAO DOMINGOS, N. SN, CS05 QD02 TIPO PADRAO => RUA SAO DOMINGOS | RIO SAO JOAO | -2.555938 -44.1401

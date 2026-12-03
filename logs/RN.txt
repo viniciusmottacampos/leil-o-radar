@@ -1,0 +1,51 @@
+[RN] imóveis: 365; municípios: 27; cidades sem código: {}; com número: 318; com quadra: 221; com lote: 240
+[RN] endereços do CNEFE nos municípios da lista: 1105627; com quadra: 4007; com lote: 1677
+[RN] complementos mais comuns: [('CASA', 117175), ('BLOCO', 73196), ('APARTAMENTO', 59095), ('FUNDOS', 23389), ('ANDAR', 20282), ('TERREO', 15552), ('SOBRADO', 9044), ('FRENTE', 7970), ('LOJA', 6502), ('QUITINETE', 4650), ('LADO', 4146), ('QUADRA', 3939)]
+[RN] ruas distintas: 23376; bairros distintos: 2098
+[RN] ruas casadas: 213
+[RN] ruas de nome repetido na mesma cidade: 8 de 212
+[RN] quadra e lote: 0 lotes e 1 quadras nas ruas casadas; 246 lotes e 46 quadras nos bairros
+{"uf": "RN", "imoveis": 365, "precisao": {"numero": 170, "bairro": 52, "logradouro": 40, "numero_proximo": 64, "municipio": 39}, "como": {"numero": 170, "trecho_no_bairro": 24, "numero_proximo": 64, "trecho_perto_do_bairro": 10, "rua_inteira": 6}, "enderecos_cnefe": 1105627, "ruas_cnefe": 23376, "ruas_repetidas": 8, "cidades_sem_codigo": {}}
+[RN] --- amostra de imóveis que ficaram no bairro, na cidade ou sem lugar:
+   bairro | AREIA BRANCA | POVOADO PONTA DO MEL | RUA PAPACAPIM, N. 00, QD 03, LT 07 - MEL DE BAIXO - ÁREA RUR | rua: -
+   bairro | MOSSORO | NOVA BETANIA | RUA JOSE DE ALMEIDA, N. 2080, Apto 2501, | rua: -
+   bairro | EXTREMOZ | Centro | RUA 14 BIZ, N. 58, LOTE 147 QUADRA 01 | rua: -
+   municipio | CEARA-MIRIM | BOSQUE DA PRAIA | ESTRADA ESTADUAL RN-306, N. SN, LT 98 QD G | rua: -
+   bairro | NATAL | CANDELARIA | RUA MIRABEAU DA CUNHA MELO, N. 1925, Apto 501, 5º PAV, GLEBA A, LT 175,176 E 177 | rua: -
+   bairro | NATAL | PONTA NEGRA | AVENIDA POÇOS DE CALDAS, N. 2035, Apto 304, 3 PV BL 16 VG 312 | rua: AVENIDA POCOS DE CALDAS
+   bairro | TANGARA | CENTRO | RUA MANOEL DANTAS DE LIMA, N. SN, | rua: -
+   municipio | EXTREMOZ | LOT POTIGUAR | RUA PROJETADA, N. SN, QD05 LTB | rua: RUA PROJETADA
+   municipio | SAO GONCALO DO AMARANTE | LOT MIRANTE DO SOL I | RUA PROJETADA, N. S/N, CS 02 QD B LT 13 | rua: RUA PROJETADA
+   municipio | SAO GONCALO DO AMARANTE | LOT SAO FRANCISCO | RUA PROJETADA 94, N. SN, CS 01 SUB LT-C QD 15 | rua: -
+   bairro | ASSU | DOM ELISEU | RUA INTENDENTE TORQUATO DE OLIVEIRA, N. 50D, | rua: -
+   bairro | MACAIBA | ZONA DE EXPANSAO URBANA SUL | RUA NOSSA SENHORA DA BOA SORTE (ANTIGA PROJETADA15, N. 10, LT 230 QD 10 | rua: -
+   municipio | EXTREMOZ | EXTREMOZ | RUA PROJETADA, N. SN, QD 23 LT V | rua: RUA PROJETADA
+   municipio | CARAUBAS | VEREADOR AROLDO MAIA | RUA TABELIÃO REINALDO FERNANDES PIMENTA, N. 33, | rua: -
+   municipio | ASSU | AÇU | RUA JOAO B. W. DE SA LEITAO, N. 248, F138 | rua: -
+   bairro | PARNAMIRIM | CAJUPIRANGA | RUA 77, N. 40, Apto 101, | rua: -
+   municipio | EXTREMOZ | EXTREMOZ | RUA PROJETADA 08, N. SN, LOTE B9 | rua: -
+   bairro | CEARA-MIRIM | MURIU | TRAVESSA CICERO BATISTA FELIX DE SOUZA, N. 26, LT 25 | rua: -
+   bairro | MOSSORO | ITAPETINGA | RUA SAO PAULO DO POTENGI, N. 235, LOTE 09 QUADRA 09 | rua: -
+   bairro | CEARA-MIRIM | PONTA DO MATO | PRIMEIRA LAGOA, N. 356, LT1 QDA | rua: -
+   bairro | CEARA-MIRIM | MANGABEIRA | R PERA, N. 81, LT 02 | rua: -
+   municipio | EXTREMOZ | MOINHO | RUA RIO GUAJIRU (ANTIGA RUA PROJETADA), N. SN, LT 103 QD 04 | rua: RUA PROJETADA
+   municipio | EXTREMOZ | LOT SANTA CELIA | RUA PROJETADA, N. SN, LT A34 QD 01 | rua: RUA PROJETADA
+   municipio | EXTREMOZ | MOINHO | RUA AUGUSTO DE MELO, N. SN, QD B LT 20 | rua: -
+   bairro | FLORANIA | RAINHA DO PRADO | RUA JOSE TOSCANO SOBRINHO, N. 87, | rua: -
+[RN] --- amostra de ruas casadas por aproximação:
+   92.6829268292683 | RUA JOSE MATIAS DE OLIVEIRA => RUA JOSE MARTINS DE OLIVEIRA
+   92.3076923076923 | RUA TRAVESSA MILTON ARRUDA => TRAVESSA NILTON ARRUDA
+   94.73684210526316 | RUA HORTENCIA => RUA DAS HORTENCIAS
+   97.14285714285714 | RUA VALDOMIRO TEIXEIRA => RUA VALDOMIRO TEXEIRA
+   95.23809523809523 | RUA QUIRI QUIRI => RUA QUIRIQUIRI
+   94.11764705882352 | RUA CARNAUBA => RUA CARNAUBAS
+   96.96969696969697 | RUA ISAURA PIGNATARO => RUA ISAURA PIGNATARIO
+   92.3076923076923 | RUA ARECA TRIANDA => RUA ARECA TIRANDA
+   97.95918367346938 | RUA SAO GONCALO FUTEBOL CLUBE => RUA SAO GONCALO FUTEBOL CLUB
+   95.0 | RUA PADRE LUIZ DA FIGUEIRA => RUA PADRE LUIZ DA FILGUEIRAS
+   90.9090909090909 | RUA BEIJA FLOR => RUA DO BEIJA FLOR I
+   95.65217391304348 | RUA ZILAR SOARES => RUA ZILA SOARES
+   95.65217391304348 | RUA ZILAR SOARES => RUA ZILA SOARES
+   95.65217391304348 | RUA ZILAR SOARES => RUA ZILA SOARES
+   95.65217391304348 | RUA ZILAR SOARES => RUA ZILA SOARES
+[RN] --- amostra de quadra e lote:

@@ -1,0 +1,45 @@
+[SC] imóveis: 187; municípios: 58; cidades sem código: {}; com número: 164; com quadra: 38; com lote: 45
+[SC] endereços do CNEFE nos municípios da lista: 2598503; com quadra: 8851; com lote: 8886
+[SC] complementos mais comuns: [('APARTAMENTO', 546423), ('CASA', 458562), ('BLOCO', 178698), ('FUNDOS', 148618), ('FRENTE', 99033), ('TERREO', 80552), ('SOBRADO', 70260), ('ANDAR', 45716), ('QUITINETE', 41454), ('SALA', 41274), ('PORAO', 23366), ('LADO', 21502)]
+[SC] ruas distintas: 52913; bairros distintos: 2697
+[SC] ruas casadas: 131
+[SC] ruas de nome repetido na mesma cidade: 0 de 130
+[SC] quadra e lote: 8 lotes e 18 quadras nas ruas casadas; 40 lotes e 28 quadras nos bairros
+{"uf": "SC", "imoveis": 187, "precisao": {"numero": 80, "bairro": 26, "logradouro": 31, "numero_proximo": 44, "municipio": 5, "quadra": 1}, "como": {"numero": 80, "trecho_no_bairro": 23, "numero_proximo": 44, "rua_inteira": 4, "trecho_perto_do_bairro": 4, "quadra_na_rua": 1}, "enderecos_cnefe": 2598503, "ruas_cnefe": 52913, "ruas_repetidas": 0, "cidades_sem_codigo": {}}
+[SC] --- amostra de imóveis que ficaram no bairro, na cidade ou sem lugar:
+   bairro | SAO JOAO BATISTA | Jd Sao Paulo | RUA MALAQUIAS BOZZANO, N. 110, ACESSO PELA RUA OTHILIA PISTUM CUQUE | rua: -
+   bairro | SAO JOSE | FAZENDA SANTO ANTONIO | RUA JACI DESTRI, N. S/N, AREA 04 | rua: -
+   bairro | PRESIDENTE GETULIO | CENTRO | Rua 1º de Junho, N. 00, Lt 10 | rua: -
+   bairro | HERVAL D'OESTE | ESTAÇÃO LUZERNA | AVENIDA IVONEI ROQUE FIORENTIN, N. 10, ST 08, QD 12, LT 136 | rua: -
+   bairro | CURITIBANOS | SANTO ANTÔNIO PÁDUA | RUA ERNO KOHLER, N. 66, QD 02, LT 07 | rua: -
+   bairro | BRUSQUE | CENTRO I | PRACA BARAO DE SCHNEEBURG, N. 39, Apto 102, | rua: -
+   municipio | MORRO DA FUMACA | MORRO MACCARI | RUA ANTONIO TEIXEIRA GOULART, N. SN, LT 23 QD F | rua: -
+   municipio | MORRO DA FUMACA | DIST EST DE COCAL | RUA CASEMIRO SMIELEVSKI (ANTIGA RUA PROJETADA A), N. 112 | rua: -
+   municipio | LAGUNA | LOT PRAIA DO SOL | AVENIDA NILO BELLO, N. SN, LT 01 QD Q19 N | rua: -
+   bairro | SAO JOSE | SERRARIA | MARGINAL RODOVIA BR 101 KM 200 280M, N. 4261, Apto 404, 404 09VAGA DE ESTACIONAM | rua: -
+   bairro | LAGUNA | CENTRO | RUA PRINCIPAL CIGANA, N. SN, | rua: -
+   bairro | CHAPECO | PARQUE DAS PALMEIRAS | RUA MARECHAL MASCARENHAS DE MORAES N 1453 303 QD 4, N. 1453, Apto 303, APTO | rua: -
+   municipio | TIJUCAS | XV DE NOVEMBRO | RUA NAGIP ELIAS ABDALA, N. 54, CS 08 | rua: -
+   bairro | LAGES | GUARUJA | VIA DE PASSEIO 12, N. 599, | rua: -
+   municipio | BALNEARIO RINCAO | COM R. PROJETADA 4 | RUA PROJETADA, N. 01, CASA GEMINADA Nº 5 | rua: -
+   bairro | ARARANGUA | SANTA CATARINA | RUA ENGENHEIRO ADAILTON CARDOSO DA SILVA, N. 541, CS 02 | rua: -
+   bairro | BRUSQUE | DOM JOAQUIM | RUA JOSE RADAVELLI, N. 77, CS 02 | rua: -
+   bairro | ICARA | BOA VISTA | RUA JACARANDA, N. 156, SN D240LOTEAMENTO RESERVA DA MATA LO | rua: -
+   bairro | CAMPOS NOVOS | BOA VISTA | RUA PROJETADA J, N. 400, CS 02 LOT PQ SANTA CLARA | rua: -
+   bairro | ARARANGUA | CAVERAZINHO | RUA DEROTIDES BATISTA DOS SANTOS, N. 341, CS 01 | rua: -
+   bairro | ICARA | LINHA ANTA | RUA PROJETADA P, N. SN, LT 10 QD R LOT RES SAN GALDINO | rua: -
+   bairro | CRICIUMA | VILA FLORESTA II | RUA SD2238019, N. 517, Apto 02, | rua: -
+   bairro | SOMBRIO | SAO CAMILO | RUA PROJETADA 06, N. SN, LT 12 QD G | rua: -
+   bairro | INDAIAL | JOAO PAULO II | RUA C1, N. 90, CS 01 | rua: -
+   bairro | CRICIUMA | QUARTA LINHA | RUA DOMINGOS SANTINO ROQUE, N. 109, LT 23 | rua: -
+[SC] --- amostra de ruas casadas por aproximação:
+   96.7741935483871 | RUA GERMANO NEUDORF => RUA GERMANO NEUNDORF
+   93.33333333333333 | RUA MATHIAS THEISEN => RUA MATHIAS THIESEN
+   95.23809523809523 | AVENIDA TOMAZ ALCANTARA DE SOUZA => RUA TOMAZ ALCANTARA DE SOUSA
+   96.96969696969697 | RUA ALBERTO HACKBARTH => RUA ALBERT HACKBARTH
+   97.87234042553192 | RUA SENADOR TEOTONIO VILELLA => RUA SENADOR TEOTONIO VILELA
+   96.42857142857143 | RUA ALCEBIADES FRANCISCO D AGUIAR => RUA ALCEBIADES FRANCISCO DE AGUIAR
+   92.3076923076923 | RUA ROLF F PENSKY => RUA ROLF F PENSKI
+   89.47368421052632 | RUA HUMBERTO CESAR DE MORAES => RUA HUMBERTO C DE MORAES
+[SC] --- amostra de quadra e lote:
+   quadra | PALHOCA | BELA VISTA | RUA PAULO ROBERTO VIDAL, N. 2100, Apto 204, BL 15 VG 140 LTS 1 AO 18 Q => AVENIDA PAULO ROBERTO VIDAL | TERRA NOVA | -27.646608 -48.713072

@@ -1,0 +1,106 @@
+{
+ "versao": "20261202",
+ "bbox_pais": "-77,-36,-31,8",
+ "alcance_m": {
+  "numero": 1500,
+  "lote": 1500,
+  "quadra": 1500,
+  "numero_proximo": 1500,
+  "logradouro": 1500,
+  "bairro": 800
+ },
+ "quadrados": {
+  "z14": 12080,
+  "z12": 2530,
+  "z9": 490
+ },
+ "arquivos": [
+  {
+   "arquivo": "pais.pmtiles",
+   "bytes": 9224731,
+   "zmin": 0,
+   "zmax": 7
+  },
+  {
+   "arquivo": "r9-01.pmtiles",
+   "bytes": 17734207,
+   "zmin": 8,
+   "zmax": 9,
+   "quadrados": 399,
+   "z": 9
+  },
+  {
+   "arquivo": "r9-02.pmtiles",
+   "bytes": 3972038,
+   "zmin": 8,
+   "zmax": 9,
+   "quadrados": 91,
+   "z": 9
+  },
+  {
+   "arquivo": "r12-01.pmtiles",
+   "bytes": 39096927,
+   "zmin": 10,
+   "zmax": 12,
+   "quadrados": 1188,
+   "z": 12
+  },
+  {
+   "arquivo": "r12-02.pmtiles",
+   "bytes": 45507697,
+   "zmin": 10,
+   "zmax": 12,
+   "quadrados": 1180,
+   "z": 12
+  },
+  {
+   "arquivo": "r12-03.pmtiles",
+   "bytes": 5945942,
+   "zmin": 10,
+   "zmax": 12,
+   "quadrados": 162,
+   "z": 12
+  },
+  {
+   "arquivo": "d14-01.pmtiles",
+   "bytes": 21451059,
+   "zmin": 14,
+   "zmax": 14,
+   "quadrados": 2656,
+   "z": 14
+  },
+  {
+   "arquivo": "d14-02.pmtiles",
+   "bytes": 23093449,
+   "zmin": 14,
+   "zmax": 14,
+   "quadrados": 2979,
+   "z": 14
+  },
+  {
+   "arquivo": "d14-03.pmtiles",
+   "bytes": 32201564,
+   "zmin": 14,
+   "zmax": 14,
+   "quadrados": 2394,
+   "z": 14
+  },
+  {
+   "arquivo": "d14-04.pmtiles",
+   "bytes": 27765490,
+   "zmin": 14,
+   "zmax": 14,
+   "quadrados": 2957,
+   "z": 14
+  },
+  {
+   "arquivo": "d14-05.pmtiles",
+   "bytes": 11215819,
+   "zmin": 14,
+   "zmax": 14,
+   "quadrados": 1094,
+   "z": 14
+  }
+ ],
+ "total_bytes": 237208923
+}

@@ -1,0 +1,26 @@
+[TO] imóveis: 20; municípios: 6; cidades sem código: {}; com número: 2; com quadra: 15; com lote: 16
+[TO] endereços do CNEFE nos municípios da lista: 271873; com quadra: 61784; com lote: 32071
+[TO] complementos mais comuns: [('QUADRA', 89266), ('CASA', 69890), ('FUNDOS', 15419), ('FRENTE', 14402), ('QUITINETE', 14205), ('LOTE', 13599), ('CHACARA', 12415), ('BLOCO', 10643), ('FAZENDA', 10507), ('APARTAMENTO', 8499), ('LADO', 5701), ('CONJUNTO', 3637)]
+[TO] ruas distintas: 15499; bairros distintos: 832
+[TO] ruas casadas: 11
+[TO] ruas de nome repetido na mesma cidade: 2 de 11
+[TO] quadra e lote: 169 lotes e 63 quadras nas ruas casadas; 1204 lotes e 250 quadras nos bairros
+{"uf": "TO", "imoveis": 20, "precisao": {"bairro": 5, "municipio": 6, "logradouro": 3, "numero_proximo": 1, "quadra": 2, "numero": 1, "lote": 2}, "como": {"trecho_no_bairro": 1, "numero_proximo": 1, "rua_inteira": 2, "quadra_no_bairro": 1, "quadra_na_rua": 1, "numero": 1, "lote_no_bairro": 1, "lote_na_rua": 1}, "enderecos_cnefe": 271873, "ruas_cnefe": 15499, "ruas_repetidas": 2, "cidades_sem_codigo": {}}
+[TO] --- amostra de imóveis que ficaram no bairro, na cidade ou sem lugar:
+   bairro | PALMAS | PLANO DIRETOR SUL | QD ARSE 13 ALAMEDA 12, N. 00, CJ QI-J, LT 02 | rua: ALAMEDA 12
+   municipio | ABREULANDIA | EST. STA VICTÓRIA II | LOTEAMENTO MARIANÓPOLIS - GLEBA 08, N. 00, GLEBA II - LT 16 | rua: -
+   bairro | ARAGUAINA | LOTEAMENTO JARDIM BOA SORTE | AVENIDA LEDA FERRANTE DOS SANTOS, N. SN, LT 20 QD QM10 | rua: -
+   municipio | PALMAS | PLANO DIRETOR EXPANSAO SUL | AVENIDA JK, N. SN, Apto 1102, LT 41A CJ 01 QD ACSO 01 | rua: -
+   municipio | PALMAS | PLANO DIRETOR NORTE | ALAMEDA 6 LOTE 01A QUADRA ARNO 42, N. SN, Apto 102, BL D | rua: -
+   municipio | PALMAS | LOT PALMAS 3ª ETAPA | QUADRA ACSUNE 50 RUA 1 B, N. SN, Apto 206, BL 08 LT 09A CJ 02 VG 260 | rua: -
+   municipio | PALMAS | PLANO DIRETOR NORTE | RUA 1B, N. SN, Apto 203, BL 11 LT 09A QD ACSUNE 50 CONJ 2 | rua: -
+   municipio | PALMAS | PLANO DIRETOR NORTE | QUADRA ACSU NE 50 RUA 1 B, N. SN, Apto 201, BL 13 | rua: -
+   bairro | PALMAS | PLANO DIRETOR SUL | ALAMEDA 2 LOTE 02 QUADRA ARSE 82 CJ HM, N. SN, Apto 106, BL 03 | rua: -
+   bairro | PALMAS | PLANO DIRETOR SUL | ALAMEDA 01, N. SN, Apto 302, BL 06 | rua: ALAMEDA 1
+   bairro | PALMAS | PLANO DIRETOR SUL | ALAMEDA 12 LOTE 18 QUADRA ARSE 72 CJ L, N. SN, Apto 1106, TORRE 01 | rua: -
+[TO] --- amostra de ruas casadas por aproximação:
+[TO] --- amostra de quadra e lote:
+   quadra | PARAISO DO TOCANTINS | JARDIM AMERICA | RUA 14, N. SN, LT 07 QD 55 => RUA 14 | JARDIM AMERICA | -10.192901 -48.908887
+   quadra | PALMAS | LOT TAQUARALTO | RUA NC 16, N. SN, CS 04 LT 05 QD 23 => RUA NC 16 | TAQUARALTO SETOR BELA VISTA | -10.34866 -48.292791
+   lote | ARAGUAINA | LOTEAMENTO SANTOS DUMONT | AVENIDA PERIMETRAL, N. SN, LT 25 QD 03 => AVENIDA PERIMETRAL | LOTEAMENTO SANTOS DUMONT | -7.23242 -48.240269
+   lote | ARAGUAINA | LOTEAMENTO SANTOS DUMONT | RUA 5, N. SN, LT 03 QD 09 => RUA 05 | LOTEAMENTO BARROS | -7.139895 -48.196817

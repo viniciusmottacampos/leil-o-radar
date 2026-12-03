@@ -1,0 +1,27 @@
+{
+  "uf": "MS",
+  "imoveis": 221,
+  "precisao": {
+    "numero_proximo": 39,
+    "logradouro": 25,
+    "bairro": 7,
+    "quadra": 6,
+    "numero": 141,
+    "municipio": 2,
+    "lote": 1
+  },
+  "como": {
+    "numero_proximo": 39,
+    "trecho_perto_do_bairro": 4,
+    "quadra_no_bairro": 2,
+    "numero": 141,
+    "trecho_no_bairro": 14,
+    "rua_inteira": 7,
+    "quadra_na_rua": 4,
+    "lote_no_bairro": 1
+  },
+  "enderecos_cnefe": 938909,
+  "ruas_cnefe": 19665,
+  "ruas_repetidas": 2,
+  "cidades_sem_codigo": {}
+}

@@ -1,0 +1,28 @@
+{
+  "uf": "PI",
+  "imoveis": 360,
+  "precisao": {
+    "logradouro": 57,
+    "municipio": 29,
+    "bairro": 99,
+    "numero": 96,
+    "quadra": 18,
+    "numero_proximo": 57,
+    "lote": 4
+  },
+  "como": {
+    "trecho_perto_do_bairro": 22,
+    "numero": 96,
+    "trecho_no_bairro": 30,
+    "quadra_na_rua": 5,
+    "numero_proximo": 57,
+    "quadra_no_bairro": 13,
+    "lote_na_rua": 2,
+    "rua_inteira": 5,
+    "lote_no_bairro": 2
+  },
+  "enderecos_cnefe": 928320,
+  "ruas_cnefe": 24715,
+  "ruas_repetidas": 14,
+  "cidades_sem_codigo": {}
+}

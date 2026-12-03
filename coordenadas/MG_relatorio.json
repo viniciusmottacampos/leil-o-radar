@@ -1,0 +1,22 @@
+{
+  "uf": "MG",
+  "imoveis": 942,
+  "precisao": {
+    "numero": 525,
+    "logradouro": 106,
+    "municipio": 52,
+    "bairro": 65,
+    "numero_proximo": 194
+  },
+  "como": {
+    "numero": 525,
+    "rua_inteira": 42,
+    "trecho_no_bairro": 51,
+    "trecho_perto_do_bairro": 13,
+    "numero_proximo": 194
+  },
+  "enderecos_cnefe": 6744239,
+  "ruas_cnefe": 149492,
+  "ruas_repetidas": 32,
+  "cidades_sem_codigo": {}
+}

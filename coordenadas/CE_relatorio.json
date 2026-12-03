@@ -1,0 +1,27 @@
+{
+  "uf": "CE",
+  "imoveis": 404,
+  "precisao": {
+    "numero": 161,
+    "bairro": 115,
+    "municipio": 19,
+    "logradouro": 32,
+    "numero_proximo": 75,
+    "quadra": 1,
+    "nao_localizado": 1
+  },
+  "como": {
+    "numero": 161,
+    "trecho_perto_do_bairro": 10,
+    "trecho_no_bairro": 16,
+    "numero_proximo": 75,
+    "rua_inteira": 6,
+    "quadra_no_bairro": 1
+  },
+  "enderecos_cnefe": 2580572,
+  "ruas_cnefe": 39854,
+  "ruas_repetidas": 16,
+  "cidades_sem_codigo": {
+    "QUEIMADAS": 1
+  }
+}

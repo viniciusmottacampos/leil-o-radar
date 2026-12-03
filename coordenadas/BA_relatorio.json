@@ -1,0 +1,27 @@
+{
+  "uf": "BA",
+  "imoveis": 729,
+  "precisao": {
+    "logradouro": 200,
+    "bairro": 212,
+    "numero": 135,
+    "numero_proximo": 133,
+    "municipio": 28,
+    "quadra": 17,
+    "lote": 4
+  },
+  "como": {
+    "trecho_no_bairro": 150,
+    "numero": 135,
+    "numero_proximo": 133,
+    "trecho_perto_do_bairro": 38,
+    "quadra_na_rua": 2,
+    "rua_inteira": 12,
+    "quadra_no_bairro": 15,
+    "lote_na_rua": 4
+  },
+  "enderecos_cnefe": 4190396,
+  "ruas_cnefe": 85069,
+  "ruas_repetidas": 47,
+  "cidades_sem_codigo": {}
+}

@@ -1,0 +1,51 @@
+[PE] imóveis: 671; municípios: 68; cidades sem código: {}; com número: 499; com quadra: 217; com lote: 275
+[PE] endereços do CNEFE nos municípios da lista: 3721343; com quadra: 31745; com lote: 7525
+[PE] complementos mais comuns: [('CASA', 481742), ('APARTAMENTO', 250026), ('ANDAR', 162231), ('BLOCO', 145595), ('TERREO', 118611), ('FUNDOS', 71406), ('SOBRADO', 48342), ('QUADRA', 27908), ('FRENTE', 25935), ('LOJA', 19976), ('LADO', 18423), ('GARAGEM', 13203)]
+[PE] ruas distintas: 71905; bairros distintos: 11395
+[PE] ruas casadas: 266
+[PE] ruas de nome repetido na mesma cidade: 15 de 258
+[PE] quadra e lote: 2 lotes e 16 quadras nas ruas casadas; 160 lotes e 147 quadras nos bairros
+{"uf": "PE", "imoveis": 671, "precisao": {"numero": 231, "bairro": 89, "logradouro": 123, "municipio": 61, "numero_proximo": 167}, "como": {"numero": 231, "trecho_perto_do_bairro": 28, "trecho_no_bairro": 62, "rua_inteira": 33, "numero_proximo": 167}, "enderecos_cnefe": 3721343, "ruas_cnefe": 71905, "ruas_repetidas": 15, "cidades_sem_codigo": {}}
+[PE] --- amostra de imóveis que ficaram no bairro, na cidade ou sem lugar:
+   bairro | OLINDA | SALGADINHO | RUA PROJETADA (ATUAL RUA PONTA DA BARRA), N. 00, QD 23, LT 05 | rua: RUA PROJETADA
+   bairro | SIRINHAEM | BARRA DE SIRINHAEM | RUA PROJETADA, N. 00, QD E, LT 02 | rua: -
+   bairro | AGUAS BELAS | CENTRO | RUA JOSEFINA GAMA BEZERRA, N. 72-A, IPANEMA | rua: -
+   bairro | CHA GRANDE | CENTRO | RUA SEVERINO MANOEL DOS REIS, N. SN, QD J, LT 12 | rua: -
+   municipio | CANHOTINHO | ZONA RURAL | SÍTIO COTOVELO - ESTRADA CANHOTINHO - OLHO D AGUA, N. 00, LT 07/11.255 | rua: -
+   municipio | IBIMIRIM | ZONA RURAL | FAZENDA SERRA DA INVEJA - 08, N. 00 | rua: -
+   municipio | PAUDALHO | COND VIVENDA DO VALE | RUA ALAMEDA NORTE, N. SN, UN 21 | rua: -
+   municipio | GRAVATA | NOSSA S AUXILIADORA | QUADRA I, N. SN, LT 07 | rua: -
+   municipio | ALTINHO | LOT ALTINENSE II | AVENIDA HOMERO MARIA SILVA, N. SN, LT 38 QD B | rua: -
+   bairro | SAO LOURENCO DA MATA | CHA DA TABUA | RUA DAVID CANABARRO, N. SN, LT 12, QD 12, LTO LAGOA AZUL | rua: -
+   bairro | OLINDA | JARDIM ATLANTICO | AVENIDA GODOY DE VASCONCELOS, N. 587, Apto 302, | rua: -
+   bairro | PAUDALHO | CHA DE CRUZ | RUA 03, N. 136, QD E LT 14 NUCLEO HAB PAUDALHO II | rua: RUA 3
+   bairro | ILHA DE ITAMARACA | Pilar | RUA LUIZ CIPIÃO, N. 178, | rua: -
+   municipio | PESQUEIRA | DO PRADO | RUA CEFET, N. 79, QD S LT 25 | rua: -
+   bairro | TORITAMA | CENTRO | RODOVIA BR 104 KM 34, N. 1010, LOJA 408 | rua: -
+   municipio | SERTANIA | RUFINO FERREI | AV PRINCIPAL, N. SN, QD I LT 06 | rua: -
+   municipio | TORITAMA | PARQUE DAS FEIRAS | RODOVIA BR - 104 KM 34 - RUA 22, N. 1010, LOJA 344 | rua: -
+   bairro | TORITAMA | CENTRO | RODOVIA BR 104 KM 34, N. 1010, Apto 422, 2ª ETP, N 2, RUA 21 | rua: -
+   municipio | TORITAMA | PARQUE DAS PEDRAS | ROD BR 104 KM 32, N. 1010, LOJA 468 | rua: -
+   municipio | TORITAMA | PARQUE DAS PEDRAS | BR 104 KM 32, N. 1010, LJ 520, RUA 20 | rua: -
+   municipio | TORITAMA | PARQUE DAS PEDRAS | BR 104 KM 32, N. 1010, LJ 468 | rua: -
+   municipio | PAUDALHO | LOT PQ DAS JAQUEIRAS | RUA 01 - BR 408, N. SN, QD A LT 16 | rua: -
+   bairro | AFOGADOS DA INGAZEIRA | SAO BRAZ | RUA 237, N. 67, | rua: -
+   bairro | TORITAMA | CENTRO | BR 104 KM 32, N. 1010, LOJA 208 | rua: -
+   municipio | SIRINHAEM | P. MARISOL SIRINHAEM | RUA PROJETADA, N. SN, QD E, LT 01 | rua: -
+[PE] --- amostra de ruas casadas por aproximação:
+   95.65217391304348 | RUA PROJETADA 44 => RUA PROJETADA 4
+   90.9090909090909 | RUA URUCU => RUA URUACU
+   97.5609756097561 | RUA HOSANA CARDOSO DUARTE => RUA OSANA CARDOSO DUARTE
+   96.55172413793103 | RUA VIRGILINA FRANCISCA DA CONCEICAO => RUA VIRGULINA FRANCISCA DA CONCEICAO
+   95.65217391304348 | ALAMEDA JOSE EUGENIO CAVALCANTI => ALAMEDA JOSE EUGENIO CAVALCANTE
+   95.0 | RUA CANTOR ALDEMAR DUTRA => RUA CANTOR ALTEMAR DUTRA
+   94.73684210526316 | RUA ARAGUIANA => RUA ARAGUAIANA
+   91.66666666666666 | RUA PROJETADA 11 => RUA PROJETADA 10
+   86.95652173913044 | RUA AIRTON SENA => RUA AYRTON SENNA
+   95.23809523809523 | RUA AMBURGUESA => RUA HAMBURGUESA
+   95.65217391304348 | RUA PROJETADA 11 => RUA PROJETADA 1
+   92.3076923076923 | RUA MARCILIO BENICIO BEZERRA => RUA MARCILIO BENICIO BEZERRA 1 A
+   92.3076923076923 | RUA MARCILIO BENICIO BEZERRA => RUA MARCILIO BENICIO BEZERRA 1 A
+   95.65217391304348 | RUA PROJETADA 17 => RUA PROJETADA 1
+   87.87878787878788 | AVENIDA DOUTOR LUIZ DE ANDRADE LIMA NETO => AVENIDA DOUTOR LUIZ IGNACIO DE ANDRADE LIMA NETO
+[PE] --- amostra de quadra e lote:

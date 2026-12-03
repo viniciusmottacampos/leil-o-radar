@@ -1,0 +1,19 @@
+[ES] imóveis: 37; municípios: 8; cidades sem código: {}; com número: 27; com quadra: 7; com lote: 11
+[ES] endereços do CNEFE nos municípios da lista: 1095511; com quadra: 4636; com lote: 2723
+[ES] complementos mais comuns: [('CASA', 264843), ('APARTAMENTO', 204227), ('TERREO', 170073), ('ANDAR', 162445), ('FUNDOS', 88051), ('SOBRADO', 83523), ('BLOCO', 60879), ('FRENTE', 57095), ('LOJA', 23042), ('SUBSOLO', 16601), ('EDIFICIO', 15849), ('LADO', 12312)]
+[ES] ruas distintas: 15514; bairros distintos: 1251
+[ES] ruas casadas: 26
+[ES] ruas de nome repetido na mesma cidade: 4 de 26
+[ES] quadra e lote: 6 lotes e 8 quadras nas ruas casadas; 7 lotes e 7 quadras nos bairros
+{"uf": "ES", "imoveis": 37, "precisao": {"numero": 15, "logradouro": 8, "numero_proximo": 10, "municipio": 1, "bairro": 2, "lote": 1}, "como": {"numero": 15, "trecho_no_bairro": 7, "numero_proximo": 10, "lote_na_rua": 1, "trecho_perto_do_bairro": 1}, "enderecos_cnefe": 1095511, "ruas_cnefe": 15514, "ruas_repetidas": 4, "cidades_sem_codigo": {}}
+[ES] --- amostra de imóveis que ficaram no bairro, na cidade ou sem lugar:
+   municipio | VILA VELHA | DO CONGO | RUA DARCI VIEIRA DOS SANTOS, N. SN, 153 | rua: -
+   bairro | ANCHIETA | ANCHIETA | PROJETADA 04, N. SN, LT 43 QD 06 | rua: -
+   bairro | SERRA | PRAIA DA BALEIA | AVENIDA DES. A. JOSE M. FEU ROSA, N. 395, Apto 503, BL 20 | rua: -
+[ES] --- amostra de ruas casadas por aproximação:
+   90.9090909090909 | RUA REI DARIO L => RUA REI DARIO I
+   89.47368421052632 | AVENIDA DESEMB ANTONIO JOSE MIGUE FEU ROSA => AVENIDA DESEMBARGADOR ANTONIO JOSE MIGUEL FEU ROSA
+   93 | AVENIDA DESEMBARGADOR ANTONIO JOSE MIGUE => AVENIDA DESEMBARGADOR ANTONIO JOSE MIGUEL FEU ROSA
+   90.9090909090909 | AVENIDA DESEMB ANTONIO JOSE MIGUEL FEU ROSA => AVENIDA DESEMBARGADOR ANTONIO JOSE MIGUEL FEU ROSA
+[ES] --- amostra de quadra e lote:
+   lote | VIANA | BAIRRO VERONA | RUA 02, N. SN, LT 16 QD E => RUA 02 | CENTRO | -20.387523 -40.497013

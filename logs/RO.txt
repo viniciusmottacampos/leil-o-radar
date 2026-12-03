@@ -1,0 +1,15 @@
+[RO] imóveis: 28; municípios: 8; cidades sem código: {}; com número: 18; com quadra: 22; com lote: 22
+[RO] endereços do CNEFE nos municípios da lista: 484287; com quadra: 10551; com lote: 12241
+[RO] complementos mais comuns: [('CASA', 103440), ('APARTAMENTO', 39445), ('LOTE', 28028), ('FUNDOS', 25014), ('FRENTE', 22672), ('SITIO', 15743), ('BLOCO', 13267), ('LADO', 11207), ('CHACARA', 7852), ('QUADRA', 7724), ('SALA', 3221), ('FAZENDA', 3125)]
+[RO] ruas distintas: 7434; bairros distintos: 1061
+[RO] ruas casadas: 24
+[RO] ruas de nome repetido na mesma cidade: 0 de 24
+[RO] quadra e lote: 1 lotes e 14 quadras nas ruas casadas; 674 lotes e 290 quadras nos bairros
+{"uf": "RO", "imoveis": 28, "precisao": {"logradouro": 10, "numero": 9, "bairro": 1, "municipio": 1, "numero_proximo": 5, "quadra": 2}, "como": {"rua_inteira": 4, "numero": 9, "trecho_no_bairro": 5, "trecho_perto_do_bairro": 1, "numero_proximo": 5, "quadra_na_rua": 2}, "enderecos_cnefe": 484287, "ruas_cnefe": 7434, "ruas_repetidas": 0, "cidades_sem_codigo": {}}
+[RO] --- amostra de imóveis que ficaram no bairro, na cidade ou sem lugar:
+   bairro | PORTO VELHO | NOVO HORIZONTE | AVENIDA PRINCIPAL, N. SN, CS 24 QD 303 LT 0338 | rua: AVENIDA PRINCIPAL
+   municipio | GUAJARA-MIRIM | LOT SAM BENNESBY | RUA V3, N. 10, LT 11 QD 08B1 | rua: -
+[RO] --- amostra de ruas casadas por aproximação:
+[RO] --- amostra de quadra e lote:
+   quadra | PORTO VELHO | PLANALTO | RUA ERNANDES INDIO, N. SN, CS 131 QD 04 => RUA ERNANDES INDIO | PLANALTO | -8.727538 -63.837807
+   quadra | PORTO VELHO | PLANALTO | RUA ERNANDES INDIO, N. SN, CS 193 QD 07 => RUA ERNANDES INDIO | PLANALTO | -8.72806 -63.837701

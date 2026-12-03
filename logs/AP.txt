@@ -1,0 +1,11 @@
+[AP] imóveis: 4; municípios: 2; cidades sem código: {}; com número: 2; com quadra: 4; com lote: 4
+[AP] endereços do CNEFE nos municípios da lista: 198051; com quadra: 7750; com lote: 4602
+[AP] complementos mais comuns: [('CASA', 18032), ('FUNDOS', 8632), ('APARTAMENTO', 8047), ('QUADRA', 7991), ('QUITINETE', 6543), ('FRENTE', 5641), ('BLOCO', 3678), ('LADO', 2654), ('TERREO', 1940), ('SOBRADO', 1921), ('ANDAR', 1877), ('QUARTO', 1501)]
+[AP] ruas distintas: 3264; bairros distintos: 458
+[AP] ruas casadas: 4
+[AP] ruas de nome repetido na mesma cidade: 0 de 4
+[AP] quadra e lote: 3 lotes e 3 quadras nas ruas casadas; 0 lotes e 0 quadras nos bairros
+{"uf": "AP", "imoveis": 4, "precisao": {"logradouro": 3, "numero": 1}, "como": {"trecho_no_bairro": 1, "numero": 1, "trecho_perto_do_bairro": 2}, "enderecos_cnefe": 198051, "ruas_cnefe": 3264, "ruas_repetidas": 0, "cidades_sem_codigo": {}}
+[AP] --- amostra de imóveis que ficaram no bairro, na cidade ou sem lugar:
+[AP] --- amostra de ruas casadas por aproximação:
+[AP] --- amostra de quadra e lote:

@@ -1,0 +1,106 @@
+/home/runner/work/leil-o-radar/leil-o-radar/geo/mapa_brasil.py:100: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+  d = (datetime.datetime.utcnow() - datetime.timedelta(days=i)).strftime("%Y%m%d")
+/home/runner/work/leil-o-radar/leil-o-radar/geo/mapa_brasil.py:100: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+  d = (datetime.datetime.utcnow() - datetime.timedelta(days=i)).strftime("%Y%m%d")
+== versão do mapa mundial: 20261202
+imóveis usados: {'logradouro': 3144, 'numero_proximo': 4539, 'numero': 8390, 'bairro': 2584, 'municipio': 1181, 'quadra': 1232, 'lote': 1278}
+quadrados: z14 12080; z13 4976; z12 2530; z11 1480; z10 900; z9 490; z8 227
+$ pmtiles extract https://build.protomaps.com/20261202.pmtiles saida/mapa/pais.pmtiles --bbox=-77,-36,-31,8 --maxzoom=7 --download-threads=8
+
+                                                                               
+
+2026/12/03 02:21:35 extract.go:606: Completed in 2.43120774s with 8 download threads (147.66323263411078 tiles/s).
+2026/12/03 02:21:35 extract.go:611: Extract required 25 total requests.
+2026/12/03 02:21:35 extract.go:612: Extract transferred 9.7 MB (overfetch 0.05) for an archive size of 9.2 MB
+== pais.pmtiles: 9.2 MB
+r9-01.pmtiles: 399 quadrados z9, 163 retângulos
+$ pmtiles extract https://build.protomaps.com/20261202.pmtiles saida/mapa/r9-01.pmtiles --region=/tmp/mapa-brasil/r9-01.pmtiles.geojson --minzoom=8 --maxzoom=9 --download-threads=8
+
+                                                                               
+
+2026/12/03 02:21:40 extract.go:606: Completed in 4.45283324s with 8 download threads (131.826179075691 tiles/s).
+2026/12/03 02:21:40 extract.go:611: Extract required 138 total requests.
+2026/12/03 02:21:40 extract.go:612: Extract transferred 19 MB (overfetch 0.05) for an archive size of 18 MB
+== r9-01.pmtiles: 17.7 MB
+r9-02.pmtiles: 91 quadrados z9, 40 retângulos
+$ pmtiles extract https://build.protomaps.com/20261202.pmtiles saida/mapa/r9-02.pmtiles --region=/tmp/mapa-brasil/r9-02.pmtiles.geojson --minzoom=8 --maxzoom=9 --download-threads=8
+
+                                                                               
+
+2026/12/03 02:21:41 extract.go:606: Completed in 1.412336043s with 8 download threads (92.04607928971195 tiles/s).
+2026/12/03 02:21:41 extract.go:611: Extract required 24 total requests.
+2026/12/03 02:21:41 extract.go:612: Extract transferred 4.2 MB (overfetch 0.05) for an archive size of 4.0 MB
+== r9-02.pmtiles: 4.0 MB
+r12-01.pmtiles: 1188 quadrados z12, 694 retângulos
+$ pmtiles extract https://build.protomaps.com/20261202.pmtiles saida/mapa/r12-01.pmtiles --region=/tmp/mapa-brasil/r12-01.pmtiles.geojson --minzoom=10 --maxzoom=12 --download-threads=8
+
+                                                                               
+
+2026/12/03 02:22:08 extract.go:606: Completed in 27.330990508s with 8 download threads (87.08063455732164 tiles/s).
+2026/12/03 02:22:08 extract.go:611: Extract required 1108 total requests.
+2026/12/03 02:22:08 extract.go:612: Extract transferred 41 MB (overfetch 0.05) for an archive size of 39 MB
+== r12-01.pmtiles: 39.1 MB
+r12-02.pmtiles: 1180 quadrados z12, 605 retângulos
+$ pmtiles extract https://build.protomaps.com/20261202.pmtiles saida/mapa/r12-02.pmtiles --region=/tmp/mapa-brasil/r12-02.pmtiles.geojson --minzoom=10 --maxzoom=12 --download-threads=8
+
+                                                                               
+
+2026/12/03 02:22:31 extract.go:606: Completed in 22.301417444s with 8 download threads (100.3075252322277 tiles/s).
+2026/12/03 02:22:31 extract.go:611: Extract required 874 total requests.
+2026/12/03 02:22:31 extract.go:612: Extract transferred 48 MB (overfetch 0.05) for an archive size of 46 MB
+== r12-02.pmtiles: 45.5 MB
+r12-03.pmtiles: 162 quadrados z12, 84 retângulos
+$ pmtiles extract https://build.protomaps.com/20261202.pmtiles saida/mapa/r12-03.pmtiles --region=/tmp/mapa-brasil/r12-03.pmtiles.geojson --minzoom=10 --maxzoom=12 --download-threads=8
+
+                                                                               
+
+2026/12/03 02:22:34 extract.go:606: Completed in 3.393603659s with 8 download threads (86.33889667875772 tiles/s).
+2026/12/03 02:22:34 extract.go:611: Extract required 100 total requests.
+2026/12/03 02:22:34 extract.go:612: Extract transferred 6.2 MB (overfetch 0.05) for an archive size of 5.9 MB
+== r12-03.pmtiles: 5.9 MB
+d14-01.pmtiles: 2656 quadrados z14, 842 retângulos
+$ pmtiles extract https://build.protomaps.com/20261202.pmtiles saida/mapa/d14-01.pmtiles --region=/tmp/mapa-brasil/d14-01.pmtiles.geojson --minzoom=14 --maxzoom=14 --download-threads=8
+
+                                                                               
+
+2026/12/03 02:22:48 extract.go:606: Completed in 14.20168196s with 8 download threads (187.02010099016445 tiles/s).
+2026/12/03 02:22:48 extract.go:611: Extract required 550 total requests.
+2026/12/03 02:22:48 extract.go:612: Extract transferred 22 MB (overfetch 0.05) for an archive size of 21 MB
+== d14-01.pmtiles: 21.5 MB
+d14-02.pmtiles: 2979 quadrados z14, 900 retângulos
+$ pmtiles extract https://build.protomaps.com/20261202.pmtiles saida/mapa/d14-02.pmtiles --region=/tmp/mapa-brasil/d14-02.pmtiles.geojson --minzoom=14 --maxzoom=14 --download-threads=8
+
+                                                                               
+
+2026/12/03 02:23:04 extract.go:606: Completed in 15.892015896s with 8 download threads (187.20091987403413 tiles/s).
+2026/12/03 02:23:04 extract.go:611: Extract required 601 total requests.
+2026/12/03 02:23:04 extract.go:612: Extract transferred 24 MB (overfetch 0.05) for an archive size of 23 MB
+== d14-02.pmtiles: 23.1 MB
+d14-03.pmtiles: 2394 quadrados z14, 622 retângulos
+$ pmtiles extract https://build.protomaps.com/20261202.pmtiles saida/mapa/d14-03.pmtiles --region=/tmp/mapa-brasil/d14-03.pmtiles.geojson --minzoom=14 --maxzoom=14 --download-threads=8
+
+                                                                               
+
+2026/12/03 02:23:14 extract.go:606: Completed in 10.172358782s with 8 download threads (235.14703320092238 tiles/s).
+2026/12/03 02:23:14 extract.go:611: Extract required 386 total requests.
+2026/12/03 02:23:14 extract.go:612: Extract transferred 34 MB (overfetch 0.05) for an archive size of 32 MB
+== d14-03.pmtiles: 32.2 MB
+d14-04.pmtiles: 2957 quadrados z14, 808 retângulos
+$ pmtiles extract https://build.protomaps.com/20261202.pmtiles saida/mapa/d14-04.pmtiles --region=/tmp/mapa-brasil/d14-04.pmtiles.geojson --minzoom=14 --maxzoom=14 --download-threads=8
+
+                                                                               
+
+2026/12/03 02:23:27 extract.go:606: Completed in 12.827402528s with 8 download threads (230.2102849228985 tiles/s).
+2026/12/03 02:23:27 extract.go:611: Extract required 499 total requests.
+2026/12/03 02:23:27 extract.go:612: Extract transferred 29 MB (overfetch 0.05) for an archive size of 28 MB
+== d14-04.pmtiles: 27.8 MB
+d14-05.pmtiles: 1094 quadrados z14, 325 retângulos
+$ pmtiles extract https://build.protomaps.com/20261202.pmtiles saida/mapa/d14-05.pmtiles --region=/tmp/mapa-brasil/d14-05.pmtiles.geojson --minzoom=14 --maxzoom=14 --download-threads=8
+
+                                                                               
+
+2026/12/03 02:23:32 extract.go:606: Completed in 4.952708925s with 8 download threads (220.6873062245441 tiles/s).
+2026/12/03 02:23:32 extract.go:611: Extract required 182 total requests.
+2026/12/03 02:23:32 extract.go:612: Extract transferred 12 MB (overfetch 0.05) for an archive size of 11 MB
+== d14-05.pmtiles: 11.2 MB
+{"total_MB": 237.2, "arquivos": [["pais.pmtiles", 9.2], ["r9-01.pmtiles", 17.7], ["r9-02.pmtiles", 4.0], ["r12-01.pmtiles", 39.1], ["r12-02.pmtiles", 45.5], ["r12-03.pmtiles", 5.9], ["d14-01.pmtiles", 21.5], ["d14-02.pmtiles", 23.1], ["d14-03.pmtiles", 32.2], ["d14-04.pmtiles", 27.8], ["d14-05.pmtiles", 11.2]]}

@@ -1,0 +1,24 @@
+{
+  "uf": "SC",
+  "imoveis": 187,
+  "precisao": {
+    "numero": 80,
+    "bairro": 26,
+    "logradouro": 31,
+    "numero_proximo": 44,
+    "municipio": 5,
+    "quadra": 1
+  },
+  "como": {
+    "numero": 80,
+    "trecho_no_bairro": 23,
+    "numero_proximo": 44,
+    "rua_inteira": 4,
+    "trecho_perto_do_bairro": 4,
+    "quadra_na_rua": 1
+  },
+  "enderecos_cnefe": 2598503,
+  "ruas_cnefe": 52913,
+  "ruas_repetidas": 0,
+  "cidades_sem_codigo": {}
+}

@@ -1,0 +1,28 @@
+{
+  "uf": "GO",
+  "imoveis": 3132,
+  "precisao": {
+    "municipio": 331,
+    "lote": 878,
+    "quadra": 925,
+    "logradouro": 484,
+    "bairro": 489,
+    "numero_proximo": 8,
+    "numero": 17
+  },
+  "como": {
+    "lote_no_bairro": 477,
+    "quadra_na_rua": 570,
+    "trecho_no_bairro": 151,
+    "lote_na_rua": 401,
+    "quadra_no_bairro": 355,
+    "rua_inteira": 169,
+    "trecho_perto_do_bairro": 164,
+    "numero_proximo": 8,
+    "numero": 17
+  },
+  "enderecos_cnefe": 2814006,
+  "ruas_cnefe": 58221,
+  "ruas_repetidas": 151,
+  "cidades_sem_codigo": {}
+}

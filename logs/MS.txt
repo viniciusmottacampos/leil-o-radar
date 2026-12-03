@@ -1,0 +1,31 @@
+[MS] imóveis: 221; municípios: 18; cidades sem código: {}; com número: 206; com quadra: 109; com lote: 113
+[MS] endereços do CNEFE nos municípios da lista: 938909; com quadra: 20591; com lote: 29659
+[MS] complementos mais comuns: [('CASA', 160141), ('FUNDOS', 54035), ('FRENTE', 49714), ('BLOCO', 46270), ('LOTE', 33624), ('APARTAMENTO', 26454), ('QUADRA', 26051), ('LADO', 16375), ('FAZENDA', 14192), ('SEDE', 10933), ('QUITINETE', 9999), ('CHACARA', 8664)]
+[MS] ruas distintas: 19665; bairros distintos: 3194
+[MS] ruas casadas: 144
+[MS] ruas de nome repetido na mesma cidade: 2 de 143
+[MS] quadra e lote: 512 lotes e 266 quadras nas ruas casadas; 3692 lotes e 904 quadras nos bairros
+{"uf": "MS", "imoveis": 221, "precisao": {"numero_proximo": 39, "logradouro": 25, "bairro": 7, "quadra": 6, "numero": 141, "municipio": 2, "lote": 1}, "como": {"numero_proximo": 39, "trecho_perto_do_bairro": 4, "quadra_no_bairro": 2, "numero": 141, "trecho_no_bairro": 14, "rua_inteira": 7, "quadra_na_rua": 4, "lote_no_bairro": 1}, "enderecos_cnefe": 938909, "ruas_cnefe": 19665, "ruas_repetidas": 2, "cidades_sem_codigo": {}}
+[MS] --- amostra de imóveis que ficaram no bairro, na cidade ou sem lugar:
+   bairro | DOURADOS | JARDIM DEOCLECIO ARTUZZI | RUA PAULO FERNANDES BIAZI (ANTIGA RUA DA10), N. 2485, QD 16 LT 07 | rua: -
+   bairro | DOURADOS | JARDIM DEOCLECIO ARTUZZI | RUA CARLOS PERAZOLO NETO (ANTIGA RUA DA07), N. 2310, QD 20, LT 09 | rua: -
+   bairro | DOURADOS | JARDIM AGUA BOA | RUA VEREADOR JOAO DAMACENO PIRES, N. 1490, LT 20 QD 35 | rua: -
+   municipio | SIDROLANDIA | Vila São Bento | RUA HUMBERTO MARTINS CAMPOS, N. 797, CS 02 LT 19B QD 96 | rua: -
+   bairro | AQUIDAUANA | Alto | RUA JORGE TAMASHIRO, N. 205, QD 273, LT 10A, QD 273 PCC | rua: -
+   bairro | CAMPO GRANDE | NOROESTE | RUA CYGNUS, N. SN, LT 03 QD 12 | rua: RUA CYGNUS
+   bairro | LADARIO | SANTO ANTONIO | RUA JUSCELINO KUBITSCHEK, N. 996, LT40 | rua: -
+   municipio | CAMPO GRANDE | LOS ANGELES | RUA ANTONIO PRADO, N. 761, CS 02 PARTE LT 03 QD 07 | rua: -
+   bairro | DOURADOS | VILA TOSCANA II | RUA PROJETADA B, N. 1162, Apto 04, QD 09 LT 05 | rua: RUA PROJETADA B
+[MS] --- amostra de ruas casadas por aproximação:
+   100.0 | RUA GETULIO MARQUES GARCIA => RUA GETULIO GARCIA MARQUES
+   93.75 | RUA BONIFACIO JAQUET => RUA BONIFACIA JAQUET
+   94.11764705882352 | RUA FRANCESCO CETRARO => RUA FRANCISCO CETRARO
+   95.45454545454545 | RUA MANUEL CRESCENTE SILVA => RUA MANOEL CRESCENTE SILVA
+[MS] --- amostra de quadra e lote:
+   quadra | DOURADOS | JARDIM RASSLEM | RUA G (ANTIGA RUA DA10), N. 2695, QD 09 LT 14 => RUA G | JARDIM RASSLEM | -22.264613 -54.801229
+   quadra | CAMPO GRANDE | JARDIM COLUMBIA | RUA HELIO NUNES DE MELO, N. 38, CS 05 PARTE LT 01 QD 71 => - | JARDIM COLUMBIA | -20.379876 -54.550643
+   quadra | CAMPO GRANDE | PORTAL CAIOBA | RUA DAS VALQUIRIAS, N. 57, QUADRA 40, LOTE 19 => RUA DAS VALQUIRIAS | BAIRRO CAIOBA | -20.51956 -54.682113
+   quadra | TERENOS | CONJUNTO HABITACIONAL EDUARDO PEREZ FILH | RUA ISABEL ARAUJO MAGALHAES, N. 224, LT 07 QD 04 => RUA ISABEL ARAUJO MAGALHAES | EDUARDO PERES FILHO 1 | -20.439342 -54.880192
+   quadra | CAMPO GRANDE | RESIDENCIAL FIGUEIRAS DO PARQUE | RUA DAS SUMAUMAS, N. 43, CS 03 LT 36 QD 05 => RUA DAS SUMAUMAS | JARDIM SAO CONRADO | -20.498088 -54.694318
+   quadra | CAMPO GRANDE | RESIDENCIAL FIGUEIRAS DO PARQUE | RUA DAS CIGANINHAS, N. 634, CS 02 LT 15 QD 39 => RUA DAS CIGANINHAS | JARDIM SAO CONRADO | -20.501827 -54.70072
+   lote | CAMPO GRANDE | RITA VIEIRA | RUA MARIZA ANDRADE RIBEIRO, N. 1279, Apto 306, PAV03 TORRE02 LT01 QD01 => RUA MARIZA ANDRADE RIBEIRO | RITA VIEIRA | -20.507467 -54.588195

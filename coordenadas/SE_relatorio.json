@@ -1,0 +1,25 @@
+{
+  "uf": "SE",
+  "imoveis": 227,
+  "precisao": {
+    "logradouro": 60,
+    "municipio": 17,
+    "bairro": 31,
+    "numero": 61,
+    "quadra": 4,
+    "numero_proximo": 54
+  },
+  "como": {
+    "rua_inteira": 8,
+    "numero": 61,
+    "trecho_perto_do_bairro": 11,
+    "quadra_no_bairro": 2,
+    "numero_proximo": 54,
+    "trecho_no_bairro": 41,
+    "quadra_na_rua": 2
+  },
+  "enderecos_cnefe": 916610,
+  "ruas_cnefe": 19774,
+  "ruas_repetidas": 27,
+  "cidades_sem_codigo": {}
+}

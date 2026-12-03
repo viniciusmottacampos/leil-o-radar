@@ -1,0 +1,19 @@
+{
+  "uf": "DF",
+  "imoveis": 101,
+  "precisao": {
+    "logradouro": 2,
+    "bairro": 80,
+    "municipio": 16,
+    "quadra": 3
+  },
+  "como": {
+    "rua_inteira": 1,
+    "quadra_no_bairro": 3,
+    "trecho_no_bairro": 1
+  },
+  "enderecos_cnefe": 1318887,
+  "ruas_cnefe": 34175,
+  "ruas_repetidas": 0,
+  "cidades_sem_codigo": {}
+}

@@ -1,0 +1,17 @@
+{
+  "uf": "AP",
+  "imoveis": 4,
+  "precisao": {
+    "logradouro": 3,
+    "numero": 1
+  },
+  "como": {
+    "trecho_no_bairro": 1,
+    "numero": 1,
+    "trecho_perto_do_bairro": 2
+  },
+  "enderecos_cnefe": 198051,
+  "ruas_cnefe": 3264,
+  "ruas_repetidas": 0,
+  "cidades_sem_codigo": {}
+}

@@ -1,0 +1,41 @@
+[AM] imóveis: 175; municípios: 8; cidades sem código: {}; com número: 144; com quadra: 33; com lote: 33
+[AM] endereços do CNEFE nos municípios da lista: 1059293; com quadra: 18212; com lote: 2574
+[AM] complementos mais comuns: [('CASA', 122629), ('BLOCO', 64003), ('APARTAMENTO', 63053), ('FUNDOS', 57477), ('SOBRADO', 38389), ('FRENTE', 34526), ('TERREO', 33888), ('QUITINETE', 30582), ('ANDAR', 16178), ('QUADRA', 15835), ('LADO', 11609), ('QUARTO', 6241)]
+[AM] ruas distintas: 14234; bairros distintos: 2092
+[AM] ruas casadas: 40
+[AM] ruas de nome repetido na mesma cidade: 3 de 38
+[AM] quadra e lote: 5 lotes e 24 quadras nas ruas casadas; 0 lotes e 124 quadras nos bairros
+{"uf": "AM", "imoveis": 175, "precisao": {"numero": 42, "municipio": 15, "quadra": 2, "logradouro": 65, "bairro": 17, "numero_proximo": 34}, "como": {"numero": 42, "quadra_na_rua": 1, "trecho_no_bairro": 55, "numero_proximo": 34, "quadra_no_bairro": 1, "rua_inteira": 10}, "enderecos_cnefe": 1059293, "ruas_cnefe": 14234, "ruas_repetidas": 3, "cidades_sem_codigo": {}}
+[AM] --- amostra de imóveis que ficaram no bairro, na cidade ou sem lugar:
+   municipio | ITACOATIARA | AREA RURAL DE ITACOATIARA | RODOVIA AM-010, KM 13 | rua: RODOVIA AM 010
+   bairro | MANAUS | ALVORADA | TRAVESSA MATSES, N. 509, ANTIGA RUA C-02 | rua: -
+   bairro | IRANDUBA | RES AMAZONAS | ESTRADA CARLOS BRAGA AM 452, N. SN, QD 28 LT 08 KM 02 | rua: -
+   municipio | IRANDUBA | RECANTO DA SERRA | RUA SERRA DOS CARAJÁS, N. SN, LT 280 QD 14 | rua: -
+   bairro | MANAUS | CIDADE NOVA | RUA CINQUENTA E SEIS, N. SN, CS 99 QD 165 | rua: -
+   bairro | GUAJARA | CENTRO | RUA ALONSO BARBOSA, N. SN, QD 37 LT 03 | rua: -
+   bairro | MANAUS | LIRIO DO VALE | TRAVESSA NORDESTINA, N. 89, Apto 204, BL 15 | rua: -
+   bairro | MANAUS | PLANALTO | RUA JEQUIE, N. 965, Apto 50, BL 15 | rua: -
+   municipio | IRANDUBA | LOT NOVA AMAZONAS I | RUA ACAJATUBA, N. SN, ESTRADA CARLOS BRAGA LT 02 QD 37 KM08 | rua: -
+   municipio | IRANDUBA | LOT NOVA AMAZONAS I | RUA ACAJATUBA, N. SN, LT 15 QD 41 | rua: -
+   municipio | RIO PRETO DA EVA | LOT EL SHADDAI | RUA SENADOR FABIO LUCENA, N. SN, QD 36 LT 16C | rua: -
+   bairro | MANAUS | CIDADE NOVA | RUA CENTO E TRINTA E SEIS, N. SN, CS 07 | rua: -
+   bairro | IRANDUBA | CENTRO | ESTRADA MANOEL URBANO KM 09, N. 8, Apto 303, JSUBCONDOMINIO ORQUIDEA | rua: -
+   bairro | MANAUS | LAGO AZUL | AVENIDA JOSE NAPOLES HITOTUZI, N. 131, Apto 501, BL 07 | rua: -
+   bairro | MANAUS | LAGO AZUL | AVENIDA JOSE NAPOLES HITOTUZI, N. 131, Apto 501, BL 05 | rua: -
+   municipio | IRANDUBA | LOT NOVA AMAZONAS I | RUA LAGO PARANA DO IRANDUBA, N. SN, LT 21 QD 29 ESTRADA CARLOS BRAGA KM 08 | rua: -
+   municipio | IRANDUBA | LOT NOVA AMAZONAS I | RUA PARANÁ DO IRANDUBA, N. 19, LT 19 QD 29 EST CARLOS BRAGA KM 08 | rua: -
+   bairro | MANAUS | LIRIO DO VALE | TRAVESSA NORDESTINA, N. 89, Apto 401, BL 03 | rua: -
+   bairro | MANAUS | LIRIO DO VALE | TRAVESSA NORDESTINA, N. 89, Apto 401, BL 01 4ª PAVIMENTO | rua: -
+   municipio | IRANDUBA | NOVA AMAZONAS I | ESTRADA CARLOS BRAGA KM 08, N. SN, RUA LAGO DO GUEDES LT 27 D 38 | rua: -
+   municipio | IRANDUBA | LOT NOVA AMAZONAS I | RUA LAGO DO MUNDO, N. SN, LT 25 QD 35 KM 08 | rua: -
+   bairro | MANAUS | PLANALTO | RUA JEQUIE, N. 965, Apto 103, PAV 01 BL 07 | rua: -
+   bairro | MANAUS | PONTA NEGRA | AVENIDA FREDERICO BAIRD, N. 2880, Apto 401, BL04 PAV04 | rua: -
+   bairro | MANAUS | PONTA NEGRA | AVENIDA FREDERICO BAIRD, N. 2880, Apto 402, 402 5 | rua: -
+   municipio | IRANDUBA | LOT NOVA AMAZONAS I | RUA JANAUARIZINHO, N. SN, LT 25 QD 16 KM 08 | rua: -
+[AM] --- amostra de ruas casadas por aproximação:
+   98.0392156862745 | RUA SENADOR FABIO LUCENA C RUA PRESIDENTE CASTELLO BRANCO => RUA PRESIDENTE CASTELO BRANCO
+   96.15384615384616 | AVENIDA JOSE MOACIR TABERGA DE TOLEDO => AVENIDA JOSE MOACIR TEBERGA DE TOLEDO
+   91.89189189189189 | ESTRADA MANOEL URBANO KM 3 => AVENIDA MANUEL URBANO KM 13
+[AM] --- amostra de quadra e lote:
+   quadra | MANAUS | PLANALTO | RUA HILARIO CAVALCANTE DE MORAES ANTIGA RUA 30, N. 217, LT17 QDA36 => RUA 30 | PLANALTO | -3.059595 -60.061661
+   quadra | MANAUS | PONTA NEGRA | AVENIDA SOCRATES BONFIM, N. 883, LT 34, QD B => - | PONTA NEGRA | -3.090979 -60.052514
