@@ -84,7 +84,7 @@ São duas vistas no mesmo arquivo, trocadas pelo endereço:
   cada peça com o seu custo). Sem aceleração gráfica, mostra a região num
   desenho plano.
 
-A primeira versão da home (a casa que se monta e explode) está guardada na tag
+A primeira versão da home (a casa que se monta e explode) está guardada no ramo
 `home-v1`.
 
 O visual segue um design system só, declarado no começo do `style.css`:
