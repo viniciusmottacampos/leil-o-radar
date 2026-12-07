@@ -1,5 +1,5 @@
 {
- "atualizado_em": "2026-12-02",
+ "atualizado_em": "2026-12-07",
  "observacao": "Referências públicas usadas nas estimativas. Preços de anúncio, não de venda fechada. Cada valor traz fonte e mês. Chaves: UF|CIDADE e UF|CIDADE|BAIRRO, sem acento.",
  "rentabilidade_aluguel_aa": {
   "padrao": {
@@ -1141,6 +1141,34 @@
    "Leilão SFI - Edital Único",
    "Licitação Aberta"
   ],
-  "fonte": "Caixa, perguntas frequentes sobre imóveis à venda"
+  "fonte": "Caixa, perguntas frequentes sobre imóveis à venda",
+  "despesas": {
+   "teto_pct": 10,
+   "condominio": "Fica com o comprador até 10% do valor de avaliação. A Caixa paga o que passar disso.",
+   "tributos": "Ficam com o comprador quando o débito é menor que 10% do valor de avaliação. Se passar disso, a Caixa paga tudo.",
+   "leilao": "Em leilão, condomínio e IPTU atrasados ficam todos com o comprador.",
+   "fonte": "Bloco “Regras para pagamento das despesas” dos anúncios da Caixa e perguntas frequentes da Caixa, conferidos em dez/2026. Vale o que estiver escrito no anúncio de cada imóvel."
+  },
+  "entrada_minima_pct": 5,
+  "financiamento": {
+   "juros_aa": 10.99,
+   "prazo_meses": 420,
+   "fonte": "Caixa, crédito com recursos da poupança, dez/2025: a partir de 10,99% ao ano mais TR, em até 420 meses"
+  }
+ },
+ "iptu_consulta": {
+  "observacao": "Consulta oficial de débitos de IPTU pelo cadastro do imóvel, só onde o endereço foi conferido. Nas outras cidades a ficha abre uma busca.",
+  "cidades": {
+   "RJ|RIO DE JANEIRO": {
+    "nome": "Certidão de situação fiscal do imóvel, Prefeitura do Rio",
+    "url": "https://www2.rio.rj.gov.br/smf/iptucertfiscal/",
+    "chave": "a inscrição imobiliária"
+   },
+   "PE|RECIFE": {
+    "nome": "Certidão de débitos do imóvel, Prefeitura do Recife",
+    "url": "https://recifeemdia.recife.pe.gov.br/emissaoCertidao/2",
+    "chave": "o sequencial do imóvel"
+   }
+  }
  }
 }

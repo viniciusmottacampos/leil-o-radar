@@ -17,7 +17,17 @@
     ir: 15,                // % de imposto sobre o ganho
     margem: 20,            // % de lucro líquido que o investidor quer
     cambio: 5.4,           // R$ por US$, para os números de temporada
-    custoTemporada: 35     // % da receita de temporada que vai em custos
+    custoTemporada: 35,    // % da receita de temporada que vai em custos
+    entrada: 20,           // % do lance pago na largada quando financia
+    juros: 11,             // % ao ano do financiamento (sem TR, seguros e tarifas)
+    anosFin: 30,           // prazo do financiamento, em anos
+    price: 0,              // 0 = SAC (parcela cai), 1 = PRICE (parcela fixa)
+    mesesObra: 3,          // meses até entrar o primeiro aluguel (desocupar e reformar)
+    vacancia: 8,           // % do ano sem inquilino
+    admin: 10,             // % do aluguel para a administradora
+    horizonte: 10,         // anos da conta de aluguel
+    valorizacao: 0,        // % ao ano de valorização do imóvel na conta de aluguel (0 = não conta)
+    metaAluguel: 9         // % ao ano que o investidor quer de aluguel sobre tudo o que gastou
   });
   var REFORMA_M2 = [0, 400, 900, 1600];
   var REFORMA_NOME = ['Sem reforma', 'Reforma leve', 'Reforma média', 'Reforma pesada'];
@@ -246,8 +256,11 @@
       texto: 'Em leilão com duas datas, o valor da segunda costuma ser outro. Veja o edital.' });
     if (im.g !== 2) itens.push({ tom: 'atencao', titulo: 'Pode estar ocupado',
       texto: 'A lista da Caixa não informa. Se estiver, tirar o morador fica por sua conta. O anúncio diz.' });
-    itens.push({ tom: 'atencao', titulo: 'IPTU e condomínio atrasados',
-      texto: 'Quem paga depende do anúncio e do edital. Some o que ficar com você em “Dívidas”, nas premissas.' });
+    var tudoComVoce = regraDeDividas(im, ctx) === 'comprador', pctTeto = ((ctx.ref.regras_caixa || {}).despesas || {}).teto_pct || 10;
+    itens.push({ tom: 'atencao', aba: 'dividas', titulo: im.g === 2 ? 'IPTU atrasado' : 'IPTU e condomínio atrasados',
+      texto: tudoComVoce ? 'Neste tipo de venda, o que estiver atrasado fica com você, sem teto. Levante os valores antes do lance.'
+        : im.g === 2 ? 'Nesta modalidade, costuma ficar com você se for menor que ' + pctTeto + '% da avaliação. Acima disso, a Caixa paga. O anúncio confirma.'
+        : 'Nesta modalidade, o condomínio costuma ficar com você até ' + pctTeto + '% da avaliação, e a Caixa paga o resto. O anúncio confirma.' });
     if (im.pz >= 2) itens.push({ tom: 'atencao', titulo: 'Posição aproximada no mapa',
       texto: im.pz === 2 ? 'Achamos a rua, mas não o número.' : im.pz === 3 ? 'Só achamos o bairro. O ponto está no meio dele.' : 'Só achamos a cidade. O ponto está no centro dela.' });
     if (im.rl >= 2) itens.push({ tom: 'atencao', titulo: 'Sem imóveis parecidos por perto na lista',
@@ -272,11 +285,233 @@
     return 'Leilão no site do leiloeiro indicado no edital. Paga 5% de comissão ao leiloeiro.';
   }
 
+
+  /* ---------- dívidas: quem paga o quê
+     'comprador': tudo fica com quem compra (leilão).
+     'anuncio': o texto que a Caixa põe nos anúncios de venda online e compra direta: condomínio até o teto fica
+                com o comprador e a Caixa paga o resto; tributos ficam com o comprador se forem menores que o teto,
+                e a Caixa paga tudo se passarem dele.
+     'caixa': campanha em que a Caixa paga tudo. */
+  var REGRAS_DIVIDA = ['anuncio', 'comprador', 'caixa'];
+  function regraDeDividas(im, ctx) { return ctx.modLeiloeiro[im.m] ? 'comprador' : 'anuncio'; }
+  function dividasDe(im, ctx, d) {
+    d = d || {};
+    var padrao = regraDeDividas(im, ctx);
+    var regra = REGRAS_DIVIDA.indexOf(d.regra) >= 0 ? d.regra : padrao;
+    var desp = (ctx.ref.regras_caixa && ctx.ref.regras_caixa.despesas) || {};
+    var tetoPct = desp.teto_pct > 0 ? desp.teto_pct : 10;
+    var teto = im.a > 0 ? im.a * tetoPct / 100 : 0;
+    var iptu = Math.max(0, +d.iptu || 0), cond = Math.max(0, +d.cond || 0), cI, cC;
+    if (regra === 'caixa') { cI = 0; cC = 0; }
+    else if (regra === 'anuncio' && teto > 0) { cI = iptu < teto ? iptu : 0; cC = Math.min(cond, teto); }
+    else { cI = iptu; cC = cond; }
+    return {
+      regra: regra, padrao: padrao, teto: teto, tetoPct: tetoPct,
+      informado: d.iptu != null || d.cond != null,
+      iptu: { total: iptu, comprador: cI, caixa: iptu - cI },
+      cond: { total: cond, comprador: cC, caixa: cond - cC },
+      comprador: cI + cC, caixa: iptu + cond - cI - cC,
+      piorCaso: regra === 'caixa' ? 0 : (regra === 'anuncio' && teto > 0 ? 2 * teto : null)
+    };
+  }
+
+  /* ---------- financiamento: SAC (parcela cai) ou PRICE (parcela fixa). Sem TR, seguros e tarifas. */
+  function financiar(valor, jurosAA, meses, sistema) {
+    var P = Math.max(0, valor || 0), n = Math.max(1, Math.round(meses || 1)), i = Math.pow(1 + (jurosAA || 0) / 100, 1 / 12) - 1;
+    var price = sistema === 'price';
+    var pmt = i > 0 ? P * i / (1 - Math.pow(1 + i, -n)) : P / n, am = P / n;
+    function saldoApos(k) {                       // quanto ainda se deve depois de k parcelas pagas
+      k = limitar(Math.round(k), 0, n);
+      if (!price) return P - am * k;
+      if (!(i > 0)) return P - pmt * k;
+      var f = Math.pow(1 + i, k);
+      return Math.max(0, P * f - pmt * (f - 1) / i);
+    }
+    function parcela(k) {                         // a parcela de número k (1 é a primeira)
+      if (k < 1 || k > n || !(P > 0)) return 0;
+      return price ? pmt : am + saldoApos(k - 1) * i;
+    }
+    return { valor: P, meses: n, taxaMes: i, jurosAA: jurosAA || 0, sistema: price ? 'price' : 'sac',
+             parcela: parcela, saldoApos: saldoApos, primeira: parcela(1), ultima: parcela(n) };
+  }
+
+  /* Taxa interna de retorno por período (aqui, por mês). null quando o dinheiro só sai ou só entra. */
+  function tir(fluxos) {
+    var pos = false, neg = false, k;
+    for (k = 0; k < fluxos.length; k++) { if (fluxos[k] > 0) pos = true; else if (fluxos[k] < 0) neg = true; }
+    if (!pos || !neg) return null;
+    function vpl(r) { var s = 0, f = 1; for (var j = 0; j < fluxos.length; j++) { s += fluxos[j] / f; f *= 1 + r; } return s; }
+    var a = -0.9, b = 0.5, fa = vpl(a), fb = vpl(b), n = 0;
+    while (fa * fb > 0 && n++ < 24) { b *= 2; fb = vpl(b); }
+    if (!(fa * fb <= 0)) return null;
+    for (n = 0; n < 90; n++) { var m = (a + b) / 2, fm = vpl(m); if (fa * fm <= 0) { b = m; fb = fm; } else { a = m; fa = fm; } }
+    return (a + b) / 2;
+  }
+  function aoAno(taxaMes) { return taxaMes == null || !(taxaMes > -1) ? null : Math.pow(1 + taxaMes, 12) - 1; }
+
+  /* ---------- viabilidade, mês a mês
+     op: { lance, cenario, financiado, dividas, venda, meses, aluguel, entradaPct, jurosAA, anosFin, sistema }.
+     O que faltar em op vem das premissas. Cenários: revender, alugar, temporada e morar. */
+  var CENARIOS = ['revender', 'alugar', 'temporada', 'morar'];
+  function viabilidade(im, prem, ctx, op) {
+    op = op || {};
+    var t = taxasDe(im, prem, ctx), f = fixosDe(im, prem), k;
+    var cen = CENARIOS.indexOf(op.cenario) >= 0 ? op.cenario : 'revender';
+    var lance = op.lance > 0 ? op.lance : im.p;
+    var dividas = op.dividas != null ? Math.max(0, +op.dividas || 0) : f.dividas;
+    var itbi = lance * t.itbi, cartorio = lance * t.cartorio, leiloeiro = lance * t.leiloeiro;
+    var aquisicao = lance + itbi + cartorio + leiloeiro + dividas + f.desocupacao + f.reforma;
+    var fin = null, entrada = lance;
+    if (op.financiado) {
+      var ePct = limitar(op.entradaPct != null ? +op.entradaPct : prem.entrada, 0, 100);
+      entrada = lance * ePct / 100;
+      fin = financiar(lance - entrada, op.jurosAA != null ? +op.jurosAA : prem.juros,
+                      (op.anosFin != null ? +op.anosFin : prem.anosFin) * 12, op.sistema || (prem.price ? 'price' : 'sac'));
+      fin.entrada = entrada; fin.entradaPct = ePct;
+    }
+    var hoje = entrada + itbi + cartorio + leiloeiro + dividas + f.desocupacao + f.reforma;   // o que sai do bolso na largada
+    var parc = function (j) { return fin ? fin.parcela(j) : 0; };
+    var r = { cenario: cen, lance: lance, itbi: itbi, cartorio: cartorio, leiloeiro: leiloeiro, dividas: dividas,
+              desocupacao: f.desocupacao, reforma: f.reforma, aquisicao: aquisicao, entrada: entrada, hoje: hoje, fin: fin,
+              eco: im.vr - aquisicao, ecoPct: im.vr > 0 ? (im.vr - aquisicao) / im.vr : -1 };
+    var fluxo = [-hoje], carrego = 0, parcelas = 0, custoBase = lance + itbi + cartorio + leiloeiro + dividas + f.desocupacao + f.reforma;
+
+    if (cen === 'morar') {
+      var al0 = aluguelDe(im, ctx);
+      r.capital = hoje; r.fluxo = fluxo; r.parcela1 = parc(1); r.aluguelParecido = al0 ? al0.valor : 0;
+      return r;
+    }
+
+    if (cen === 'revender') {
+      var N = Math.max(1, Math.round(op.meses != null ? +op.meses : prem.meses));
+      var venda = op.venda > 0 ? +op.venda : im.vr;
+      for (k = 1; k <= N; k++) { carrego += prem.custoMensal; parcelas += parc(k); fluxo.push(-(prem.custoMensal + parc(k))); }
+      var corretagem = venda * prem.corretagem / 100, saldo = fin ? fin.saldoApos(N) : 0;
+      var capital = hoje + carrego + parcelas;
+      var antes = venda - corretagem - saldo - capital;
+      var imposto = antes > 0 ? antes * prem.ir / 100 : 0;
+      fluxo[N] += venda - corretagem - saldo - imposto;
+      r.meses = N; r.venda = venda; r.corretagem = corretagem; r.saldo = saldo; r.carrego = carrego; r.parcelas = parcelas;
+      r.juros = fin ? parcelas - (fin.valor - saldo) : 0;
+      r.capital = capital; r.imposto = imposto; r.lucro = antes - imposto;
+      r.roi = capital > 0 ? r.lucro / capital : 0;
+      r.roiAA = r.roi > -1 ? Math.pow(1 + r.roi, 12 / N) - 1 : -1;
+      r.tirMes = tir(fluxo); r.tirAA = aoAno(r.tirMes);
+      r.fluxo = fluxo;
+      return r;
+    }
+
+    // alugar por mês ou por temporada
+    var obra = Math.max(0, Math.round(op.mesesObra != null ? +op.mesesObra : prem.mesesObra));
+    var anos = Math.max(1, Math.round(op.anos != null ? +op.anos : prem.horizonte)), H = anos * 12;
+    var bruto, liq;
+    if (cen === 'temporada') {
+      var tp = temporadaDe(im, prem, ctx);
+      bruto = op.aluguel > 0 ? +op.aluguel : (tp && tp.nivel === 2 ? tp.brutoMes : 0);
+      liq = bruto * (1 - prem.custoTemporada / 100);
+    } else {
+      var al = aluguelDe(im, ctx);
+      bruto = op.aluguel > 0 ? +op.aluguel : (al ? al.valor : 0);
+      liq = bruto * (1 - (prem.vacancia + prem.admin) / 100);
+    }
+    var acumulado = -hoje, payback = null;
+    for (k = 1; k <= H; k++) {
+      var v = (k <= obra ? -prem.custoMensal : liq) - parc(k);
+      if (k <= obra) { carrego += prem.custoMensal; parcelas += parc(k); }
+      fluxo.push(v);
+      acumulado += v;
+      if (payback === null && acumulado >= 0) payback = k;
+    }
+    var valorFinal = im.vr * Math.pow(1 + prem.valorizacao / 100, anos);
+    var corretF = valorFinal * prem.corretagem / 100, saldoF = fin ? fin.saldoApos(H) : 0;
+    var ganho = valorFinal - corretF - custoBase;
+    var irF = ganho > 0 ? ganho * prem.ir / 100 : 0;
+    var comVenda = fluxo.slice();
+    comVenda[H] += valorFinal - corretF - saldoF - irF;
+    r.mesesObra = obra; r.anos = anos; r.aluguel = bruto; r.aluguelLiq = liq;
+    r.investimento = aquisicao + obra * prem.custoMensal;          // o imóvel pronto para alugar, pagando à vista ou não
+    r.capital = hoje + carrego + parcelas;                          // o seu dinheiro até o primeiro aluguel
+    r.carrego = carrego;
+    r.parcelaInicial = parc(obra + 1);
+    r.sobraMes = liq - r.parcelaInicial;
+    r.yieldOnCost = r.investimento > 0 ? bruto * 12 / r.investimento : 0;
+    r.capRate = im.vr > 0 ? liq * 12 / im.vr : 0;
+    r.paybackMeses = payback;
+    r.valorFinal = valorFinal;
+    r.tirMes = tir(comVenda); r.tirAA = aoAno(r.tirMes);
+    r.lucro = comVenda.reduce(function (a, b) { return a + b; }, 0);
+    r.fluxo = fluxo;
+    return r;
+  }
+
+  /* O maior lance em que o cenário ainda bate a meta: gastar até o valor de referência (morar),
+     sobrar a margem na revenda, ou render o aluguel desejado sobre tudo o que foi gasto. */
+  function tetoParaMeta(im, prem, ctx, op) {
+    op = op || {};
+    var cen = CENARIOS.indexOf(op.cenario) >= 0 ? op.cenario : 'revender';
+    function serve(L) {
+      var o = {}; for (var k in op) o[k] = op[k]; o.lance = L;
+      var v = viabilidade(im, prem, ctx, o);
+      if (cen === 'morar') return v.aquisicao <= im.vr;
+      if (cen === 'revender') return v.roi >= prem.margem / 100;
+      return v.aluguel > 0 && v.yieldOnCost >= prem.metaAluguel / 100;
+    }
+    var a = 1, b = Math.max(im.vr, im.a, im.p, 1) * 2;
+    if (!serve(a)) return 0;
+    if (serve(b)) return b;
+    for (var n = 0; n < 60; n++) { var m = (a + b) / 2; if (serve(m)) a = m; else b = m; }
+    return a;
+  }
+
+  /* Revenda vista de nove jeitos: vendendo 10% abaixo, no valor ou 10% acima, em três prazos. */
+  function sensibilidade(im, prem, ctx, op) {
+    op = op || {};
+    var N = Math.max(1, Math.round(op.meses != null ? +op.meses : prem.meses)), base = op.venda > 0 ? +op.venda : im.vr;
+    var prazos = [Math.max(1, Math.round(N / 2)), N, Math.max(N + 1, Math.round(N * 1.5))];
+    var vendas = [-0.1, 0, 0.1];
+    return {
+      prazos: prazos, vendas: vendas,
+      linhas: vendas.map(function (dv) {
+        return prazos.map(function (m) {
+          var o = {}; for (var k in op) o[k] = op[k];
+          o.cenario = 'revender'; o.meses = m; o.venda = base * (1 + dv);
+          var v = viabilidade(im, prem, ctx, o);
+          return { lucro: v.lucro, roi: v.roi, venda: v.venda, meses: m };
+        });
+      })
+    };
+  }
+
+  /* Tabela para a hora da disputa: do preço mínimo até um pouco além do teto, quanto sobra em cada lance. */
+  function mapaDeLances(im, prem, ctx, op) {
+    op = op || {};
+    var teto = tetoParaMeta(im, prem, ctx, op), topo = Math.max(im.p * 1.02, teto * 1.12, im.p + 1000);
+    var bruto = (topo - im.p) / 7, casas = Math.pow(10, Math.max(2, Math.floor(Math.log(bruto) / Math.LN10)));
+    var passo = Math.max(500, Math.ceil(bruto / casas) * casas);
+    var lances = [im.p], L = Math.ceil((im.p + 1) / passo) * passo;
+    while (lances.length < 9 && L <= topo + passo) { lances.push(L); L += passo; }
+    if (teto > im.p) lances.push(teto);
+    lances.sort(function (a, b) { return a - b; });
+    lances = lances.filter(function (v, i) { return i === 0 || v - lances[i - 1] > passo * 0.2 || v === teto; });
+    return {
+      teto: teto, passo: passo,
+      linhas: lances.map(function (v) {
+        var o = {}; for (var k in op) o[k] = op[k]; o.lance = v;
+        var x = viabilidade(im, prem, ctx, o);
+        return { lance: v, total: x.aquisicao, lucro: x.lucro, roi: x.roi, yieldOnCost: x.yieldOnCost, eco: x.eco,
+                 noTeto: v === teto, passa: v > teto + 0.5 };
+      })
+    };
+  }
+
   var Motor = {
     PADRAO: PADRAO, REFORMA_M2: REFORMA_M2, REFORMA_NOME: REFORMA_NOME, PESOS: PESOS,
     FORTE: FORTE, BOA: BOA, RAZOAVEL: RAZOAVEL, DESCONTO_CHEIO: DESCONTO_CHEIO,
     norm: norm, completar: completar, contexto: contexto, resumir: resumir, detalhar: detalhar, simular: simular, itbiDe: itbiDe,
-    veredito: veredito, comoComprar: comoComprar
+    veredito: veredito, comoComprar: comoComprar,
+    REGRAS_DIVIDA: REGRAS_DIVIDA, CENARIOS: CENARIOS, regraDeDividas: regraDeDividas, dividas: dividasDe, financiar: financiar, tir: tir, aoAno: aoAno,
+    viabilidade: viabilidade, tetoParaMeta: tetoParaMeta, sensibilidade: sensibilidade, mapaDeLances: mapaDeLances,
+    aluguel: aluguelDe, temporada: temporadaDe
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Motor;
   else raiz.Motor = Motor;

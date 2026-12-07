@@ -4,15 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Radar de Leilões: imóveis da Caixa no Brasil</title>
+<meta name="claude:search" content="Radar de Leilões: mapa do Brasil com os imóveis à venda pela Caixa, cada um com nota, lance mínimo, desconto e a conta completa de compra. A ficha de cada imóvel traz viabilidade para revender, alugar ou morar, quem paga IPTU e condomínio atrasados, fotos, leitura da matrícula e um plano de compra. O quadro Meus imóveis acompanha cada compra por etapas, como um kanban. Página escura e branca com verde-limão, com mapa interativo e maquete 3D.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23000'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23515154' stroke-width='2'/%3E%3Cpath d='M16 16 L16 6 A10 10 0 0 1 24.7 11 Z' fill='%23b3f302'/%3E%3Ccircle cx='16' cy='16' r='2.4' fill='%23b3f302'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <script>
 /* Quem chega por um link do sistema (#radar ou #imovel-N) já abre nele, sem piscar a home. */
-if (/^#(radar|imovel-\d+)$/.test(location.hash || '')) document.documentElement.className = 'v-radar';
+if (/^#(radar|imovel-\d+|meus-imoveis)$/.test(location.hash || '')) document.documentElement.className = 'v-radar';
 </script>
 <style>
 /*{{CSS}}*/
+/*{{CSS_FICHA}}*/
 /*{{CSS_HOME}}*/
 </style>
 </head>
@@ -360,6 +362,10 @@ if (/^#(radar|imovel-\d+)$/.test(location.hash || '')) document.documentElement.
       <h1><a href="#inicio" title="Voltar para a apresentação">Radar de Leilões</a><span>Imóveis da Caixa com a conta feita</span></h1>
       <div class="selo-uf"><b>BR</b><small id="selo-data">carregando</small></div>
     </header>
+    <nav class="nav-sis" aria-label="Telas do sistema">
+      <button type="button" data-tela="radar" aria-current="page">Radar</button>
+      <button type="button" data-tela="quadro" aria-current="false">Meus imóveis<small class="num" data-conta hidden></small></button>
+    </nav>
 
     <div class="busca">
       <input id="busca" type="search" placeholder="Cidade, bairro, rua, CEP ou número do imóvel" autocomplete="off" spellcheck="false" aria-label="Buscar imóveis" aria-controls="sugestoes" aria-expanded="false">
@@ -446,6 +452,31 @@ if (/^#(radar|imovel-\d+)$/.test(location.hash || '')) document.documentElement.
     </div>
   </main>
 
+  <section id="quadro" aria-label="Meus imóveis">
+    <header class="q-topo">
+      <div class="q-marca">
+        <h1><a href="#inicio" title="Voltar para a apresentação">Radar de Leilões</a></h1>
+        <nav class="nav-sis" aria-label="Telas do sistema">
+          <button type="button" data-tela="radar" aria-current="false">Radar</button>
+          <button type="button" data-tela="quadro" aria-current="page">Meus imóveis<small class="num" data-conta hidden></small></button>
+        </nav>
+      </div>
+      <div class="q-linha">
+        <p class="q-resumo" id="q-resumo"></p>
+        <div class="q-acoes">
+          <div class="seg" role="group" aria-label="Como ver">
+            <button type="button" id="q-modo-quadro" aria-pressed="true">Quadro</button>
+            <button type="button" id="q-modo-lista" aria-pressed="false">Lista</button>
+          </div>
+          <button type="button" class="link" id="q-arquivo" aria-pressed="false" hidden></button>
+          <button type="button" class="link" id="q-baixar" hidden>Baixar em planilha</button>
+        </div>
+      </div>
+    </header>
+    <div class="q-corpo" id="q-corpo"></div>
+    <p class="q-onde" id="q-onde"></p>
+  </section>
+
   <section id="ficha" hidden tabindex="-1" aria-label="Ficha do imóvel"></section>
 
   <div class="sobre" id="sobre" hidden role="dialog" aria-modal="true" aria-labelledby="sobre-titulo">
@@ -462,7 +493,16 @@ if (/^#(radar|imovel-\d+)$/.test(location.hash || '')) document.documentElement.
 /*{{MAPA}}*/
 </script>
 <script>
+/*{{NUVEM}}*/
+</script>
+<script>
 /*{{APP}}*/
+</script>
+<script>
+/*{{FICHA}}*/
+</script>
+<script>
+/*{{CARTEIRA}}*/
 </script>
 <script>
 /*{{CENA}}*/

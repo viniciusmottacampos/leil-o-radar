@@ -53,7 +53,7 @@
     filtrados: [], lista: [], limite: 60, porLocal: new Map(), porId: new Map(),
     cidades: [], bairros: [], estados: [], cidadesDoCod: new Map(), malhaMun: [], contCod: new Map(),
     vista: '', pronto: false, falhou: '', mapaPedido: false,
-    aberto: null, lance: 0, fichaD: null, salvar: null, semMapaBase: false, raioArmado: false, raioPendente: false, congelaAte: 0, semLimites: false, realceCidade: null
+    aberto: null, lance: 0, fichaD: null, salvar: null, tela: 'radar', semMapaBase: false, raioArmado: false, raioPendente: false, congelaAte: 0, semLimites: false, realceCidade: null
   };
 
   function novoFiltro() {
@@ -155,7 +155,7 @@
   }
 
   /* ---------- as duas vistas da página: a home e o sistema */
-  function vistaDoEndereco() { return /^#(radar|imovel-\d+)$/.test(location.hash || '') ? 'radar' : 'inicio'; }
+  function vistaDoEndereco() { return /^#(radar|imovel-\d+|meus-imoveis)$/.test(location.hash || '') ? 'radar' : 'inicio'; }
   function mostrarVista(v) {
     if (E.vista === v) return;
     E.vista = v;
@@ -198,7 +198,14 @@
         anotar('lista pronta: ' + E.imoveis.length + ' imóveis');
         E.pronto = true;
         // Daqui para baixo nada pode derrubar a lista, que já está funcionando.
-        try { ligarExtras(); abrirPeloEndereco(); } catch (e) { anotar('extras: ' + (e && e.message)); }
+        try { ligarExtras(); abrirPeloEndereco(); marcarSeguidos(); } catch (e) { anotar('extras: ' + (e && e.message)); }
+        try {
+          if (window.Nuvem) Nuvem.aoMudar(function (id) {
+            if (id !== null) return;                    // chegaram os dados da conta: as notas de quem tem dívida informada mudam
+            recalcular(); aplicarFiltros(); marcarSeguidos();
+            if (E.aberto) desenharFicha();
+          });
+        } catch (e) { anotar('nuvem: ' + (e && e.message)); }
         if (E.vista === 'radar') {
           if (!E.mapaPedido) { E.mapaPedido = true; try { iniciarMapa(); } catch (e) { mapaFalhou(e); } }
         } else {
@@ -290,10 +297,22 @@
   /* "Niterói, RJ": a cidade com o estado, porque há cidades de mesmo nome em estados diferentes. */
   function ondeCurto(im) { return im.cid + ', ' + im.uf; }
 
+  /* As premissas valem para todos. A dívida que a pessoa informou na ficha vale só para aquele imóvel. */
+  function premDe(im) {
+    var it = window.Nuvem && Nuvem.item(im.i), dv = it && it.div;
+    if (!dv || (dv.iptu == null && dv.cond == null)) return E.prem;
+    var p = Object.assign({}, E.prem);
+    p.dividas = Motor.dividas(im, E.ctx, dv).comprador;
+    return p;
+  }
+  function recalcularUm(im) {
+    var r = Motor.resumir(im, premDe(im), E.ctx);
+    im.nota = r.nota; im.ecoPct = r.ecoPct; im.total = r.total;
+  }
   function recalcular() {
-    var prem = E.prem, ctx = E.ctx;
+    var ctx = E.ctx, comDados = window.Nuvem ? Nuvem.todos().length : 0;
     E.imoveis.forEach(function (im) {
-      var r = Motor.resumir(im, prem, ctx);
+      var r = Motor.resumir(im, comDados ? premDe(im) : E.prem, ctx);
       im.nota = r.nota; im.ecoPct = r.ecoPct; im.total = r.total;
     });
   }
@@ -633,6 +652,8 @@
     if (im.f) det += '<span>Financia</span>';
     if (im.nb > 1) det += '<span>' + num(im.nb) + ' neste endereço</span>';
     if (E.filtro.raio && im.dist != null) det += '<span>' + distancia(im.dist) + '</span>';
+    var it = window.Nuvem && Nuvem.item(im.i);
+    if (it && it.etapa && it.etapa !== 'desisti') det = '<span class="no-quadro">No seu quadro</span>' + det;
     return '<button class="cartao' + (E.aberto === im ? ' ativo' : '') + '" role="listitem" data-k="' + im.k + '">' + htmlNota(im) +
       '<span class="onde">' + esc(im.b) + ', ' + esc(ondeCurto(im)) + '<small>' + esc(tituloCurto(im)) + '</small></span>' +
       '<span class="valor num">' + reaisCurto(im.p) + desc + '</span>' +
@@ -838,12 +859,13 @@
     if (!E.aberto) return;
     E.aberto = null;
     $('#ficha').hidden = true;
+    if (window.Ficha) Ficha.fechou();
     avisarPalco(null, null);
     $('#app').classList.remove('com-ficha');
     if (E.mapa) E.mapa.getSource('escolhido').setData({ type: 'FeatureCollection', features: [] });
     marcarCartao();
     if (semEndereco === true) return;
-    try { if (/^#imovel-/.test(location.hash || '')) location.hash = 'radar'; } catch (e) { /* idem */ }
+    try { if (/^#imovel-/.test(location.hash || '')) location.hash = E.tela === 'quadro' ? 'meus-imoveis' : 'radar'; } catch (e) { /* idem */ }
   }
 
   function marcarCartao() {
@@ -851,9 +873,27 @@
     if (E.aberto) { var c = $('#lista .cartao[data-k="' + E.aberto.k + '"]'); if (c) c.classList.add('ativo'); }
   }
 
+  /* As duas telas do sistema: o radar (mapa e lista) e o quadro com os imóveis que a pessoa acompanha. */
+  function mostrarTela(t) {
+    if (E.tela === t) return;
+    E.tela = t;
+    $('#app').classList.toggle('no-quadro', t === 'quadro');
+    document.querySelectorAll('.nav-sis [data-tela]').forEach(function (b) { b.setAttribute('aria-current', b.getAttribute('data-tela') === t ? 'page' : 'false'); });
+    if (t === 'quadro') { if (window.Carteira) Carteira.mostrar(); }
+    else if (E.mapa) { try { E.mapa.resize(); } catch (e) { /* o mapa se ajusta sozinho depois */ } }
+  }
+  function marcarSeguidos() {
+    var n = 0;
+    if (window.Nuvem) Nuvem.todos().forEach(function (x) { if (x.v.etapa && x.v.etapa !== 'desisti') n++; });
+    document.querySelectorAll('.nav-sis [data-conta]').forEach(function (el) { el.textContent = n ? String(n) : ''; el.hidden = !n; });
+    if (E.pronto) desenharLista();
+    if (window.Carteira && E.tela === 'quadro') Carteira.mostrar();
+  }
   function abrirPeloEndereco() {
     mostrarVista(vistaDoEndereco());
-    var m = /^#imovel-(\d+)$/.exec(location.hash || '');
+    var h = location.hash || '';
+    if (h === '#meus-imoveis') mostrarTela('quadro'); else if (h === '#radar') mostrarTela('radar');
+    var m = /^#imovel-(\d+)$/.exec(h);
     if (!m) { if (E.aberto) fecharFicha(true); return false; }
     var im = E.porId.get(m[1]);
     if (!im) return false;
@@ -873,17 +913,6 @@
     var partes = im.e.split(', '), numero = /^n\.\s*(\d+)/i.exec(partes[1] || '');
     var rua = partes[0] + (numero && +numero[1] > 0 ? ', ' + numero[1] : '');
     return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(rua + ', ' + im.b.replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim() + ', ' + im.cid + ' - ' + im.uf);
-  }
-  function htmlVerRua(im) {
-    var sv = linkStreetView(im);
-    var nota = im.pz === 0 ? 'O Street View abre no ponto do número, virado para ele. A imagem é do Google e pode ser antiga.'
-      : im.pz === 1 ? 'O número exato não está no cadastro: o Street View abre no vizinho mais próximo da mesma rua. Confira a numeração na imagem.'
-      : im.pz === 2 ? 'Só a rua foi localizada: o Street View abre num ponto dela. A busca pelo endereço pode chegar mais perto do número.'
-      : 'A posição no mapa é aproximada. Procure pelo endereço e abra o Street View por lá.';
-    return '<div class="ver-rua">' +
-      (sv ? '<a class="botao sec" href="' + sv + '" target="_blank" rel="noopener noreferrer">Ver a rua no Street View</a>' : '') +
-      '<a class="botao sec' + (sv ? '' : ' inteiro') + '" href="' + linkGoogleMaps(im) + '" target="_blank" rel="noopener noreferrer">' + (sv ? 'Endereço no Google Maps' : 'Abrir o endereço no Google Maps') + '</a>' +
-      '<small>' + nota + '</small></div>';
   }
 
   function fraseResumo(im, D) {
@@ -932,29 +961,6 @@
       raias(marca('mor', D.tetoMorar, 'Teto para morar'), marca('ref', im.vr, 'Valor de referência'), 'cima1', 'cima2') +
       raias(marca('min', im.p, 'Preço mínimo'), marca('inv', D.tetoInvestir, 'Teto para investir'), 'baixo1', 'baixo2') +
       '<i class="seu-lance" id="regua-lance" style="left:' + x(E.lance).toFixed(2) + '%"></i></div>';
-  }
-
-  function linhasDaConta(im, D, s) {
-    var t = D.taxas, linha = function (nome, obs, v, classe) {
-      return '<tr' + (classe ? ' class="' + classe + '"' : '') + '><td>' + nome + (obs ? '<small>' + obs + '</small>' : '') + '</td><td>' + reais(v) + '</td></tr>';
-    };
-    var h = linha(s.lance === im.p ? 'Lance pelo preço mínimo' : 'Seu lance', '', s.lance);
-    h += linha('ITBI', num(t.itbi * 100, 1) + '% para a prefeitura' + (D.itbi && D.itbi.tabela ? ', alíquota de ' + esc(im.cid) : ', premissa'), s.itbi);
-    h += linha('Cartório', num(t.cartorio * 100, 1) + '% de escritura e registro, estimativa', s.cartorio);
-    if (D.temLeiloeiro) h += linha('Comissão do leiloeiro', num(t.leiloeiro * 100, 1) + '% nesta modalidade', s.leiloeiro);
-    if (s.reforma > 0) h += linha(Motor.REFORMA_NOME[E.prem.reforma], num(im.ar) + ' m² a ' + reais(Motor.REFORMA_M2[E.prem.reforma]) + ' por m²', s.reforma);
-    if (s.desocupacao > 0) h += linha('Desocupação', 'provisão, se estiver ocupado', s.desocupacao);
-    if (s.dividas > 0) h += linha('Dívidas que ficam com você', 'IPTU e condomínio', s.dividas);
-    h += linha('Você precisa ter', '', s.total, 'total');
-    return h;
-  }
-
-  function fraseDoLance(im, s) {
-    var a = s.ecoPct > 0 ? 'fica <b>' + pct(s.ecoPct) + ' abaixo</b> do valor de referência' : 'fica <b class="ruim">' + pct(-s.ecoPct) + ' acima</b> do valor de referência';
-    var b = s.lucro > 0
-      ? 'Revendendo pelo valor de referência em ' + plural(E.prem.meses, 'mês', 'meses') + ', sobram <b>' + reais(s.lucro) + '</b> limpos: ' + pct(s.retorno) + ' sobre o que você pôs.'
-      : 'Revendendo pelo valor de referência, você perde <b class="ruim">' + reais(-s.lucro) + '</b>.';
-    return 'Com esse lance você ' + a + '. ' + b;
   }
 
   function textoDaVocacao(v, im, D) {
@@ -1039,10 +1045,6 @@
     return h + '</div>';
   }
 
-  function campo(rotulo, chave, passo, sufixo) {
-    return '<div class="campo"><label for="p-' + chave + '">' + rotulo + (sufixo ? ' (' + sufixo + ')' : '') + '</label><input id="p-' + chave + '" data-p="' + chave + '" type="number" inputmode="decimal" min="0" step="' + passo + '" value="' + E.prem[chave] + '"></div>';
-  }
-
   /* "São Paulo, Rio de Janeiro, ... 3%; Curitiba 2,7%": as cidades com alíquota de ITBI conhecida. */
   function textoTabelaItbi() {
     var tab = (E.ref.itbi && E.ref.itbi.cidades) || {}, por = {};
@@ -1056,110 +1058,16 @@
     return partes.length ? 'Com alíquota da lei municipal: ' + partes.join('; ') + '.' : '';
   }
 
-  function htmlPremissas(aberto) {
-    var h = '<details class="premissas" id="premissas"' + (aberto ? ' open' : '') + '><summary>Mudar as premissas da conta</summary><div class="campos">';
-    h += '<div class="campo inteiro"><label for="p-reforma">Reforma</label><select id="p-reforma" data-p="reforma">' +
-      Motor.REFORMA_NOME.map(function (n, k) { return '<option value="' + k + '"' + (E.prem.reforma === k ? ' selected' : '') + '>' + n + (k ? ', ' + reais(Motor.REFORMA_M2[k]) + ' por m²' : '') + '</option>'; }).join('') + '</select></div>';
-    h += campo('Desocupação', 'desocupacao', 500, 'R$') + campo('Dívidas que ficam com você', 'dividas', 500, 'R$');
-    h += campo('ITBI nas cidades fora da tabela', 'itbiOutras', 0.1, '%') + '<p class="nota-pe">' + esc(textoTabelaItbi()) + '</p>';
-    h += campo('Cartório', 'cartorio', 0.1, '%') + campo('Leiloeiro', 'leiloeiro', 0.5, '%');
-    h += campo('Meses até revender', 'meses', 1, '') + campo('Custo por mês parado', 'custoMensal', 50, 'R$');
-    h += campo('Corretagem na revenda', 'corretagem', 0.5, '%') + campo('Imposto sobre o ganho', 'ir', 0.5, '%');
-    h += campo('Lucro que o investidor quer', 'margem', 1, '%') + campo('Dólar', 'cambio', 0.05, 'R$');
-    h += '<button class="restaurar" id="restaurar">Voltar às premissas de fábrica</button>';
-    h += '<p class="nota-pe inteiro">Mudou aqui, muda a nota e os tetos de todos os imóveis. Fica guardado só neste navegador.</p>';
-    return h + '</div></details>';
-  }
-
   function desenharFicha() {
-    var im = E.aberto;
-    if (!im) return;
-    var premAberto = !!($('#premissas') && $('#premissas').open);
-    var corpoAntigo = $('.ficha-corpo'), rolagem = corpoAntigo ? corpoAntigo.scrollTop : 0;
-    var D = Motor.detalhar(im, E.prem, E.ctx), v = D.veredito;
-    var lanceMax = Math.max(im.vr, D.tetoMorar, im.p) * 1.08;
-    var passo = lanceMax > 2e6 ? 5000 : lanceMax > 4e5 ? 1000 : 500;
-    if (!(E.lance >= im.p)) E.lance = im.p;
-    var s = Motor.simular(im, E.prem, E.ctx, E.lance);
-
-    var etqs = '<span class="etq">' + esc(MODO_CURTO[N(im.modo)] || im.modo) + '</span>';
-    etqs += im.f ? '<span class="etq bom">Aceita financiamento</span>' : '<span class="etq">Só à vista</span>';
-    if (im.v > 0) etqs += '<span class="etq">' + plural(im.v, 'vaga', 'vagas') + '</span>';
-    (im.x || []).forEach(function (x) { etqs += '<span class="etq">' + esc(x) + '</span>'; });
-    if (im.pz >= 2) etqs += '<span class="etq atencao">posição aproximada</span>';
-
-    var h = '<button class="fechar" id="fechar-ficha" aria-label="Fechar a ficha">×</button>';
-
-    // o palco: a região vista de cima, o imóvel em maquete e a conta em peças (quem desenha é o palco.js)
-    h += '<div class="ficha-corpo"><div class="ficha-palco" id="ficha-palco" data-estado="espera">' +
-      '<div class="fp-tela" id="fp-tela"></div>' +
-      '<div class="marca-3d alfinete" id="fp-pino" aria-hidden="true"><i></i></div>' +
-      '<div class="marca-3d x-label" id="fp-rot" aria-hidden="true"><i></i><span></span></div>' +
-      '<div class="fp-abas" role="tablist" aria-label="Vistas do imóvel"><button type="button" role="tab" data-v="regiao" aria-selected="false">Região</button>' +
-      '<button type="button" role="tab" data-v="imovel" aria-selected="true">Imóvel</button><button type="button" role="tab" data-v="conta" aria-selected="false">Conta</button></div>' +
-      '<div class="fp-pe"><p class="fp-legenda" id="fp-legenda">Carregando as ruas em volta…</p><div class="fp-pecas" id="fp-pecas" hidden></div></div></div>';
-
-    h += '<div class="ficha-topo">' + htmlNota(im) +
-      '<div><h2>' + esc(tituloCurto(im)) + '</h2><p>' + esc(im.e) + '</p><p>' + esc(im.b) + ', ' + esc(ondeCurto(im)) + '</p>' +
-      '<p class="veredito" style="--cor:' + TOM_COR[v.tom] + '">' + v.texto + '</p></div></div>';
-
-    h += '<div class="etiquetas">' + etqs + '</div>' + htmlVerRua(im);
-
-    h += '<div class="bloco"><h3>Vale a pena?</h3><p class="frase">' + fraseResumo(im, D) + '</p>' + htmlRegua(im, D) +
-      '<div class="dupla"><div class="caixa destaque"><small>Para morar, vá até</small><b>' + reais(D.tetoMorar) + '</b><em>Acima disso você gasta mais do que o imóvel vale.</em></div>' +
-      '<div class="caixa"><small>Para investir, vá até</small><b>' + reais(D.tetoInvestir) + '</b><em>Ainda sobra ' + num(E.prem.margem) + '% de lucro limpo na revenda.</em></div></div></div>';
-
-    h += '<div class="bloco"><h3>Quanto você precisa ter</h3>' +
-      '<div class="simula"><label for="lance">Simule um lance</label><b class="num" id="lance-v">' + reais(E.lance) + '</b>' +
-      '<input id="lance" type="range" min="' + Math.floor(im.p) + '" max="' + Math.ceil(lanceMax) + '" step="' + passo + '" value="' + Math.round(E.lance) + '"></div>' +
-      '<table class="tabela" id="conta">' + linhasDaConta(im, D, s) + '</table>' +
-      '<p class="frase-lance" id="lance-frase">' + fraseDoLance(im, s) + '</p>' +
-      (im.f ? '<p class="nota-pe">Se financiar, a entrada e as regras estão no anúncio da Caixa.</p>' : '') + '</div>';
-
-    h += '<div class="bloco"><h3>Para que este imóvel serve melhor</h3>' + D.vocacao.slice(0, 4).map(function (x) { return textoDaVocacao(x, im, D); }).join('') + '</div>';
-
-    h += '<div class="bloco"><h3>De onde vem o valor de referência</h3>' + htmlReferencia(im, D) + '</div>';
-
-    h += '<div class="bloco"><h3>Por que a nota é ' + im.nota + '</h3>' + htmlNotaPartes(im, D) + '</div>';
-
-    h += '<div class="bloco"><h3>Confira antes de dar o lance</h3><ul class="atencao-lista">' +
-      D.atencoes.map(function (a) { return '<li><i style="--cor:' + (TOM_COR[a.tom] || TOM_COR.neutro) + '"></i><div><b>' + esc(a.titulo) + '</b> <span>' + esc(a.texto) + '</span></div></li>'; }).join('') +
-      '<li><i style="--cor:' + TOM_COR.neutro + '"></i><div><b>Visite a rua</b> <span>A conta não enxerga o estado do imóvel nem a vizinhança.</span></div></li></ul></div>';
-
-    h += htmlVizinhos(im);
-    h += htmlPremissas(premAberto);
-    h += '<p class="nota-pe">Imóvel ' + esc(im.i) + (im.cep ? ', CEP ' + esc(im.cep.replace(/^(\d{5})(\d{3})$/, '$1-$2')) : '') + '. Tudo aqui é estimativa: a decisão e a conferência dos documentos são suas.</p>';
-    h += '</div>';
-
-    h += '<div class="ficha-pe"><a class="botao" href="' + linkCaixa(im) + '" target="_blank" rel="noopener noreferrer">Ver anúncio e dar lance na Caixa</a>' +
-      '<div class="dupla-b"><button class="botao sec" id="em-volta">Buscar em volta, 2 km</button><button class="botao sec" id="copiar">Copiar resumo</button></div>' +
-      '<small>Fotos, edital e matrícula estão no anúncio da Caixa.</small></div>';
-
-    var f = $('#ficha');
-    f.innerHTML = h;
-    var corpo = $('.ficha-corpo', f);
-    if (corpo) corpo.scrollTop = rolagem;
-    E.fichaD = D;
-    avisarPalco(im, D);
+    if (window.Ficha) Ficha.desenhar();
   }
   /* O palco 3D da ficha mora em outro arquivo: ele fica sabendo por aqui quando a ficha é desenhada ou fechada. */
   function avisarPalco(im, D) {
     try { document.dispatchEvent(new CustomEvent('radar-ficha', { detail: { im: im, D: D } })); } catch (e) { /* sem palco, a ficha segue */ }
   }
 
-  function atualizarLance() {
-    var im = E.aberto, D = E.fichaD;
-    if (!im || !D) return;
-    var s = Motor.simular(im, E.prem, E.ctx, E.lance);
-    $('#lance-v').textContent = reais(E.lance);
-    $('#conta').innerHTML = linhasDaConta(im, D, s);
-    $('#lance-frase').innerHTML = fraseDoLance(im, s);
-    var e = escalaDaRegua(im, D);
-    $('#regua-lance').style.left = Math.max(0, Math.min(100, (E.lance - e.a) / (e.b - e.a) * 100)).toFixed(2) + '%';
-  }
-
   function resumoEmTexto(im) {
-    var D = Motor.detalhar(im, E.prem, E.ctx), s = D.noMinimo;
+    var D = Motor.detalhar(im, premDe(im), E.ctx), s = D.noMinimo;
     var l = [];
     l.push(tituloCurto(im) + ', ' + im.b + ', ' + ondeCurto(im));
     l.push(im.e);
@@ -1175,8 +1083,8 @@
     return l.join('\n');
   }
 
-  function copiar(texto) {
-    var avisa = function (ok) { avisar(ok ? 'Resumo copiado' : 'Não deu para copiar neste navegador'); };
+  function copiar(texto, certo) {
+    var avisa = function (ok) { avisar(ok ? (certo || 'Resumo copiado') : 'Não deu para copiar neste navegador'); };
     var reserva = function () {
       var t = document.createElement('textarea');
       t.value = texto; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0';
@@ -1205,7 +1113,7 @@
     var precisao = ['número ou lote exato', 'número próximo ou quadra', 'rua', 'bairro', 'cidade'];
     var linhas = [cab.join(';')];
     E.lista.forEach(function (im) {
-      var D = Motor.detalhar(im, E.prem, E.ctx);
+      var D = Motor.detalhar(im, premDe(im), E.ctx);
       linhas.push([im.i, im.uf, im.cid, im.b, im.e, im.tipo, im.ar, im.q, im.v, im.modo, im.f ? 'sim' : 'não',
         im.p, im.a, im.vr, D.noMinimo.total, D.resumo.ecoPct * 100, D.tetoMorar, D.tetoInvestir,
         D.aluguel ? D.aluguel.valor : '', im.nota, D.veredito.texto, precisao[im.pz], { num: im.la }, { num: im.lo }, linkCaixa(im), linkStreetView(im)].map(celula).join(';'));
@@ -1252,14 +1160,17 @@
     var rent = r.rentabilidade_aluguel_aa, pad = rent.padrao, tp = r.temporada.cidades['RJ|RIO DE JANEIRO'], nEst = Object.keys(m.estados || {}).length;
     var h = '<h2 id="sobre-titulo">Como a conta é feita</h2>' +
       '<p>O Radar pega a lista pública de imóveis da Caixa, põe cada um no mapa e faz a conta que o anúncio não faz: quanto você gasta de verdade, até onde vale dar lance e para que o imóvel serve.</p>' +
-      '<h3>Os imóveis</h3><p>' + num(tot) + ' imóveis em ' + num(m.cidades.length) + ' cidades de ' + (nEst === 27 ? 'todos os 27 estados' : num(nEst) + ' estados') + ', da lista nacional gerada pela Caixa em ' + esc(d) + '. Fotos, edital e matrícula ficam no anúncio da Caixa, a um clique da ficha. Para ver a fachada, a ficha abre o Street View do Google no ponto do imóvel.</p>' +
+      '<h3>Os imóveis</h3><p>' + num(tot) + ' imóveis em ' + num(m.cidades.length) + ' cidades de ' + (nEst === 27 ? 'todos os 27 estados' : num(nEst) + ' estados') + ', da lista nacional gerada pela Caixa em ' + esc(d) + '. Fotos, edital e matrícula ficam no anúncio da Caixa, a um clique da ficha. Para ver a fachada, a aba Fotos abre o Street View e o satélite do Google no ponto do imóvel, e guarda as fotos que forem adicionadas aqui.</p>' +
       '<h3>Onde cada um fica</h3><p>Os endereços foram localizados com o cadastro de endereços do Censo 2022, do IBGE: ' + p(0) + ' no número ou no lote exato, ' + p(1) + ' no número mais próximo da mesma rua ou na quadra, ' + p(2) + ' na rua, ' + p(3) + ' no bairro e ' + p(4) + ' só na cidade. Posição aproximada aparece com contorno vazado.</p>' +
       '<h3>Valor de referência</h3><p>É o menor entre a avaliação da Caixa e o valor pelos parecidos da própria lista: imóveis do mesmo tipo no mesmo endereço ou, na mesma rua e bem perto, com os mesmos quartos e tamanho parecido. Sem parecidos, vale a avaliação da Caixa. Ainda não entram anúncios de mercado.</p>' +
-      '<h3>Quanto você gasta</h3><p>Lance, ITBI (' + esc(textoTabelaItbi().replace(/\.$/, '')) + '; ' + num(E.prem.itbiOutras, 1) + '% nas outras cidades), cartório (' + num(E.prem.cartorio, 1) + '%), comissão do leiloeiro (' + num(E.prem.leiloeiro, 1) + '%, só em leilão e licitação aberta), reforma por metro quadrado, provisão para desocupação e dívidas. Você muda cada número na ficha.</p>' +
+      '<h3>Quanto você gasta</h3><p>Lance, ITBI (' + esc(textoTabelaItbi().replace(/\.$/, '')) + '; ' + num(E.prem.itbiOutras, 1) + '% nas outras cidades), cartório (' + num(E.prem.cartorio, 1) + '%), comissão do leiloeiro (' + num(E.prem.leiloeiro, 1) + '%, só em leilão e licitação aberta), reforma por metro quadrado, provisão para desocupação e as dívidas que ficam com você. Você muda cada número na aba Viabilidade.</p>' +
+      '<h3>Dívidas de IPTU e condomínio</h3><p>Em leilão e licitação, o que estiver atrasado fica com o comprador. Na venda online e na compra direta, o anúncio costuma dizer: condomínio com o comprador até ' + num(((r.regras_caixa || {}).despesas || {}).teto_pct || 10) + '% da avaliação, e a Caixa paga o resto; IPTU e taxas com o comprador se forem menores que esse valor, e por conta da Caixa se passarem. A regra é de cada anúncio: confirme no bloco “Regras para pagamento das despesas”. Enquanto você não informa os valores na aba Dívidas, a conta usa a provisão das premissas.</p>' +
+      '<h3>Viabilidade</h3><p>Revender: a conta anda mês a mês, com o custo de manter o imóvel parado, a corretagem e o imposto sobre o ganho; o retorno ao ano é a taxa interna de retorno. Alugar: aluguel menos o tempo vazio e a administração, sobre tudo o que você gasta. Financiado: tabela SAC ou Price, sem TR, seguros e tarifas, que mudam a parcela de verdade.</p>' +
       '<h3>Até onde dar lance</h3><p>Para morar: o lance em que o gasto total empata com o valor de referência. Para investir: o lance em que ainda sobra o lucro que você escolheu depois de corretagem, meses parado e imposto sobre o ganho.</p>' +
       '<h3>Aluguel e temporada</h3><p>Onde existe preço público de aluguel por metro quadrado no bairro, ele é usado. No resto, o Radar aplica o rendimento médio de aluguel da cidade, nas ' + num(Object.keys(rent.cidades).length) + ' cidades que o ' + esc(pad.fonte.split(',')[0]) + ' acompanha (' + esc(pad.mes) + '), ou a média delas, ' + num(pad.v, 2) + '% ao ano, nas outras, sempre sobre o valor de referência. Temporada usa a média da cidade do Rio (' + esc(tp.fonte) + ', ' + esc(tp.mes) + ': ' + num(tp.anuncios) + ' anúncios, ' + num(tp.ocupacao) + '% de ocupação) e só aparece em bairros turísticos.</p>' +
       '<h3>A nota</h3><p>De 0 a 100: ' + Motor.PESOS.preco + ' pontos para o preço frente ao valor de referência, ' + Motor.PESOS.confianca + ' para a confiança nessa referência, ' + Motor.PESOS.facilidade + ' para a facilidade de compra e ' + Motor.PESOS.liquidez + ' para a facilidade de revenda. De ' + Motor.FORTE + ' para cima é oportunidade forte.</p>' +
-      '<h3>O que a conta não vê</h3><ul><li>Se o imóvel está ocupado e quanto custa desocupar.</li><li>Dívidas de IPTU e condomínio e quem paga cada uma.</li><li>O estado de conservação e a vizinhança.</li><li>O que está na matrícula: penhoras, ações, restrições.</li></ul>' +
+      '<h3>Meus imóveis</h3><p>O que você acompanha (etapa, teto, dívidas, lista de conferência e notas) fica guardado na sua conta do Claude, quando a página abre com ela, ou só neste navegador. A leitura da matrícula é feita pelo Claude, na sua conta, com o arquivo que você escolher, e pode errar.</p>' +
+      '<h3>O que a conta não vê</h3><ul><li>Se o imóvel está ocupado e quanto custa desocupar.</li><li>Quanto o imóvel deve de IPTU e de condomínio, até você informar.</li><li>O estado de conservação e a vizinhança.</li><li>O que está na matrícula, até você mandar ler: penhoras, ações, restrições.</li></ul>' +
       '<p>Use o Radar para achar e comparar. Antes do lance, leia o edital e a matrícula e, se puder, visite.</p>' +
       '<button class="botao" id="fechar-sobre">Entendi</button>' +
       '<details class="tecnico"><summary>Detalhes técnicos</summary><p>Se algo não abrir, copie o texto abaixo e mande para quem cuida do Radar.</p><pre id="diario"></pre></details>';
@@ -1390,33 +1301,13 @@
       if (E.mapa) E.mapa.fitBounds(BRASIL_LIMITES, { padding: margens(), duration: movimentoCurto ? 0 : 900 });
     });
 
-    var ficha = $('#ficha');
-    ficha.addEventListener('click', function (e) {
-      if (e.target.closest('#fechar-ficha')) { fecharFicha(); return; }
-      var viz = e.target.closest('.vizinhos button');
-      if (viz) { abrirFicha(E.imoveis[+viz.dataset.k], { semMover: true }); return; }
-      if (e.target.closest('#ver-ponto')) { E.filtro.ponto = E.aberto.loc; aplicarFiltros(); E.semLimites = true; atualizarLista(true); return; }
-      if (e.target.closest('#copiar')) { copiar(resumoEmTexto(E.aberto)); return; }
-      if (e.target.closest('#em-volta')) {
-        var im = E.aberto;
-        $('#raio-km').value = 3; rotulosDasFaixas();
-        definirRaio(im.la, im.lo);
-        return;
-      }
-      if (e.target.closest('#restaurar')) { E.prem = Object.assign({}, Motor.PADRAO); premissasMudaram(); }
-    });
-    ficha.addEventListener('input', function (e) {
-      if (e.target.id === 'lance') { E.lance = +e.target.value; atualizarLance(); }
-    });
-    ficha.addEventListener('change', function (e) {
-      var k = e.target.dataset && e.target.dataset.p;
-      if (!k) return;
-      var v = parseFloat(String(e.target.value).replace(',', '.'));
-      if (!isFinite(v) || v < 0) { e.target.value = E.prem[k]; return; }
-      if (k === 'reforma') v = Math.min(3, Math.max(0, Math.round(v)));
-      if (k === 'cambio' && v <= 0) { e.target.value = E.prem[k]; return; }
-      E.prem[k] = v;
-      premissasMudaram();
+    document.querySelectorAll('.nav-sis').forEach(function (nav) {
+      nav.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-tela]');
+        if (!b) return;
+        if (E.aberto) fecharFicha(true);
+        location.hash = b.getAttribute('data-tela') === 'quadro' ? 'meus-imoveis' : 'radar';
+      });
     });
 
     document.addEventListener('keydown', function (e) {
@@ -1466,8 +1357,8 @@
     E: E, PRECOS: PRECOS, fmt: { reais: reais, num: num, pct: pct, curto: reaisCurto, plural: plural, esc: esc },
     titulo: tituloCurto, modo: function (im) { return MODO_CURTO[N(im.modo)] || im.modo; }, onde: ondeCurto,
     chaveCidade: function (im) { return E.ctx.cidadesN[im.c]; },
-    detalhar: function (im) { return Motor.detalhar(im, E.prem, E.ctx); },
-    simular: function (im, lance) { return Motor.simular(im, E.prem, E.ctx, lance); },
+    detalhar: function (im) { return Motor.detalhar(im, premDe(im), E.ctx); },
+    simular: function (im, lance) { return Motor.simular(im, premDe(im), E.ctx, lance); },
     cartao: htmlCartao, notaPartes: htmlNotaPartes, resumo: resumoEmTexto, linkCaixa: linkCaixa, linkStreetView: linkStreetView, escala: escalaDaRegua,
     regua: function (im, D) {
       var antes = E.lance;
@@ -1479,7 +1370,19 @@
     abrir: function (id) { location.hash = 'imovel-' + id; },
     buscar: buscarDaHome, filtrar: filtrarDaHome,
     regiao: function (s) { limparTudo(); escolherRegiao(s); location.hash = 'radar'; },
-    sobre: function () { location.hash = 'radar'; abrirSobre(); }
+    sobre: function () { location.hash = 'radar'; abrirSobre(); },
+    premDe: premDe,
+    /* Para a ficha e o quadro, que moram em outros arquivos. */
+    i: {
+      E: E, N: N, fmt: { reais: reais, num: num, pct: pct, curto: reaisCurto, plural: plural, esc: esc },
+      MODO_CURTO: MODO_CURTO, GRUPO_NOME: GRUPO_NOME, TOM_COR: TOM_COR,
+      tituloCurto: tituloCurto, ondeCurto: ondeCurto, htmlNota: htmlNota, linkCaixa: linkCaixa, linkStreetView: linkStreetView, linkGoogleMaps: linkGoogleMaps,
+      fraseResumo: fraseResumo, htmlRegua: htmlRegua, textoDaVocacao: textoDaVocacao, htmlReferencia: htmlReferencia, htmlNotaPartes: htmlNotaPartes,
+      htmlVizinhos: htmlVizinhos, textoTabelaItbi: textoTabelaItbi, resumoEmTexto: resumoEmTexto, copiar: copiar, avisar: avisar,
+      premDe: premDe, recalcularUm: recalcularUm, premissasMudaram: premissasMudaram, marcarSeguidos: marcarSeguidos,
+      abrirFicha: abrirFicha, fecharFicha: fecharFicha, aplicarFiltros: aplicarFiltros, atualizarLista: atualizarLista,
+      definirRaio: definirRaio, rotulosDasFaixas: rotulosDasFaixas, avisarPalco: avisarPalco, baixar: function () { return E.salvar; }
+    }
   };
   window.Radar = {
     quando: function (f, seFalhar) { if (E.pronto) f(API); else if (E.falhou) { if (seFalhar) seFalhar(E.falhou); } else esperando.push([f, seFalhar]); },

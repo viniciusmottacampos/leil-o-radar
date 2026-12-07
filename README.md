@@ -40,9 +40,12 @@ motor/
   montar_dados.py        junta lista e coordenadas e calcula o valor de referência
   referencias-br.json    venda, aluguel, rentabilidade, ITBI e temporada: números públicos, com fonte e mês
 app/
-  src/                   a página, em duas vistas no mesmo arquivo:
+  src/                   a página, em três vistas no mesmo arquivo:
                            sistema: index.html, style.css, motor.js (contas), mapa.js, app.js,
-                                    palco.js (o palco 3D da ficha)
+                                    ficha.js + ficha.css (a ficha como lote, com as cinco abas),
+                                    palco.js (o palco 3D da ficha),
+                                    carteira.js (o quadro Meus imóveis),
+                                    nuvem.js (o que cada pessoa guarda, as fotos e a leitura por IA)
                            home:    home.css, home.js
                            cena.js: a cena 3D, uma só para a home e para a ficha
   montar.py              junta tudo num index.html pronto para publicar
@@ -62,7 +65,7 @@ Um arquivo só (`index.html`) mais dados em JSON. Roda em qualquer hospedagem
 de arquivos estáticos. Está publicada como artefato do Claude (a versão do
 Brasil num artefato próprio; as duas versões só do RJ continuam nos delas).
 
-São duas vistas no mesmo arquivo, trocadas pelo endereço:
+São três vistas no mesmo arquivo, trocadas pelo endereço:
 
 - **Home** (sem nada depois do `#`): a apresentação, em três palcos de 3D.
   - *A história*, presa à rolagem: abre no Brasil inteiro, com os 22 mil pontos
@@ -87,12 +90,36 @@ São duas vistas no mesmo arquivo, trocadas pelo endereço:
 - **Sistema** (`#radar` para a lista, `#imovel-NÚMERO` para uma ficha): mapa do
   país, busca (estado, cidade, bairro, rua, CEP ou número), filtros, lista e
   ficha. De longe, o mapa pinta os estados pela quantidade de imóveis e um
-  clique filtra o estado; mais perto, os municípios. A ficha abre com um palco 3D no lugar da foto
-  que a lista não traz, com três vistas: *Região* (as ruas de verdade vistas de
-  cima, com os outros imóveis da lista), *Imóvel* (a maquete do tipo certo:
-  prédio com o andar aceso, casa ou terreno) e *Conta* (a maquete em peças,
-  cada peça com o seu custo). Sem aceleração gráfica, mostra a região num
-  desenho plano.
+  clique filtra o estado; mais perto, os municípios.
+
+  A ficha é um **lote de leilão**. Em cima, em preto: a imagem (as fotos, quando
+  há, ou o palco 3D), o lance mínimo, o selo com o desconto sobre a avaliação,
+  a conta em três números (gasto com tudo, quanto vale, quanto sobra), a etapa
+  da venda na Caixa (leilão, licitação, venda online, compra direta) e a regra
+  de quem leva. Embaixo, cinco abas, sempre à mão:
+  - *Resumo*: vale a pena, para que serve, o que conferir.
+  - *Viabilidade*: revender, alugar, temporada ou morar; à vista ou financiado
+    (SAC ou Price); o lance num controle deslizante; lucro, retorno ao ano (taxa
+    interna de retorno), prazo de retorno, rendimento sobre o custo; a tabela
+    "se o lance for" até o teto; e a grade de venda por prazo.
+  - *Dívidas*: quem paga o IPTU e o condomínio atrasados pela regra da
+    modalidade, com os valores que a pessoa informa entrando na conta e na
+    nota; o caminho para descobrir (matrícula, prefeitura, corretor ou
+    administradora); e a leitura da matrícula pelo Claude.
+  - *Fotos*: as fotos guardadas para o imóvel e os atalhos para o anúncio, o
+    Street View e o satélite.
+  - *Meu plano*: etapa, teto de lance, lista de conferência, previsto e
+    realizado (depois de arrematar) e diário.
+
+  O palco 3D tem três vistas: *Região* (as ruas de verdade vistas de cima, com
+  os outros imóveis da lista), *Imóvel* (a maquete do tipo certo: prédio com o
+  andar aceso, casa ou terreno) e *Conta* (a maquete em peças, cada peça com o
+  seu custo). Sem aceleração gráfica, mostra a região num desenho plano.
+- **Meus imóveis** (`#meus-imoveis`): o quadro de quem está comprando. Cada
+  imóvel acompanhado é um cartão; as colunas são as etapas (De olho,
+  Analisando, Lance dado, Arrematei, Papelada e posse, Reforma, Vendido ou
+  alugado; Desisti fica arquivado). Arrastar muda a etapa. Tem modo lista e
+  planilha.
 
 A primeira versão da home (a casa que se monta e explode) está guardada no ramo
 `home-v1`.
@@ -101,10 +128,11 @@ O visual segue um design system só, declarado no começo do `style.css`:
 branco e cinza para ler, preto nos palcos e no mapa, verde `#b3f302` para ação
 e oportunidade. Em aparelhos da Apple a fonte é a do sistema; nos outros, Inter.
 
-As duas bibliotecas de fora, MapLibre GL JS 4.7.1 (mapa) e three.js r128
-(cena 3D), vêm de CDN com versão fixada e soma de conferência. Cada uma só é
-baixada quando é preciso: a do mapa ao abrir o sistema, a da cena na home ou ao
-abrir a primeira ficha. A tela 3D é uma só e muda de dono (a história, o cartão
+As bibliotecas de fora, MapLibre GL JS 4.7.1 (mapa), three.js r128 (cena 3D)
+e PDF.js 3.11.174 (para abrir a matrícula em PDF), vêm de CDN com versão fixada
+e soma de conferência. Cada uma só é baixada quando é preciso: a do mapa ao
+abrir o sistema, a da cena na home ou ao abrir a primeira ficha, a do PDF
+quando a pessoa escolhe uma matrícula para ler. A tela 3D é uma só e muda de dono (a história, o cartão
 aberto da sanfona, o peça por peça ou a ficha). Sem aceleração gráfica (WebGL),
 a home vira texto corrido, a ficha mostra o desenho plano e o sistema mostra a
 lista e explica como ligar o mapa.
@@ -124,9 +152,14 @@ node app/testes/motor.test.js PASTA/data
 # 4. conferir a página no Chrome sem janela (uma vez: cd app/testes && npm install)
 cd app/testes
 node pagina.test.mjs PASTA FOTOS      # o sistema e o palco 3D da ficha
+node ficha.test.mjs PASTA FOTOS       # o lote, as abas, as dívidas, o quadro, as fotos e a leitura da matrícula
 node home.test.mjs PASTA              # a home (história, sanfona, peça por peça) e a passagem para o sistema
 node abertura.test.mjs PASTA          # o sistema em condições ruins
 ```
+
+O `ficha.test.mjs` usa `claude-falso.js`, um dublê dos recursos que só existem
+com a página publicada (conta, banco, arquivos e Claude), e serve a página com
+a mesma política de segurança do artefato.
 
 Os testes de página rodam de dentro de `app/testes`, que tem o seu próprio
 `package.json` (Chrome instalado em `/usr/bin/google-chrome`). O
@@ -183,8 +216,52 @@ própria, e se não vier a página avisa o motivo e segue funcionando. O teste
 em segundo plano, biblioteca do mapa que não chega) para garantir isso.
 
 Todas as premissas ficam em `app/src/motor.js` e podem ser mudadas por quem
-usa, na própria página. O que a conta não vê: ocupação, dívidas, estado de
-conservação, vizinhança e o que está na matrícula.
+usa, na própria página. O que a conta não vê sozinha: ocupação, o valor das
+dívidas (até a pessoa informar), estado de conservação, vizinhança e o que
+está na matrícula (até a pessoa mandar ler).
+
+### Dívidas, viabilidade e o que cada pessoa guarda
+
+- **Quem paga as dívidas** (`Motor.dividas`, regras em
+  `motor/referencias-br.json`, `regras_caixa.despesas`): em leilão e licitação,
+  tudo com o comprador. Na venda online e na compra direta, o padrão é o do
+  bloco "Regras para pagamento das despesas" dos anúncios: condomínio com o
+  comprador até 10% da avaliação, a Caixa paga o que passar; IPTU e taxas com o
+  comprador se forem menores que 10% da avaliação, por conta da Caixa se
+  passarem. A regra é de cada anúncio, então a pessoa pode trocar (regra do
+  anúncio, tudo com você, a Caixa paga).
+- **Viabilidade** (`Motor.viabilidade`): fluxo mês a mês. Revender: custo de
+  manter parado, parcelas (se financiado), corretagem, saldo devedor e imposto
+  sobre o ganho; lucro, retorno sobre o dinheiro posto e taxa interna de
+  retorno ao ano. Alugar e temporada: aluguel menos tempo vazio e
+  administração; rendimento sobre o custo, sobre o valor do imóvel, prazo de
+  retorno e taxa interna com a venda no fim do horizonte. `Motor.tetoParaMeta`
+  acha o lance máximo por bisseção; `Motor.mapaDeLances` e
+  `Motor.sensibilidade` montam as tabelas. Financiamento sem TR, seguros e
+  tarifas.
+- **O que cada pessoa guarda** (`nuvem.js`): etapa, teto, dívidas, lista de
+  conferência, notas, o realizado e a leitura da matrícula, por imóvel. Na
+  página publicada como artefato, com a pessoa identificada e com permissão de
+  escrita, vai para a área particular dela (`data/users/<id>/im-<número>`);
+  nos outros casos, fica no navegador (`localStorage`). As fotos são arquivos
+  da página (só quem edita envia; todos veem), listadas em `fotos/im-<número>`.
+- **Leitura da matrícula** (`ficha.js`): a pessoa escolhe o PDF ou fotos das
+  páginas; PDF com texto vai como texto, PDF escaneado vira imagens (cada
+  página em duas metades, para a letra ficar legível). O Claude devolve os
+  ônus, a inscrição do imóvel na prefeitura e alertas, e a ficha trata tudo
+  como texto. É apoio à leitura, não substitui conferir o documento.
+
+O artefato declara os recursos `downloads`, `db`, `user`, `assets` e `sample`
+(com imagens). Fora de um artefato (por exemplo, hospedado como arquivo
+estático), a página funciona sem eles: guarda no navegador e esconde fotos e
+leitura por IA.
+
+Limites conhecidos: a página não consulta sozinha o IPTU nem o condomínio
+(depende de API paga por prefeitura e de servidor próprio, ver a pesquisa em
+`docs/pesquisa-dividas-e-fotos.md`); imagem de outro endereço (Street View,
+foto do anúncio) não carrega dentro do artefato, só por link; um imóvel que
+sai da lista da Caixa continua no quadro, com o que foi anotado, mas a ficha
+dele não abre mais.
 
 ## Como a lista entra aqui
 

@@ -211,8 +211,9 @@
     if (o && o[2]) { F.pino.style.transform = 'translate3d(' + o[0].toFixed(1) + 'px,' + o[1].toFixed(1) + 'px,0)'; F.pino.style.opacity = c01((F.reg - 0.5) * 2); } else F.pino.style.opacity = 0;
     if (visivel && (!parado || girando || F.arrasto || (F.vista === 'regiao' && !calmo) || (F.vista === 'conta' && !F.fixo && !calmo))) pedir();
   }
+  function comFoto() { return !!(F && F.caixa && F.caixa.getAttribute('data-midia') === 'foto'); }   // as fotos cobrem a maquete
   function naTela() {
-    if (d.hidden || !F || !F.caixa.isConnected) return false;
+    if (d.hidden || !F || !F.caixa.isConnected || comFoto()) return false;
     var r = F.caixa.getBoundingClientRect();
     return r.bottom > 40 && r.top < (window.innerHeight || 800) && r.width > 0;
   }
@@ -226,9 +227,10 @@
       if (!b || !F) return;
       if (b.hasAttribute('data-v')) irPara(b.getAttribute('data-v'));
       else if (b.hasAttribute('data-p')) { escolher(b.getAttribute('data-p'), true); pedir(); }
+      else if (b.hasAttribute('data-midia')) setTimeout(pedir, 0);      // voltou das fotos para a maquete: a cena retoma
     });
     caixa.addEventListener('pointerdown', function (e) {
-      if (!F || !F.pronto || e.button || (e.target.closest && e.target.closest('button'))) return;
+      if (!F || !F.pronto || e.button || (e.target.closest && e.target.closest('button')) || comFoto()) return;
       F.arrasto = { x: e.clientX, y: e.clientY, andou: 0 }; F.tocou = true;
       caixa.classList.add('grab');
       pedir();
@@ -256,7 +258,7 @@
       pedir();
     };
     caixa.addEventListener('pointerup', soltar); caixa.addEventListener('pointercancel', soltar); caixa.addEventListener('pointerleave', soltar);
-    var corpo = caixa.parentNode;
+    var corpo = (caixa.closest && caixa.closest('.ficha-corpo')) || caixa.parentNode;
     if (corpo && corpo.addEventListener) corpo.addEventListener('scroll', pedir, { passive: true });
   }
   d.addEventListener('visibilitychange', function () { if (!d.hidden) pedir(); });

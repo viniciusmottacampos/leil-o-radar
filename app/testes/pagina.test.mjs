@@ -121,7 +121,9 @@ confere(r.f === r.go && r.todosGO && r.regiao && r.regiao.uf === 'GO' && /, GO$/
 await pg.evaluate(() => { const o = __E.imoveis.find(i => i.uf === 'SP' && i.cid === 'São Paulo' && i.pz === 0 && i.g === 0); location.hash = 'imovel-' + o.i; });
 await pg.waitForFunction(() => document.querySelector('#ficha-palco') && document.querySelector('#ficha-palco').getAttribute('data-estado') === 'pronto', { timeout: 30000 });
 await espera(2500);
-r = await pg.evaluate(() => ({ uf: __E.aberto && __E.aberto.uf, onde: document.querySelector('.ficha-topo').innerText, itbi: [...document.querySelectorAll('.conta tr, table tr')].map(t => t.innerText).find(t => /^ITBI/.test(t)) || '',
+await pg.evaluate(() => document.querySelector('#aba-viabilidade').click());
+await espera(300);
+r = await pg.evaluate(() => ({ uf: __E.aberto && __E.aberto.uf, onde: document.querySelector('.lote-info').innerText, itbi: [...document.querySelectorAll('#conta tr')].map(t => t.innerText).find(t => /^ITBI/.test(t)) || '',
   maq: __palco.estado().maq && __palco.estado().maq.tipo }));
 console.log('ficha SP', JSON.stringify(r));
 confere(r.uf === 'SP' && /São Paulo, SP/.test(r.onde) && r.maq === 'apto', 'ficha de um apartamento em São Paulo abre com o palco 3D e a UF no endereço');
@@ -137,16 +139,18 @@ await espera(1200); await parado(pg); await espera(300);
 // ficha
 await pg.click('#lista .cartao');
 await espera(1400); await parado(pg); await espera(500);
-r = await pg.evaluate(() => { const f = document.querySelector('#ficha'); return { aberta: !f.hidden, titulo: f.querySelector('h2').innerText, blocos: [...f.querySelectorAll('.bloco h3')].map(h => h.innerText), total: f.querySelector('#conta tr.total td:last-child').innerText,
-  hash: location.hash, rotulos: [...f.querySelectorAll('.regua .rot')].map(x => x.innerText), link: f.querySelector('a.botao').href, largura: f.querySelector('.ficha-corpo').scrollWidth - f.querySelector('.ficha-corpo').clientWidth }; });
+r = await pg.evaluate(() => { const f = document.querySelector('#ficha'), im = __E.aberto, R = v => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }).format(Math.round(v));
+  return { aberta: !f.hidden, titulo: f.querySelector('h2').innerText, blocos: [...f.querySelectorAll('.bloco h3')].map(h => h.innerText), abas: [...f.querySelectorAll('#abas [role="tab"]')].map(b => b.textContent.trim()),
+  escolhida: f.querySelector('#abas [aria-selected="true"]').dataset.aba, preco: f.querySelector('.lote-preco b').innerText === R(im.p), etapa: f.querySelectorAll('.caminho li.agora').length, conta: f.querySelectorAll('#lote-conta > div').length,
+  hash: location.hash, rotulos: [...f.querySelectorAll('.regua .rot')].map(x => x.innerText), link: f.querySelector('.ficha-pe a.botao').href, largura: f.querySelector('.ficha-corpo').scrollWidth - f.querySelector('.ficha-corpo').clientWidth }; });
 console.log('ficha', JSON.stringify(r));
-confere(r.aberta && r.blocos.length >= 6 && /^#imovel-\d+$/.test(r.hash) && r.largura <= 0, 'ficha abre com os blocos, endereço próprio e sem rolagem lateral');
-const totalAntes = r.total;
+confere(r.aberta && r.preco && r.etapa === 1 && r.conta === 3 && r.abas.length === 5 && r.escolhida === 'resumo' && r.blocos.length >= 3 && /^#imovel-\d+$/.test(r.hash) && r.largura <= 0 && /venda-imoveis\.caixa\.gov\.br/.test(r.link),
+  'ficha abre como lote (preço mínimo, etapa da venda, conta em três números), com as cinco abas, endereço próprio e sem rolagem lateral');
 // o palco 3D da ficha: abre com a maquete, troca de vista e mostra a conta em peças
 await pg.waitForFunction(() => document.querySelector('#ficha-palco').getAttribute('data-estado') === 'pronto', { timeout: 30000 });
 await espera(2600);
 r = await pg.evaluate(() => { const c = document.querySelector('#ficha-palco'), t = document.querySelector('#gl'); return { dentro: t.parentNode.id, larg: t.width > 100 && t.height > 100, vista: c.querySelector('.fp-abas [aria-selected="true"]').dataset.v, leg: c.querySelector('#fp-legenda').textContent,
-  quem: Cena.situacao.quem, id: Cena.situacao.id === __E.aberto.i, maq: __palco.estado().maq.tipo, grupo: __E.aberto.g, topo: c.getBoundingClientRect().top, titulo: document.querySelector('.ficha-topo').getBoundingClientRect().top > c.getBoundingClientRect().bottom - 2 }; });
+  quem: Cena.situacao.quem, id: Cena.situacao.id === __E.aberto.i, maq: __palco.estado().maq.tipo, grupo: __E.aberto.g, topo: c.getBoundingClientRect().top, titulo: document.querySelector('.lote-info').getBoundingClientRect().top > c.getBoundingClientRect().bottom - 2 }; });
 console.log('palco', JSON.stringify(r));
 confere(r.dentro === 'fp-tela' && r.larg && r.vista === 'imovel' && r.quem === 'ficha' && r.id && /aquete ilustrativa/.test(r.leg) && r.titulo, 'a ficha abre com o palco 3D: maquete do imóvel no topo e o título logo abaixo');
 confere((r.grupo === 1 && r.maq === 'casa') || (r.grupo === 2 && r.maq === 'terreno') || ((r.grupo === 0 || r.grupo === 3) && r.maq === 'apto'), 'a maquete é do tipo do imóvel');
@@ -170,11 +174,16 @@ confere(r.reg > 0.95 && r.pecas && (r.viz ? r.leg.includes(String(r.viz)) && /da
 await pg.screenshot({ path: path.join(fotos, '3c-ficha-regiao.png') });
 await pg.evaluate(() => document.querySelector('.fp-abas [data-v="conta"]').click());
 await espera(1200);
-// simular lance
+// simular lance, na aba Viabilidade
+await pg.evaluate(() => document.querySelector('#aba-viabilidade').click());
+await espera(300);
+const totalAntes = await pg.evaluate(() => document.querySelector('#conta tr.total td:last-child').innerText);
 await pg.evaluate(() => { const s = document.querySelector('#lance'); s.value = +s.min + (+s.max - +s.min) * 0.5; s.dispatchEvent(new Event('input', { bubbles: true })); });
-r = await pg.evaluate(() => ({ total: document.querySelector('#conta tr.total td:last-child').innerText, frase: document.querySelector('#lance-frase').innerText, lance: document.querySelector('#lance-v').innerText, x: document.querySelector('#regua-lance').style.left }));
+r = await pg.evaluate(() => { const R = v => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }).format(Math.round(v)), v = Motor.viabilidade(__E.aberto, __E.prem, __E.ctx, { cenario: 'revender', lance: __E.lance });
+  return { total: document.querySelector('#conta tr.total td:last-child').innerText, lance: document.querySelector('#lance-v').innerText, sobra: document.querySelector('.resultado .topo b').innerText, motor: R(v.lucro), hoje: R(v.hoje), tabela: document.querySelectorAll('.lances tbody tr').length, grade: document.querySelectorAll('.grade tbody td').length }; });
 console.log('lance', JSON.stringify(r));
-confere(r.total !== totalAntes, 'mexer no lance refaz a conta');
+confere(r.total !== totalAntes && r.total === r.hoje && r.sobra === r.motor, 'mexer no lance refaz a conta, e a sobra na tela é a do motor');
+confere(r.tabela >= 4 && r.grade === 12, 'a aba Viabilidade traz a tabela de lances e a grade de venda por prazo');
 // premissas
 r = await pg.evaluate(() => { const antes = __E.aberto.nota; const d = document.querySelector('#premissas'); d.open = true; const s = document.querySelector('#p-reforma'); s.value = '3'; s.dispatchEvent(new Event('change', { bubbles: true }));
   return { antes, depois: __E.aberto.nota, aberto: document.querySelector('#premissas').open, guardado: localStorage.getItem('radar-premissas-v1') }; });
@@ -193,7 +202,9 @@ await pg.screenshot({ path: path.join(fotos, '4-ficha-meio.png') });
 await pg.evaluate(() => { const c = document.querySelector('.ficha-corpo'); c.scrollTop = 1500; });
 await espera(200);
 await pg.screenshot({ path: path.join(fotos, '5-ficha-fim.png') });
-// em volta (raio)
+// em volta (raio), pelo botão do Resumo
+await pg.evaluate(() => document.querySelector('#aba-resumo').click());
+await espera(300);
 await pg.evaluate(() => document.querySelector('#em-volta').click());
 await espera(600);
 await pg.screenshot({ path: path.join(fotos, '6-raio-varrendo.png') });

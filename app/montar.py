@@ -8,8 +8,11 @@ Uso:
   montar.py --saida PASTA [--mapa PASTA_DOS_PACOTES]
 
 A página tem duas vistas no mesmo arquivo: a home (apresentação, com a cena
-3D) e o sistema (mapa, lista e ficha, que também abre com um palco 3D). A cena
-3D é uma só (cena.js) e serve a home (home.js) e a ficha (palco.js).
+3D) e o sistema. O sistema tem o radar (mapa e lista), a ficha de cada imóvel
+(ficha.js: o lote, a viabilidade, as dívidas, as fotos e o plano de compra,
+com um palco 3D no topo) e o quadro Meus imóveis (carteira.js). O que cada
+pessoa guarda passa pelo nuvem.js. A cena 3D é uma só (cena.js) e serve a home
+(home.js) e a ficha (palco.js).
 As duas bibliotecas de fora, MapLibre GL
 JS 4.7.1 (mapa) e three.js r128 (cena 3D), vêm de CDN com a versão fixada e a
 soma de conferência no próprio código.
@@ -35,9 +38,10 @@ def main():
     saida.mkdir(parents=True, exist_ok=True)
 
     html = (aqui / "index.html").read_text(encoding="utf-8")
-    for marca, arquivo in (("/*{{CSS}}*/", "style.css"), ("/*{{CSS_HOME}}*/", "home.css"), ("/*{{MOTOR}}*/", "motor.js"),
-                           ("/*{{MAPA}}*/", "mapa.js"), ("/*{{APP}}*/", "app.js"), ("/*{{CENA}}*/", "cena.js"),
-                           ("/*{{PALCO}}*/", "palco.js"), ("/*{{HOME}}*/", "home.js")):
+    for marca, arquivo in (("/*{{CSS}}*/", "style.css"), ("/*{{CSS_FICHA}}*/", "ficha.css"), ("/*{{CSS_HOME}}*/", "home.css"),
+                           ("/*{{MOTOR}}*/", "motor.js"), ("/*{{MAPA}}*/", "mapa.js"), ("/*{{NUVEM}}*/", "nuvem.js"),
+                           ("/*{{APP}}*/", "app.js"), ("/*{{FICHA}}*/", "ficha.js"), ("/*{{CARTEIRA}}*/", "carteira.js"),
+                           ("/*{{CENA}}*/", "cena.js"), ("/*{{PALCO}}*/", "palco.js"), ("/*{{HOME}}*/", "home.js")):
         texto = (aqui / arquivo).read_text(encoding="utf-8")
         if "</script" in texto.lower() or "</style" in texto.lower():
             raise SystemExit(f"{arquivo}: tem fechamento de script ou style no meio do texto")

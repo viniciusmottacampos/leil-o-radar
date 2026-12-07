@@ -5,6 +5,7 @@
   "devDependencies": {
     "@fontsource-variable/inter": "^5.2.8",
     "maplibre-gl": "4.7.1",
+    "pdfjs-dist": "3.11.174",
     "puppeteer-core": "^24.0.0",
     "three": "0.128.0"
   }

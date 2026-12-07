@@ -1,0 +1,199 @@
+/* Nuvem: o que cada pessoa guarda sobre os imóveis (etapa, teto, dívidas, lista de conferência, notas),
+   as fotos que quem cuida da página sobe e a leitura de documentos pelo Claude.
+   Com a página publicada e a pessoa identificada, os dados dela ficam na conta dela. Sem isso, ficam neste navegador.
+   Nada aqui é obrigatório: se um recurso não responder, a página segue sem ele. */
+(function (raiz) {
+  'use strict';
+
+  var CHAVE = 'radar-carteira-v1';
+  var itens = new Map(), ouvintes = [], filas = new Map();
+  var fora = { user: null, db: null, assets: null, sample: null, uid: null };
+  var S = { onde: 'navegador', nuvem: false, fotos: false, ia: false, iaImagens: null, pronto: false };
+  var indiceFotos = new Map(), fotosDe = new Map();
+
+  function copia(v) { return JSON.parse(JSON.stringify(v)); }
+  function avisar(id) { ouvintes.slice().forEach(function (f) { try { f(id); } catch (e) { /* um ouvinte com defeito não para os outros */ } }); }
+  function anotar(t) { try { if (raiz.Radar && raiz.Radar.anotar) raiz.Radar.anotar('nuvem: ' + t); } catch (e) { /* sem diário */ } }
+
+  /* ---------- neste navegador */
+  function lerLocal() {
+    try {
+      var t = JSON.parse(localStorage.getItem(CHAVE) || '{}');
+      if (t && typeof t === 'object') Object.keys(t).forEach(function (k) { if (/^\d{4,20}$/.test(k) && t[k] && typeof t[k] === 'object') itens.set(k, t[k]); });
+    } catch (e) { /* sem armazenamento: vale só nesta visita */ }
+  }
+  function gravarLocal() {
+    try { var o = {}; itens.forEach(function (v, k) { o[k] = v; }); localStorage.setItem(CHAVE, JSON.stringify(o)); } catch (e) { /* idem */ }
+  }
+
+  /* ---------- na conta da pessoa: um documento por imóvel, uma gravação por vez em cada um */
+  function docDe(id) { return fora.db.collection('data/users/' + fora.uid).doc('im-' + id); }
+  function agendar(id) {
+    if (!S.nuvem) return;
+    var f = filas.get(id);
+    if (!f) filas.set(id, f = { relogio: 0, gravando: false, denovo: false });
+    clearTimeout(f.relogio);
+    f.relogio = setTimeout(function () { enviar(id); }, 700);
+  }
+  function enviar(id) {
+    var f = filas.get(id);
+    if (!f || !S.nuvem) return;
+    if (f.gravando) { f.denovo = true; return; }
+    f.gravando = true;
+    var v = itens.get(id);
+    var p = v ? docDe(id).set(copia(v)) : docDe(id).delete();
+    p.then(function () { f.gravando = false; if (f.denovo) { f.denovo = false; enviar(id); } }, function (e) {
+      f.gravando = false;
+      var cod = e && e.code;
+      if (cod === 'unavailable' && !f.tentou) { f.tentou = true; setTimeout(function () { enviar(id); }, 1500 + Math.random() * 1500); return; }
+      // sem permissão para gravar (ou o recurso saiu do ar): os dados continuam valendo neste navegador
+      S.nuvem = false; S.onde = 'navegador';
+      anotar('a gravação na conta parou (' + (cod || 'sem código') + ')');
+      avisar(null);
+    });
+  }
+
+  function usar(nome) {
+    try { return Promise.resolve(raiz.claude.use(nome)).catch(function () { return null; }); } catch (e) { return Promise.resolve(null); }
+  }
+  function comPrazo(p, ms) {
+    return new Promise(function (ok, falha) {
+      var t = setTimeout(function () { falha(new Error('demorou demais')); }, ms);
+      p.then(function (v) { clearTimeout(t); ok(v); }, function (e) { clearTimeout(t); falha(e); });
+    });
+  }
+
+  function ligar() {
+    if (!raiz.claude || typeof raiz.claude.use !== 'function') { S.pronto = true; return Promise.resolve(); }
+    return Promise.all([usar('user'), usar('db'), usar('assets'), usar('sample')]).then(function (r) {
+      fora.user = r[0]; fora.db = r[1]; fora.assets = r[2]; fora.sample = r[3];
+      S.fotos = !!(r[1] && r[2]);
+      S.ia = typeof r[3] === 'function';
+      if (S.ia && typeof r[3].limits === 'function') {
+        r[3].limits().then(function (l) { S.iaImagens = l && l.images ? l.images : null; avisar(null); }, function () { S.iaImagens = null; });
+      }
+      var esperas = [];
+      if (r[1]) esperas.push(carregarIndiceDeFotos());
+      // quem só pode ver a página (visitante de fora, pelo link público) não grava na conta: para ele vale este navegador
+      var podeGravar = typeof r[0] === 'object' && r[0] && typeof r[0].can === 'function' ? Promise.resolve(r[0].can('data.write')).catch(function () { return null; }) : Promise.resolve(null);
+      if (r[0] && r[1]) esperas.push(Promise.all([r[0].id(), podeGravar]).then(function (q) {
+        var uid = q[0];
+        if (!uid) return;
+        if (q[1] === false) { anotar('esta visita só lê: o plano fica neste navegador'); return; }
+        fora.uid = uid;
+        return comPrazo(fora.db.collection('data/users/' + uid).limit(1000).get(), 10000).then(function (foto) {
+          var daConta = new Map();
+          foto.docs.forEach(function (d) {
+            var v = d.exists !== false && d.data && d.data();
+            if (v && d.id.indexOf('im-') === 0) daConta.set(d.id.slice(3), copia(v));
+          });
+          S.nuvem = true; S.onde = 'conta';
+          daConta.forEach(function (v, id) { var meu = itens.get(id); if (!meu || (v.em || 0) >= (meu.em || 0)) itens.set(id, v); });
+          itens.forEach(function (v, id) { var n = daConta.get(id); if (!n || (n.em || 0) < (v.em || 0)) agendar(id); });   // o que só existia aqui sobe
+          gravarLocal();
+          anotar('dados da conta: ' + daConta.size + ' imóveis');
+        });
+      }));
+      return Promise.all(esperas.map(function (p) { return p.catch(function (e) { anotar('não respondeu: ' + (e && (e.code || e.message))); }); }));
+    }).catch(function (e) { anotar('recursos de fora: ' + (e && e.message)); }).then(function () { S.pronto = true; avisar(null); });
+  }
+
+  /* ---------- fotos: os arquivos ficam com a página; a lista de cada imóvel, num documento que todos leem */
+  var ID_FOTO = /^[A-Za-z0-9_-]{8,80}$/;
+  function limpar(lista) {
+    return (Array.isArray(lista) ? lista : []).filter(function (f) { return f && typeof f.id === 'string' && ID_FOTO.test(f.id); })
+      .map(function (f) { return { id: f.id, url: '/_blob/' + f.id, em: +f.em || 0 }; });
+  }
+  function carregarIndiceDeFotos() {
+    return comPrazo(fora.db.collection('fotos').limit(1000).get(), 10000).then(function (foto) {
+      foto.docs.forEach(function (d) {
+        var v = d.data && d.data(), lista = limpar(v && v.itens);
+        if (d.id.indexOf('im-') === 0 && lista.length) { indiceFotos.set(d.id.slice(3), lista[0]); fotosDe.set(d.id.slice(3), lista); }
+      });
+    });
+  }
+  function fotos(id) {
+    if (!fora.db) return Promise.resolve([]);
+    return fora.db.doc('fotos/im-' + id).get().then(function (d) {
+      var lista = d.exists ? limpar((d.data() || {}).itens) : [];
+      fotosDe.set(id, lista);
+      if (lista.length) indiceFotos.set(id, lista[0]); else indiceFotos.delete(id);
+      return lista;
+    }, function () { return fotosDe.get(id) || []; });
+  }
+  /* Foto grande vira JPEG de até 1800 px no lado maior, para caber mais no espaço da página. */
+  function encolher(arquivo) {
+    return new Promise(function (ok) {
+      if (!/^image\/(jpeg|png|webp)$/.test(arquivo.type) || typeof createImageBitmap !== 'function') return ok(arquivo);
+      createImageBitmap(arquivo).then(function (bmp) {
+        var k = Math.min(1, 1800 / Math.max(bmp.width, bmp.height));
+        if (k === 1 && arquivo.size < 900e3 && arquivo.type === 'image/jpeg') return ok(arquivo);
+        var c = document.createElement('canvas');
+        c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+        c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+        c.toBlob(function (b) { ok(b || arquivo); }, 'image/jpeg', 0.84);
+      }, function () { ok(arquivo); });
+    });
+  }
+  function gravarFotos(id, lista) {
+    var ref = fora.db.doc('fotos/im-' + id);
+    var corpo = { itens: lista.map(function (f) { return { id: f.id, em: f.em }; }), em: Date.now() };
+    return (lista.length ? ref.set(corpo) : ref.delete()).then(function () {
+      fotosDe.set(id, lista);
+      if (lista.length) indiceFotos.set(id, lista[0]); else indiceFotos.delete(id);
+      avisar(id);
+      return lista;
+    });
+  }
+  function subirFoto(id, arquivo) {
+    if (!S.fotos) return Promise.reject({ code: 'sem_recurso' });
+    return encolher(arquivo).then(function (b) {
+      return fora.assets.upload(b, b.type ? undefined : { type: 'image/jpeg' });
+    }).then(function (r) {
+      return fotos(id).then(function (lista) { return gravarFotos(id, lista.concat([{ id: r.id, url: r.url || '/_blob/' + r.id, em: Date.now() }])); });
+    });
+  }
+  function tirarFoto(id, fotoId) {
+    if (!S.fotos) return Promise.reject({ code: 'sem_recurso' });
+    return fotos(id).then(function (lista) {
+      return gravarFotos(id, lista.filter(function (f) { return f.id !== fotoId; }));
+    }).then(function (lista) {
+      return fora.assets.delete(fotoId).then(function () { return lista; }, function () { return lista; });
+    });
+  }
+
+  var Nuvem = {
+    estado: function () { return S; },
+    pronto: null,
+    aoMudar: function (f) { ouvintes.push(f); },
+    item: function (id) { return itens.get(String(id)) || null; },
+    todos: function () { var a = []; itens.forEach(function (v, k) { a.push({ id: k, v: v }); }); return a; },
+    /* Junta "parcial" ao que já existe para o imóvel e guarda. Campo com valor undefined some. */
+    gravar: function (id, parcial) {
+      id = String(id);
+      var v = Object.assign({}, itens.get(id) || {}, parcial, { em: Date.now() });
+      Object.keys(v).forEach(function (k) { if (v[k] === undefined) delete v[k]; });
+      itens.set(id, v);
+      gravarLocal(); agendar(id); avisar(id);
+      return v;
+    },
+    apagar: function (id) {
+      id = String(id);
+      if (!itens.has(id)) return;
+      itens.delete(id);
+      gravarLocal(); agendar(id); avisar(id);
+    },
+    fotos: fotos, subirFoto: subirFoto, tirarFoto: tirarFoto,
+    capa: function (id) { return indiceFotos.get(String(id)) || null; },
+    fotosJaLidas: function (id) { return fotosDe.get(String(id)) || null; },
+    /* Pergunta ao Claude e devolve o JSON da resposta. Só existe com a página publicada. */
+    perguntar: function (texto, op) {
+      if (!S.ia) return Promise.reject({ code: 'sem_recurso' });
+      return fora.sample.json(texto, op || {});
+    }
+  };
+
+  lerLocal();
+  Nuvem.pronto = ligar();
+  raiz.Nuvem = Nuvem;
+})(typeof self !== 'undefined' ? self : this);
