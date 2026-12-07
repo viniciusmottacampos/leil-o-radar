@@ -215,6 +215,12 @@ await (await pg.$('#ia-arquivo')).uploadFile(path.join(tmp, 'pagina.jpg'));
 await pg.waitForFunction(() => document.querySelector('.ia-alerta'), { timeout: 20000 }).catch(() => {});
 r = await pg.evaluate(() => ({ erro: (document.querySelector('.ia-alerta') || {}).textContent || '', botao: !!document.querySelector('#ia-arquivo'), antiga: document.querySelectorAll('.onus li').length }));
 confere(/limite de uso/.test(r.erro) && r.botao && r.antiga === 3, 'no limite de uso a ficha avisa, mantém a leitura anterior e deixa tentar de novo', r);
+// permissão negada: a leitura por IA some nesta visita, sem pedir de novo
+await pg.evaluate(() => { window.__dubles.falhas.ia = 'not_granted'; });
+await (await pg.$('#ia-arquivo')).uploadFile(path.join(tmp, 'pagina.jpg'));
+await pg.waitForFunction(() => !document.querySelector('.ia-estado') && !document.querySelector('#ia-arquivo'), { timeout: 20000 }).catch(() => {});
+r = await pg.evaluate(() => ({ erro: (document.querySelector('.ia-alerta') || {}).textContent || '', botao: !!document.querySelector('#ia-arquivo'), ia: Nuvem.estado().ia, antiga: document.querySelectorAll('.onus li').length }));
+confere(/permissão/.test(r.erro) && !r.botao && r.ia === false && r.antiga === 3, 'sem permissão para usar o Claude, o botão de leitura some e a leitura anterior fica', r);
 // gravação recusada (visitante sem permissão): os dados seguem neste navegador
 await pg.evaluate(() => { window.__dubles.falhas.gravar = 1; });
 await clicar(pg, '#aba-plano'); await espera(200);

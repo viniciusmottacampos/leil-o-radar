@@ -778,7 +778,12 @@
       if (F.im !== im) return;
       var c = e && e.code;
       F.leitura = null;
-      F.erroLeitura = c === 'cancelled' ? '' : c === 'not_granted' ? 'A leitura precisa da sua permissão para usar o Claude nesta página.'
+      // sem permissão ou sem o recurso nesta visita: a leitura por IA some até a página ser aberta de novo
+      var semIa = ['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'].indexOf(c) >= 0;
+      if (semIa) Nuvem.estado().ia = false;
+      F.erroLeitura = c === 'cancelled' ? '' : c === 'not_granted' ? 'Sem a sua permissão para usar o Claude nesta página, a leitura por IA fica desligada nesta visita.'
+        : semIa ? 'A leitura por IA não está disponível para esta conta nesta página.'
+        : c === 'session_expired' ? 'Sua sessão no Claude expirou. Entre de novo e tente outra vez.'
         : c === 'rate_limited' ? 'Você chegou ao limite de uso do Claude por agora. Tente mais tarde.'
         : c === 'images_unavailable' ? 'Aqui não dá para mandar imagens ao Claude. Abra a página no aplicativo do Claude ou envie um PDF com texto.'
         : c === 'image_rejected' ? 'O Claude não aceitou as imagens. Tente um arquivo menor ou outro formato.'
