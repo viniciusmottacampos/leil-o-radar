@@ -193,7 +193,8 @@ await pg.browserContext().close();
     .f p{position:absolute;left:10mm;right:10mm;bottom:6mm;margin:0;font:7px/1.3 sans-serif;color:#555}</style>` + `<div class="f">${extra}</div>`.repeat(n);
   const carimbo = '<p>Certidão emitida pelo SREI. Documento assinado digitalmente por OFICIAL DE REGISTRO em 10/03/2026 às 10:22. Para validar acesse https://assinador.exemplo.org/validar e informe o código AAAAA-BBBBB-CCCCC-DDDDD.</p>';
   const lixo = '<p style="opacity:.01">' + Array.from({ length: 260 }, (_, k) => '¤' + (k * 7919 % 9973) + '§%#@' + (k * 31 % 97) + '{}[]|~^').join(' ') + '</p>';
-  for (const [nome, n, extra] of [['escaneada', 2], ['longa', 14], ['enorme', 40], ['carimbo', 3, carimbo], ['lixo', 2, lixo]]) {
+  const lido = '<p style="opacity:.01">' + 'MATRfCULA 45.678 do 2o Oficio de Niter6i. IM6VEL: apartamento 301 do bloco 03, com 94,00 m2 de area privativa e uma vaga de garagem. AV-3 PENHORA em favor do CONDOMINIO DO EDIFICIO CAMBOINHAS, no valor de R$ 38.450,22, para garantia da divida que consta do processo. '.repeat(4) + '</p>';
+  for (const [nome, n, extra] of [['escaneada', 2], ['longa', 14], ['enorme', 40], ['carimbo', 3, carimbo], ['lixo', 2, lixo], ['lida', 2, lido], ['lida-longa', 14, lido]]) {
     await aux.setContent(folhas(n, extra)); fs.writeFileSync(path.join(tmp, nome + '.pdf'), await aux.pdf({ format: 'A4', printBackground: true }));
   }
   fs.writeFileSync(path.join(tmp, 'falso.pdf'), 'isto não é um PDF, é só um texto com o nome errado');
@@ -239,7 +240,7 @@ r = await pg.evaluate(id => { const a = document.querySelector('#mat-baixar'), c
 confere(r.href === `https://venda-imoveis.caixa.gov.br/editais/matricula/RJ/${ID}.pdf` && r.fora && r.forte && r.curto === r.esperado && r.semUf === '' && r.minuscula.endsWith('/SP/0000010206716.pdf') && r.entrada && r.anuncio,
   'aba Matrícula: o botão abre o PDF da certidão direto na Caixa (estado e número com 13 dígitos), em outra janela, com o anúncio como reserva', r);
 
-// PDF com texto e poucas páginas: vai o texto e, junto, a imagem das páginas
+// PDF nascido digital (texto de verdade, sem folha escaneada): vai só o texto
 let ps = await analisar(pg, 'matricula.pdf');
 await pg.waitForFunction(id => ((window.__dubles.banco.get('data/users/pessoa-1/im-' + id) || {}).mat || {}).veredito, { timeout: 5000 }, ID).catch(() => {});      // a gravação na conta espera a pessoa parar de mexer
 r = await pg.evaluate(id => { const it = Nuvem.item(id), m = it.mat || {}, painel = document.querySelector('#painel');
@@ -249,8 +250,8 @@ r = await pg.evaluate(id => { const it = Nuvem.item(id), m = it.mat || {}, paine
     certidao: (document.querySelector('#mat-certidao') || {}).textContent || '', perguntas: painel.querySelectorAll('.pergs li').length, tempo: painel.querySelectorAll('.tempo li').length,
     injetado: document.querySelectorAll('#ficha img[src="x"]').length, comoTexto: /<img src=x/.test((document.querySelector('.difs') || {}).textContent || ''), pingo: (document.querySelector('#aba-matricula .pingo') || {}).className,
     banco: ((window.__dubles.banco.get('data/users/pessoa-1/im-' + id) || {}).mat || {}).veredito, fraco: !document.querySelector('#mat-baixar').classList.contains('forte'), outro: [...painel.querySelectorAll('.bloco h3')].map(h => h.textContent) }; }, ID);
-confere(ps.length === 1 && ps[0].tipo === 'parecer' && ps[0].temTexto && ps[0].duasFormas && ps[0].imagens && ps[0].imagens.length === 4 && ps[0].tier === 'complex' && ps[0].anuncio && ps[0].privacidade,
-  'PDF com texto e poucas páginas: uma pergunta só, no modelo mais capaz, com o texto, a imagem de cada página (em duas metades) e os dados do anúncio', ps);
+confere(ps.length === 1 && ps[0].tipo === 'parecer' && ps[0].temTexto && !ps[0].duasFormas && ps[0].imagens === null && ps[0].tier === 'complex' && ps[0].anuncio && ps[0].privacidade,
+  'PDF nascido digital: uma pergunta só, no modelo mais capaz, com o texto da matrícula e os dados do anúncio', ps);
 confere(/v-atencao/.test(r.parecer) && r.titulo === 'Pede atenção antes do lance' && r.onus === 3 && r.ativos === 2 && r.baixados === 1 && r.veredito === 'atencao' && r.v === 2 && r.pags === '2 páginas' && /v-atencao/.test(r.pingo) && r.banco === 'atencao',
   'a análise abre pelo veredito, separa o que pesa do que já foi baixado, marca a aba e fica guardada na conta', r);
 confere(r.insc === '123.456-7' && r.fatos.includes('Inscrição na prefeitura (IPTU)') && r.fatos.includes('Fração ideal') && r.fatos.includes('Dono no registro') && r.perguntas === 2 && r.tempo === 3 && /certidão do anúncio tem \d+ mes/.test(r.certidao) && r.fraco && r.outro.includes('Analisar outro arquivo'),
@@ -276,6 +277,11 @@ for (const [arq, n, nome] of [['escaneada.pdf', 2, 'escaneado'], ['carimbo.pdf',
   r = await pg.evaluate(id => Nuvem.item(id).mat.paginas, ID);
   confere(ps.length === 1 && ps[0].tipo === 'parecer' && !ps[0].temTexto && !ps[0].duasFormas && ps[0].imagens && ps[0].imagens.length === n * 2 && ps[0].tier === 'complex' && r === n + ' páginas', 'PDF ' + nome + ': as páginas vão como imagem, numa pergunta só', { ps, paginas: r });
 }
+// escaneado que traz texto de reconhecimento por baixo: a imagem manda e o texto vai como apoio; se for longo, vai em partes, por imagem
+ps = await analisar(pg, 'lida.pdf');
+confere(ps.length === 1 && ps[0].tipo === 'parecer' && ps[0].temTexto && ps[0].duasFormas && ps[0].imagens && ps[0].imagens.length === 4 && ps[0].tier === 'complex', 'PDF escaneado com texto de reconhecimento: vão as imagens das páginas e o texto como apoio, com o aviso de que vale a imagem', ps);
+ps = await analisar(pg, 'lida-longa.pdf');
+confere(ps.length === 4 && ps.filter(x => x.tipo === 'parte' && x.imagens && x.imagens.length > 0).length === 3 && ps[3].tipo === 'parecer' && ps[3].temAtos && !ps[3].temTexto, 'PDF escaneado longo com texto de reconhecimento: é lido em partes pelas imagens, não pelo texto', ps.map(x => [x.tipo, x.paginas, x.imagens && x.imagens.length, x.temTexto]));
 // fotos das páginas
 ps = await analisar(pg, ['pagina.jpg', 'pagina.jpg']);
 r = await pg.evaluate(id => Nuvem.item(id).mat.paginas, ID);

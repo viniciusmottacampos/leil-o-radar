@@ -823,6 +823,28 @@
       return { texto: puro.slice(0, 40000) + '\n\n[... miolo cortado por tamanho ...]\n\n' + puro.slice(-(TEXTO_MAX - 40000)), cortado: true };
     });
   }
+  /* A página é uma folha escaneada? Olha a primeira, a do meio e a última: folha escaneada pinta uma imagem do tamanho
+     da página (ou em tiras); certidão nascida digital só tem imagem pequena (brasão, código, carimbo). Num escaneado, o
+     texto do PDF, quando existe, veio de reconhecimento de letras e pode trocar número e nome. */
+  function ehEscaneado(doc) {
+    var n = doc.numPages, O = (window.pdfjsLib && window.pdfjsLib.OPS) || {}, seq = Promise.resolve(false);
+    var pinta = [O.paintImageXObject, O.paintJpegXObject, O.paintImageXObjectRepeat, O.paintInlineImageXObject, O.paintImageMaskXObject].filter(function (x) { return x != null; });
+    [1, Math.ceil(n / 2), n].filter(function (v, k, a) { return a.indexOf(v) === k; }).forEach(function (num) {
+      seq = seq.then(function (ja) {
+        return ja || doc.getPage(num).then(function (pg) { return pg.getOperatorList(); }).then(function (ops) {
+          var area = 0, k, a, larg, alt;
+          for (k = 0; k < ops.fnArray.length; k++) {
+            if (pinta.indexOf(ops.fnArray[k]) < 0) continue;
+            a = ops.argsArray[k] || [];
+            larg = +a[1] || (a[0] && +a[0].width) || 0; alt = +a[2] || (a[0] && +a[0].height) || 0;
+            area += larg * alt;
+          }
+          return area >= 600000;
+        });
+      });
+    });
+    return seq.catch(function () { return true; });      // na dúvida, trata como escaneado: a imagem é a fonte mais segura
+  }
   /* As páginas pedidas viram imagens: em duas metades (letra maior para ler) ou inteiras. */
   function imagensDasPaginas(doc, quais, metades, aviso) {
     var imagens = [], seq = Promise.resolve(), n = doc.numPages;
@@ -898,7 +920,7 @@
     '"atencao" se houver penhora ativa do condomínio ou da prefeitura (dívida do próprio imóvel), ônus incerto, a Caixa (ou a EMGEA) sem aparecer como dona, construção não averbada, imóvel foreiro, leitura parcial ou outra diferença relevante com o anúncio. "limpa" se nada disso aparecer.\n';
   function pedidoParecer(im, fonte) {
     var onde = fonte.partes ? 'A matrícula já foi transcrita das páginas, em partes e em ordem: a lista de atos está no fim desta mensagem. "legivel" e as páginas de cada parte vêm junto.'
-      : fonte.texto && fonte.comImagens ? 'A matrícula vai de duas formas: nas imagens em anexo, na ordem das páginas (cada página pode vir em duas imagens: a metade de cima e a de baixo), e em texto, no fim desta mensagem, tirado do próprio PDF. O texto tirado do PDF pode ter erros de reconhecimento de letras: quando ele e a imagem não baterem, vale a imagem.'
+      : fonte.texto && fonte.comImagens ? 'A matrícula é um documento escaneado e vai de duas formas: nas imagens em anexo, na ordem das páginas (cada página pode vir em duas imagens: a metade de cima e a de baixo), e em texto, no fim desta mensagem, tirado do próprio PDF. Esse texto veio de reconhecimento de letras e pode trocar números e nomes: leia pelas imagens e use o texto só como apoio. Quando os dois não baterem, vale a imagem.'
       : fonte.texto ? 'A matrícula está no fim desta mensagem, em texto tirado do PDF, com a marca de cada página.'
       : fonte.fotos ? 'A matrícula está nas fotos em anexo, na ordem em que foram enviadas.'
       : 'A matrícula está nas imagens em anexo, na ordem das páginas. Cada página pode vir em duas imagens: a metade de cima e a de baixo.';
@@ -975,8 +997,8 @@
   };
   var SEM_IA = ['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'];
   /* Três caminhos, conforme o arquivo:
-     - PDF com texto: uma pergunta só; se tiver poucas páginas, as imagens vão junto para tirar dúvida do texto;
-     - PDF escaneado curto ou poucas fotos: uma pergunta só, por imagem;
+     - PDF nascido digital (texto de verdade, sem folha escaneada): uma pergunta só, com o texto;
+     - PDF escaneado curto ou poucas fotos: uma pergunta só, por imagem; se o PDF trouxer texto de reconhecimento, ele vai junto como apoio;
      - PDF escaneado longo ou muitas fotos: o Claude transcreve os atos em partes (duas por vez) e depois monta a análise com todos. */
   function lerMatricula(arquivos) {
     var im = F.im, lista = [].slice.call(arquivos || []), S = Nuvem ? Nuvem.estado() : {};
@@ -1038,26 +1060,22 @@
         if (!n) throw { code: 'sem_paginas' };
         return textoDoPdf(doc, passo).catch(function () { return { texto: '', cortado: false }; }).then(function (tx) {
           vivo();
-          if (tx.texto) {
-            var rot = paginas + (tx.cortado ? ' (o miolo ficou de fora, por tamanho)' : '');
-            if (!cabem || n > cabem) return parecer({ texto: tx.texto, frase: 'Texto de ' + paginas + '.' }, null, rot);
-            // se alguma página não desenhar, a análise segue só com o texto
-            return imagensDasPaginas(doc, partesDasPaginas(n, n, 1)[0], metades, passo).catch(function () { return []; }).then(function (imgs) {
-              vivo();
-              return parecer({ texto: tx.texto, comImagens: imgs.length > 0, frase: paginas + (imgs.length ? ', pelo texto e pela imagem.' : ', pelo texto.') }, imgs, rot);
-            });
-          }
-          if (!maximo) throw { code: 'images_unavailable' };
-          if (n <= cabem) {
-            return doLeitor(imagensDasPaginas(doc, partesDasPaginas(n, n, 1)[0], metades, passo)).then(function (imgs) {
-              vivo();
-              if (!imgs.length) throw { code: 'sem_paginas' };
-              return parecer({ frase: paginas + ', lidas por imagem.' }, imgs, paginas);
-            });
-          }
-          var lotes = partesDasPaginas(n, Math.min(cabem, PAGINAS_POR_PARTE), PARTES_MAX), lidas = lotes.reduce(function (a, l) { return a + l.length; }, 0);
-          var rotulo = lidas === n ? paginas : lidas + ' das ' + n + ' páginas (as ' + lotes[0].length + ' primeiras e as ' + (lidas - lotes[0].length) + ' últimas)';
-          return emPartes(lotes, function (lote) { return doLeitor(imagensDasPaginas(doc, lote, metades, null)); }, rotulo, n, false);
+          return (tx.texto ? ehEscaneado(doc) : Promise.resolve(true)).then(function (escaneado) {
+            vivo();
+            var soTexto = function () { return parecer({ texto: tx.texto, frase: 'Texto de ' + paginas + '.' }, null, paginas + (tx.cortado ? ' (o miolo ficou de fora, por tamanho)' : '')); };
+            if (tx.texto && (!escaneado || !maximo)) return soTexto();        // PDF nascido digital (ou conta que não manda imagem): o texto basta
+            if (!maximo) throw { code: 'images_unavailable' };
+            if (n <= cabem) {
+              return doLeitor(imagensDasPaginas(doc, partesDasPaginas(n, n, 1)[0], metades, passo)).catch(function (e) { if (tx.texto && e && e.code === 'pdf_ruim') return []; throw e; }).then(function (imgs) {
+                vivo();
+                if (!imgs.length) { if (tx.texto) return soTexto(); throw { code: 'sem_paginas' }; }      // a página não desenhou: segue com o texto, se houver
+                return parecer(tx.texto ? { texto: tx.texto, comImagens: true, frase: paginas + ', pela imagem e pelo texto.' } : { frase: paginas + ', lidas por imagem.' }, imgs, paginas);
+              });
+            }
+            var lotes = partesDasPaginas(n, Math.min(cabem, PAGINAS_POR_PARTE), PARTES_MAX), lidas = lotes.reduce(function (a, l) { return a + l.length; }, 0);
+            var rotulo = lidas === n ? paginas : lidas + ' das ' + n + ' páginas (as ' + lotes[0].length + ' primeiras e as ' + (lidas - lotes[0].length) + ' últimas)';
+            return emPartes(lotes, function (lote) { return doLeitor(imagensDasPaginas(doc, lote, metades, null)); }, rotulo, n, false);
+          });
         });
       });
     } else {

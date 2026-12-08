@@ -263,15 +263,19 @@ está na matrícula (até a pessoa mandar analisar).
   2. A pessoa solta o PDF na ficha (em qualquer ponto da página) ou escolhe o
      arquivo; fotos das páginas também servem.
 
-  O caminho depende do arquivo. PDF com texto de verdade: uma pergunta ao
-  Claude com o texto e, se couber (até 10 páginas), a imagem de cada página
-  em duas metades, que vale quando o texto veio de reconhecimento de letras.
-  PDF escaneado de até 10 páginas (inclusive os que só têm o carimbo da
-  assinatura em texto, ou texto ilegível): uma pergunta por imagem. Mais
-  longo: o Claude transcreve os atos em partes de até 6 páginas, duas por
-  vez, e uma pergunta final monta a análise com todos; acima de 36 páginas
-  ficam as 2 primeiras e as 30 últimas, e a análise diz isso. A análise usa o
-  modelo mais capaz (`modelTier: "complex"`), a transcrição o intermediário.
+  O caminho depende do arquivo. PDF nascido digital (texto de verdade, sem
+  folha escaneada): uma pergunta ao Claude, só com o texto. PDF escaneado de
+  até 10 páginas: uma pergunta com a imagem de cada página em duas metades;
+  se o PDF trouxer texto de reconhecimento de letras por baixo, ele vai junto
+  como apoio, com o aviso de que vale a imagem (esse texto troca número e
+  nome). Escaneado mais longo: o Claude transcreve os atos em partes de até
+  6 páginas, duas por vez, e uma pergunta final monta a análise com todos;
+  acima de 36 páginas ficam as 2 primeiras e as 30 últimas, e a análise diz
+  isso. A ficha decide se o PDF é escaneado olhando se a primeira página, a
+  do meio e a última pintam uma imagem do tamanho da folha (`ehEscaneado`);
+  carimbo de assinatura em texto ou texto ilegível não contam como texto. A
+  análise usa o modelo mais capaz (`modelTier: "complex"`), a transcrição o
+  intermediário.
 
   O Claude responde em JSON (`pedidoParecer`): se é mesmo uma matrícula, se o
   imóvel confere com o anúncio, número, cartório, data da certidão, inscrição

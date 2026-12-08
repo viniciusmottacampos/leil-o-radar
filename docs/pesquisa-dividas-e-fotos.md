@@ -69,16 +69,24 @@ API: Escavador, Judit, Jusbrasil, todos pagos).
 Vem de graça no anúncio da Caixa. A certidão atualizada sai pelo registro de
 imóveis eletrônico (ONR), paga, por imóvel.
 
-O arquivo do anúncio tem endereço fixo, segundo projetos públicos que leem a
-lista da Caixa: `venda-imoveis.caixa.gov.br/editais/matricula/UF/NÚMERO.pdf`,
-com o número do imóvel completado com zeros até 13 dígitos (por exemplo
-`SP/0000010206716.pdf` para o imóvel 10206716). Fontes: o repositório
-`vinirib/caixa-csv-mirror` (PR 5), o README de `ldmaster/simplified-auction`
-e os atores `leadercorp/caixa-leiloes-scraper` e
-`brasil-scrapers/caixa-leiloes-api` na Apify. Um pedido de teste feito por
-servidor voltou com erro, sem dizer se a recusa foi da Caixa ou da ferramenta
-de busca; não houve nova tentativa por outro caminho. O link, portanto, ainda
-não foi conferido com um arquivo de verdade.
+O arquivo do anúncio tem endereço fixo:
+`venda-imoveis.caixa.gov.br/editais/matricula/UF/NÚMERO.pdf`, com o número
+do imóvel completado com zeros até 13 dígitos. A busca na internet devolve
+matrículas nesse endereço, no próprio site da Caixa: `PB/8444426087950.pdf`,
+`SP/1555526484092.pdf` e, com zeros à esquerda, `CE/0000010208266.pdf`
+(imóvel 10208266). O mesmo formato aparece em projetos públicos que leem a
+lista da Caixa (`vinirib/caixa-csv-mirror`, `ldmaster/simplified-auction` e
+atores na Apify). Um pedido de teste feito por servidor voltou com erro, sem
+dizer se a recusa foi da Caixa ou da ferramenta; não houve nova tentativa por
+outro caminho. O formato está confirmado; o link de cada imóvel só se confere
+abrindo.
+
+Dois detalhes desses arquivos pesaram no desenho da análise: boa parte é
+folha escaneada, às vezes com um texto de reconhecimento de letras por baixo
+que troca letra por número ("IM6VEL"), e os editais da Caixa avisam quando o
+imóvel tem "gravame/penhora/indisponibilidade averbada na matrícula", com a
+regularização por conta de quem compra, e mandam o interessado tirar a
+matrícula atualizada por conta própria antes da proposta.
 
 Na página publicada, a aba Matrícula usa esse endereço como link: a pessoa
 baixa o PDF e solta na ficha, e o Claude faz a análise na conta dela. Buscar
