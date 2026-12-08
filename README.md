@@ -42,7 +42,7 @@ motor/
 app/
   src/                   a página, em três vistas no mesmo arquivo:
                            sistema: index.html, style.css, motor.js (contas), mapa.js, app.js,
-                                    ficha.js + ficha.css (a ficha como lote, com as cinco abas),
+                                    ficha.js + ficha.css (a ficha como lote, com as seis abas),
                                     palco.js (o palco 3D da ficha),
                                     carteira.js (o quadro Meus imóveis),
                                     nuvem.js (o que cada pessoa guarda, as fotos e a leitura por IA)
@@ -96,16 +96,22 @@ São três vistas no mesmo arquivo, trocadas pelo endereço:
   há, ou o palco 3D), o lance mínimo, o selo com o desconto sobre a avaliação,
   a conta em três números (gasto com tudo, quanto vale, quanto sobra), a etapa
   da venda na Caixa (leilão, licitação, venda online, compra direta) e a regra
-  de quem leva. Embaixo, cinco abas, sempre à mão:
+  de quem leva. Embaixo, seis abas, sempre à mão:
   - *Resumo*: vale a pena, para que serve, o que conferir.
   - *Viabilidade*: revender, alugar, temporada ou morar; à vista ou financiado
     (SAC ou Price); o lance num controle deslizante; lucro, retorno ao ano (taxa
     interna de retorno), prazo de retorno, rendimento sobre o custo; a tabela
     "se o lance for" até o teto; e a grade de venda por prazo.
+  - *Matrícula*: o botão abre o PDF da certidão direto no site da Caixa; a
+    pessoa solta o arquivo na ficha e o Claude devolve a análise: o veredito,
+    o que pesa sobre o imóvel, o que já foi baixado, o que a matrícula diz e
+    o anúncio não, o que não bate com o anúncio e o que perguntar antes do
+    lance.
   - *Dívidas*: quem paga o IPTU e o condomínio atrasados pela regra da
     modalidade, com os valores que a pessoa informa entrando na conta e na
     nota; o caminho para descobrir (matrícula, prefeitura, corretor ou
-    administradora); e a leitura da matrícula pelo Claude.
+    administradora), com as penhoras de condomínio e de prefeitura que a
+    análise da matrícula achou.
   - *Fotos*: as fotos guardadas para o imóvel e os atalhos para o anúncio, o
     Street View e o satélite.
   - *Meu plano*: etapa, teto de lance, lista de conferência, previsto e
@@ -152,7 +158,7 @@ node app/testes/motor.test.js PASTA/data
 # 4. conferir a página no Chrome sem janela (uma vez: cd app/testes && npm install)
 cd app/testes
 node pagina.test.mjs PASTA FOTOS      # o sistema e o palco 3D da ficha
-node ficha.test.mjs PASTA FOTOS       # o lote, as abas, as dívidas, o quadro, as fotos e a leitura da matrícula
+node ficha.test.mjs PASTA FOTOS       # o lote, as abas, as dívidas, o quadro, as fotos e a análise da matrícula
 node home.test.mjs PASTA              # a home (história, sanfona, peça por peça) e a passagem para o sistema
 node abertura.test.mjs PASTA          # o sistema em condições ruins
 ```
@@ -218,7 +224,7 @@ em segundo plano, biblioteca do mapa que não chega) para garantir isso.
 Todas as premissas ficam em `app/src/motor.js` e podem ser mudadas por quem
 usa, na própria página. O que a conta não vê sozinha: ocupação, o valor das
 dívidas (até a pessoa informar), estado de conservação, vizinhança e o que
-está na matrícula (até a pessoa mandar ler).
+está na matrícula (até a pessoa mandar analisar).
 
 ### Dívidas, viabilidade e o que cada pessoa guarda
 
@@ -241,21 +247,50 @@ está na matrícula (até a pessoa mandar ler).
   `Motor.sensibilidade` montam as tabelas. Financiamento sem TR, seguros e
   tarifas.
 - **O que cada pessoa guarda** (`nuvem.js`): etapa, teto, dívidas, lista de
-  conferência, notas, o realizado e a leitura da matrícula, por imóvel. Na
+  conferência, notas, o realizado e a análise da matrícula, por imóvel. Na
   página publicada como artefato, com a pessoa identificada e com permissão de
   escrita, vai para a área particular dela (`data/users/<id>/im-<número>`);
   nos outros casos, fica no navegador (`localStorage`). As fotos são arquivos
   da página (só quem edita envia; todos veem), listadas em `fotos/im-<número>`.
-- **Leitura da matrícula** (`ficha.js`): a pessoa escolhe o PDF ou fotos das
-  páginas; PDF com texto vai como texto, PDF escaneado vira imagens (cada
-  página em duas metades, para a letra ficar legível). O Claude devolve os
-  ônus, a inscrição do imóvel na prefeitura e alertas, e a ficha trata tudo
-  como texto. É apoio à leitura, não substitui conferir o documento.
+- **Análise da matrícula** (`ficha.js`, aba Matrícula). São dois toques,
+  porque a página publicada não consegue buscar arquivo em outro site:
+  1. *Baixar a matrícula* abre o PDF que a Caixa publica para o imóvel, em
+     `venda-imoveis.caixa.gov.br/editais/matricula/UF/NÚMERO.pdf` (o número do
+     imóvel com zeros à esquerda até 13 dígitos; `linkMatricula` em `app.js`).
+     O endereço veio de projetos públicos que leem a lista da Caixa e não foi
+     conferido por pedido automático: se não abrir, a ficha manda para o
+     anúncio.
+  2. A pessoa solta o PDF na ficha (em qualquer ponto da página) ou escolhe o
+     arquivo; fotos das páginas também servem.
+
+  O caminho depende do arquivo. PDF com texto de verdade: uma pergunta ao
+  Claude com o texto e, se couber (até 10 páginas), a imagem de cada página
+  em duas metades, que vale quando o texto veio de reconhecimento de letras.
+  PDF escaneado de até 10 páginas (inclusive os que só têm o carimbo da
+  assinatura em texto, ou texto ilegível): uma pergunta por imagem. Mais
+  longo: o Claude transcreve os atos em partes de até 6 páginas, duas por
+  vez, e uma pergunta final monta a análise com todos; acima de 36 páginas
+  ficam as 2 primeiras e as 30 últimas, e a análise diz isso. A análise usa o
+  modelo mais capaz (`modelTier: "complex"`), a transcrição o intermediário.
+
+  O Claude responde em JSON (`pedidoParecer`): se é mesmo uma matrícula, se o
+  imóvel confere com o anúncio, número, cartório, data da certidão, inscrição
+  na prefeitura, descrição, áreas, garagem, dono, consolidação, veredito
+  (`limpa`, `atencao` ou `grave`), resumo, ônus (cada um `ativo`, `cancelado`
+  ou `incerto`), fatos que o anúncio não traz, diferenças, linha do tempo e
+  perguntas. A ficha corta cada campo no tamanho, trata tudo como texto,
+  apaga CPF que tenha escapado e corrige o veredito pelo que a própria lista
+  mostra (não sai "limpa" com ônus ativo ou incerto, nem com documento
+  ilegível). O pedido manda não copiar CPF, RG, estado civil nem endereço de
+  pessoa física. A análise continua se a ficha for fechada (uma por vez),
+  fica guardada no imóvel e aparece no Resumo, na aba Dívidas e no cartão do
+  quadro. Avisa quando a certidão tem 3 meses ou mais. É apoio à leitura: não
+  substitui advogado nem a certidão atualizada.
 
 O artefato declara os recursos `downloads`, `db`, `user`, `assets` e `sample`
 (com imagens). Fora de um artefato (por exemplo, hospedado como arquivo
 estático), a página funciona sem eles: guarda no navegador e esconde fotos e
-leitura por IA.
+análise por IA.
 
 Limites conhecidos: a página não consulta sozinha o IPTU nem o condomínio
 (depende de API paga por prefeitura e de servidor próprio, ver a pesquisa em

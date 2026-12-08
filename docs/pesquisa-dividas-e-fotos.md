@@ -33,7 +33,7 @@ cidades, a Infosimples aceita pedido de consulta nova.
 **De onde vem a inscrição.** O anúncio de cada imóvel no site da Caixa traz
 a inscrição imobiliária e a matrícula. A lista em CSV, que alimenta o
 Radar, não traz. Hoje a pessoa copia do anúncio ou manda o Claude ler a
-matrícula (aba Dívidas). Para automatizar, falta ler o anúncio de cada
+matrícula (aba Matrícula). Para automatizar, falta ler o anúncio de cada
 imóvel, e o site da Caixa barra robô.
 
 A Direct Data (já usada na MCF) tem certidão municipal por CPF ou CNPJ. É
@@ -68,6 +68,23 @@ API: Escavador, Judit, Jusbrasil, todos pagos).
 
 Vem de graça no anúncio da Caixa. A certidão atualizada sai pelo registro de
 imóveis eletrônico (ONR), paga, por imóvel.
+
+O arquivo do anúncio tem endereço fixo, segundo projetos públicos que leem a
+lista da Caixa: `venda-imoveis.caixa.gov.br/editais/matricula/UF/NÚMERO.pdf`,
+com o número do imóvel completado com zeros até 13 dígitos (por exemplo
+`SP/0000010206716.pdf` para o imóvel 10206716). Fontes: o repositório
+`vinirib/caixa-csv-mirror` (PR 5), o README de `ldmaster/simplified-auction`
+e os atores `leadercorp/caixa-leiloes-scraper` e
+`brasil-scrapers/caixa-leiloes-api` na Apify. Um pedido de teste feito por
+servidor voltou com erro, sem dizer se a recusa foi da Caixa ou da ferramenta
+de busca; não houve nova tentativa por outro caminho. O link, portanto, ainda
+não foi conferido com um arquivo de verdade.
+
+Na página publicada, a aba Matrícula usa esse endereço como link: a pessoa
+baixa o PDF e solta na ficha, e o Claude faz a análise na conta dela. Buscar
+o arquivo sozinho, com um toque só, pede servidor próprio (a página publicada
+não faz pedido a outro site) e depende de a Caixa entregar o arquivo a esse
+servidor, sem contornar a proteção contra robôs do site.
 
 ## 2. Laudo e fotos
 
@@ -113,7 +130,7 @@ mesmos indicadores, tabela de lances e previsto × realizado. O que o Auket
 tem e o Radar não: alertas, histórico de preço, relatórios para
 compartilhar, equipe e controle de despesas linha a linha. O que o Radar
 tem e ele não mostra: a conta pronta em cada imóvel da lista, a regra de
-quem paga a dívida entrando na conta, a leitura da matrícula e o mapa com a
+quem paga a dívida entrando na conta, a análise da matrícula e o mapa com a
 maquete.
 
 ## 4. Ordem sugerida para pôr em produção

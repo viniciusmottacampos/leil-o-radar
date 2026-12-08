@@ -1,5 +1,5 @@
-// A ficha como lote, as cinco abas, as dívidas, o quadro Meus imóveis e, com dublês dos recursos da página
-// publicada (conta, banco, arquivos e Claude), as fotos e a leitura da matrícula.
+// A ficha como lote, as seis abas, as dívidas, o quadro Meus imóveis e, com dublês dos recursos da página
+// publicada (conta, banco, arquivos e Claude), as fotos e a análise da matrícula.
 // Uso: node ficha.test.mjs PASTA_DA_PAGINA [PASTA_DAS_FOTOS]
 import http from 'node:http'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import puppeteer from 'puppeteer-core';
 const raiz = path.resolve(process.argv[2]), fotos = process.argv[3] || '';
@@ -67,13 +67,19 @@ r = await pg.evaluate(() => { const f = document.querySelector('#ficha'), c = f.
     abasNaTela: a.top >= cr.top && a.bottom <= cr.bottom + 1, abaixoDoLote: f.querySelector('#painel').getBoundingClientRect().top > cr.bottom, pe: [...f.querySelectorAll('.ficha-pe .botao')].map(b => b.textContent) }; });
 confere(r.aberta && r.lote && /^\d+%$/.test(r.selo) && r.regra && r.pe.length === 2, 'a ficha abre como lote: preço, selo de desconto, regra da modalidade e dois botões no rodapé', r);
 confere(r.abasNaTela && r.abaixoDoLote, 'as abas ficam à vista mesmo com o conteúdo delas abaixo da dobra', r);
-const MARCAS = { resumo: '.regua', viabilidade: '#lance', dividas: '#m-iptu', fotos: '.saidas a', plano: '#seguir' };
+const MARCAS = { resumo: '.regua', viabilidade: '#lance', matricula: '#mat-baixar', dividas: '#m-iptu', fotos: '.saidas a', plano: '#seguir' };
 for (const [aba, marca] of Object.entries(MARCAS)) {
   await clicar(pg, '#aba-' + aba); await espera(aba === 'resumo' ? 900 : 250);
   r = await pg.evaluate((aba, marca) => { const c = document.querySelector('#ficha .ficha-corpo'), p = document.querySelector('#painel');
     return { sel: document.querySelector('#abas [aria-selected="true"]').dataset.aba, marca: !!document.querySelector('#painel ' + marca), rotulo: p.getAttribute('aria-labelledby'), visivel: p.getBoundingClientRect().top < c.getBoundingClientRect().bottom - 60, largura: c.scrollWidth - c.clientWidth }; }, aba, marca);
   confere(r.sel === aba && r.marca && r.rotulo === 'aba-' + aba && r.visivel && r.largura <= 0, 'aba ' + aba + ': abre, mostra o conteúdo e não vaza para o lado', r);
 }
+r = await pg.evaluate(() => { const rol = document.querySelector('#abas .abas-rol'); return { abas: [...rol.querySelectorAll('[role="tab"]')].map(b => b.textContent.trim()).join(' | '), cabe: rol.scrollWidth <= rol.clientWidth, mais: rol.getAttribute('data-mais') }; });
+confere(r.abas === 'Resumo | Viabilidade | Matrícula | Dívidas | Fotos | Plano' && r.cabe && r.mais === null, 'as seis abas cabem na barra da ficha, sem rolar de lado', r);
+// quem abre a página fora do Claude vê o botão da Caixa e os pontos para ler por conta própria, sem a análise automática
+await clicar(pg, '#aba-matricula'); await espera(250);
+r = await pg.evaluate(() => ({ baixar: (document.querySelector('#mat-baixar') || {}).href, entrada: !!document.querySelector('#ia-arquivo'), texto: document.querySelector('#painel').innerText }));
+confere(/\/editais\/matricula\/RJ\/\d{13}\.pdf$/.test(r.baixar) && !r.entrada && /dentro do Claude/.test(r.texto) && /penhora, arresto, indisponibilidade/.test(r.texto), 'fora do Claude, a aba Matrícula dá o PDF da Caixa e os pontos para ler, sem a análise automática', { baixar: r.baixar, entrada: r.entrada });
 
 // a ficha pode ser repintada no meio da descida suave até a aba (chegou uma foto, uma imagem falhou): a descida não pode parar no lote
 await pg.evaluate(() => { document.querySelector('#ficha .ficha-corpo').scrollTop = 0; }); await espera(150);
@@ -131,8 +137,8 @@ await clicar(pg, '#usar-teto'); await espera(150);
 await pg.evaluate(() => { const c = document.querySelector('[data-feito="matricula"]'); c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); });
 await pg.evaluate(() => { document.querySelector('#nota-txt').value = 'Corretor disse que está vazio. <b>negrito</b>'; }); await clicar(pg, '#nota-guardar'); await espera(150);
 r = await pg.evaluate(() => { const it = Nuvem.item(__E.aberto.i), teto = Motor.tetoParaMeta(__E.aberto, __E.prem, __E.ctx, { cenario: 'revender' });
-  return { teto: it.teto, conta: Math.floor(teto / 100) * 100, lista: Object.keys(it.lista).sort(), notas: it.notas.length, diario: document.querySelector('.diario p').textContent, semMarcacao: !document.querySelector('.diario b'), aba: document.querySelector('#aba-plano small').textContent, lance: __E.lance }; });
-confere(r.teto === r.conta && r.lance === r.teto && r.lista.join() === 'matricula,teto' && r.notas === 1 && /<b>negrito<\/b>/.test(r.diario) && r.semMarcacao && r.aba === '2/8', 'o plano guarda o teto da conta, a lista de conferência e a nota (como texto, sem virar marcação)', r);
+  return { teto: it.teto, conta: Math.floor(teto / 100) * 100, lista: Object.keys(it.lista).sort(), notas: it.notas.length, diario: document.querySelector('.diario p').textContent, semMarcacao: !document.querySelector('.diario b'), aba: document.querySelector('#painel .progresso').getAttribute('aria-label'), lance: __E.lance }; });
+confere(r.teto === r.conta && r.lance === r.teto && r.lista.join() === 'matricula,teto' && r.notas === 1 && /<b>negrito<\/b>/.test(r.diario) && r.semMarcacao && /^2 de 8 /.test(r.aba), 'o plano guarda o teto da conta, a lista de conferência e a nota (como texto, sem virar marcação)', r);
 await foto(pg, 'f3-plano');
 
 // ---------- 5. o quadro
@@ -182,6 +188,15 @@ await pg.browserContext().close();
   fs.writeFileSync(path.join(tmp, 'matricula.pdf'), await aux.pdf({ format: 'A4' }));
   await aux.setViewport({ width: 794, height: 1123 });
   fs.writeFileSync(path.join(tmp, 'pagina.jpg'), await aux.screenshot({ type: 'jpeg', quality: 70 }));
+  const pag = fs.readFileSync(path.join(tmp, 'pagina.jpg')).toString('base64');
+  const folhas = (n, extra = '') => `<meta charset="utf-8"><style>@page{size:A4;margin:0}html,body{margin:0}.f{position:relative;width:210mm;height:296mm;page-break-after:always;overflow:hidden;background:url(data:image/jpeg;base64,${pag}) center/100% 100% no-repeat}
+    .f p{position:absolute;left:10mm;right:10mm;bottom:6mm;margin:0;font:7px/1.3 sans-serif;color:#555}</style>` + `<div class="f">${extra}</div>`.repeat(n);
+  const carimbo = '<p>Certidão emitida pelo SREI. Documento assinado digitalmente por OFICIAL DE REGISTRO em 10/03/2026 às 10:22. Para validar acesse https://assinador.exemplo.org/validar e informe o código AAAAA-BBBBB-CCCCC-DDDDD.</p>';
+  const lixo = '<p style="opacity:.01">' + Array.from({ length: 260 }, (_, k) => '¤' + (k * 7919 % 9973) + '§%#@' + (k * 31 % 97) + '{}[]|~^').join(' ') + '</p>';
+  for (const [nome, n, extra] of [['escaneada', 2], ['longa', 14], ['enorme', 40], ['carimbo', 3, carimbo], ['lixo', 2, lixo]]) {
+    await aux.setContent(folhas(n, extra)); fs.writeFileSync(path.join(tmp, nome + '.pdf'), await aux.pdf({ format: 'A4', printBackground: true }));
+  }
+  fs.writeFileSync(path.join(tmp, 'falso.pdf'), 'isto não é um PDF, é só um texto com o nome errado');
   await aux.close();
 }
 pg = await abrir({ duble: true });
@@ -194,8 +209,8 @@ confere(r.doc && r.doc.etapa === 'olho' && r.doc.snap && r.doc.snap.cid === 'Nit
 // fotos
 await clicar(pg, '#aba-fotos'); await espera(200);
 await (await pg.$('#foto-arquivo')).uploadFile(path.join(tmp, 'foto.png')); await espera(1500);
-r = await pg.evaluate(id => ({ subidas: window.__dubles.subidas, doc: window.__dubles.banco.get('fotos/im-' + id), galeria: document.querySelectorAll('.galeria img').length, midia: document.querySelector('#ficha-palco').dataset.midia, topo: !!document.querySelector('#fp-foto img'), carregou: document.querySelector('#fp-foto img') && document.querySelector('#fp-foto img').naturalWidth > 0, aba: document.querySelector('#aba-fotos small').textContent, capa: !!Nuvem.capa(id) }), ID);
-confere(r.subidas.length === 1 && r.doc && r.doc.itens.length === 1 && r.galeria === 1 && r.midia === 'foto' && r.topo && r.carregou && r.aba === '1' && r.capa, 'enviar uma foto guarda o arquivo, lista no imóvel e põe a foto no topo do lote', r);
+r = await pg.evaluate(id => ({ subidas: window.__dubles.subidas, doc: window.__dubles.banco.get('fotos/im-' + id), galeria: document.querySelectorAll('.galeria img').length, midia: document.querySelector('#ficha-palco').dataset.midia, topo: !!document.querySelector('#fp-foto img'), carregou: document.querySelector('#fp-foto img') && document.querySelector('#fp-foto img').naturalWidth > 0, aba: Ficha.estado().fotos.length, capa: !!Nuvem.capa(id) }), ID);
+confere(r.subidas.length === 1 && r.doc && r.doc.itens.length === 1 && r.galeria === 1 && r.midia === 'foto' && r.topo && r.carregou && r.aba === 1 && r.capa, 'enviar uma foto guarda o arquivo, lista no imóvel e põe a foto no topo do lote', r);
 await pg.evaluate(() => { document.querySelector('#ficha .ficha-corpo').scrollTop = 0; }); await espera(200);
 await foto(pg, 'f5-foto-no-topo');
 await clicar(pg, '#ficha [data-midia="3d"]'); await espera(300);
@@ -205,34 +220,178 @@ await clicar(pg, '#aba-fotos'); await espera(200);
 await clicar(pg, '.tirar-foto'); await clicar(pg, '.tirar-foto'); await espera(500);
 r = await pg.evaluate(id => ({ doc: window.__dubles.banco.get('fotos/im-' + id) || null, apagadas: window.__dubles.apagadas, galeria: document.querySelectorAll('.galeria img').length, midia: document.querySelector('#ficha-palco').dataset.midia }), ID);
 confere(r.doc === null && r.apagadas.length === 1 && r.galeria === 0 && r.midia === '3d', 'apagar a foto pede confirmação, tira da lista e do armazenamento', r);
-// matrícula em PDF com texto
-await clicar(pg, '#aba-dividas'); await espera(200);
-await (await pg.$('#ia-arquivo')).uploadFile(path.join(tmp, 'matricula.pdf'));
-await pg.waitForFunction(() => document.querySelector('.ia-estado'), { timeout: 8000 }).catch(() => {});
-await pg.waitForFunction(() => document.querySelectorAll('.onus li').length > 0, { timeout: 30000 }).catch(() => {});
-r = await pg.evaluate(id => { const it = Nuvem.item(id), p = window.__dubles.pedidos;
-  return { pedido: p[p.length - 1], onus: document.querySelectorAll('.onus li').length, ativos: document.querySelectorAll('.onus li.ativo').length, titulo: (document.querySelector('.ia-titulo b') || {}).textContent, insc: it.mat && it.mat.inscricao, pags: it.mat && it.mat.paginas,
-    injetado: document.querySelectorAll('#ficha img[src="x"]').length, comoTexto: /<img src=x/.test(document.querySelector('.ia-alertas').textContent), erro: (document.querySelector('.ia-alerta') || {}).textContent || '' }; }, ID);
-confere(r.pedido && r.pedido.temTexto && r.pedido.imagens === null && r.onus === 3 && r.ativos === 2 && /2 pontos pesam/.test(r.titulo) && r.insc === '123.456-7' && r.pags === '2 páginas', 'matrícula em PDF com texto: o Claude recebe o texto, e a ficha mostra os ônus e a inscrição do IPTU', r);
-confere(r.injetado === 0 && r.comoTexto, 'o que vem da leitura entra como texto, nunca como marcação', r);
+
+// ---------- 6a. a aba Matrícula: o PDF vem da Caixa, a pessoa solta na ficha e o Claude devolve a análise
+const analisar = async (pg, arqs) => {
+  const ja = await pg.evaluate(() => window.__dubles.pedidos.length);
+  await (await pg.$('#ia-arquivo')).uploadFile(...[].concat(arqs).map(a => path.join(tmp, a)));
+  await espera(120);
+  await pg.waitForFunction(() => !Ficha.lendo(), { timeout: 90000 }).catch(() => {});
+  await espera(150);
+  return pg.evaluate(ja => window.__dubles.pedidos.slice(ja), ja);
+};
+await pg.evaluate(() => new Promise(ok => Radar.quando(api => { window.__I = api.i; ok(); })));
+await pg.evaluate(() => { window.__dubles.demora = 250; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: t => { window.__copiado = t; return Promise.resolve(); } } }); });
+await clicar(pg, '#aba-matricula'); await espera(300);
+r = await pg.evaluate(id => { const a = document.querySelector('#mat-baixar'), curto = __E.imoveis.find(i => String(i.i).length === 8);
+  return { href: a.href, fora: a.target === '_blank' && /noopener/.test(a.rel), forte: a.classList.contains('forte'), curto: __I.linkMatricula(curto), esperado: 'https://venda-imoveis.caixa.gov.br/editais/matricula/' + curto.uf + '/00000' + curto.i + '.pdf',
+    semUf: __I.linkMatricula({ i: '123', uf: '' }), minuscula: __I.linkMatricula({ i: '10206716', uf: 'sp' }), entrada: !!document.querySelector('#soltar-mat #ia-arquivo'), anuncio: !!document.querySelector('.passos a[href*="detalhe-imovel.asp?hdnimovel=' + id + '"]') }; }, ID);
+confere(r.href === `https://venda-imoveis.caixa.gov.br/editais/matricula/RJ/${ID}.pdf` && r.fora && r.forte && r.curto === r.esperado && r.semUf === '' && r.minuscula.endsWith('/SP/0000010206716.pdf') && r.entrada && r.anuncio,
+  'aba Matrícula: o botão abre o PDF da certidão direto na Caixa (estado e número com 13 dígitos), em outra janela, com o anúncio como reserva', r);
+
+// PDF com texto e poucas páginas: vai o texto e, junto, a imagem das páginas
+let ps = await analisar(pg, 'matricula.pdf');
+await pg.waitForFunction(id => ((window.__dubles.banco.get('data/users/pessoa-1/im-' + id) || {}).mat || {}).veredito, { timeout: 5000 }, ID).catch(() => {});      // a gravação na conta espera a pessoa parar de mexer
+r = await pg.evaluate(id => { const it = Nuvem.item(id), m = it.mat || {}, painel = document.querySelector('#painel');
+  return { parecer: (document.querySelector('.parecer') || {}).className, titulo: (document.querySelector('.parecer-t b') || {}).textContent, resumo: (document.querySelector('.parecer-x') || {}).textContent,
+    onus: painel.querySelectorAll('.onus li').length, ativos: painel.querySelectorAll('.onus li.ativo').length, baixados: painel.querySelectorAll('.dobra .onus li.ok').length,
+    fatos: [...painel.querySelectorAll('.tabela.fatos tr')].map(l => l.cells[0].textContent), insc: m.inscricao, pags: m.paginas, v: m.v, veredito: m.veredito, cpf: /123\.456\.789-09/.test(JSON.stringify(m) + painel.innerText), omitido: /\[CPF omitido\]/.test(m.resumo),
+    certidao: (document.querySelector('#mat-certidao') || {}).textContent || '', perguntas: painel.querySelectorAll('.pergs li').length, tempo: painel.querySelectorAll('.tempo li').length,
+    injetado: document.querySelectorAll('#ficha img[src="x"]').length, comoTexto: /<img src=x/.test((document.querySelector('.difs') || {}).textContent || ''), pingo: (document.querySelector('#aba-matricula .pingo') || {}).className,
+    banco: ((window.__dubles.banco.get('data/users/pessoa-1/im-' + id) || {}).mat || {}).veredito, fraco: !document.querySelector('#mat-baixar').classList.contains('forte'), outro: [...painel.querySelectorAll('.bloco h3')].map(h => h.textContent) }; }, ID);
+confere(ps.length === 1 && ps[0].tipo === 'parecer' && ps[0].temTexto && ps[0].duasFormas && ps[0].imagens && ps[0].imagens.length === 4 && ps[0].tier === 'complex' && ps[0].anuncio && ps[0].privacidade,
+  'PDF com texto e poucas páginas: uma pergunta só, no modelo mais capaz, com o texto, a imagem de cada página (em duas metades) e os dados do anúncio', ps);
+confere(/v-atencao/.test(r.parecer) && r.titulo === 'Pede atenção antes do lance' && r.onus === 3 && r.ativos === 2 && r.baixados === 1 && r.veredito === 'atencao' && r.v === 2 && r.pags === '2 páginas' && /v-atencao/.test(r.pingo) && r.banco === 'atencao',
+  'a análise abre pelo veredito, separa o que pesa do que já foi baixado, marca a aba e fica guardada na conta', r);
+confere(r.insc === '123.456-7' && r.fatos.includes('Inscrição na prefeitura (IPTU)') && r.fatos.includes('Fração ideal') && r.fatos.includes('Dono no registro') && r.perguntas === 2 && r.tempo === 3 && /certidão do anúncio tem \d+ mes/.test(r.certidao) && r.fraco && r.outro.includes('Analisar outro arquivo'),
+  'a análise traz o que a matrícula diz e o anúncio não (inscrição do IPTU, fração ideal, dono), as perguntas, a linha do tempo e o aviso da idade da certidão', r);
+confere(r.injetado === 0 && r.comoTexto && !r.cpf && r.omitido, 'o que vem do Claude entra como texto, nunca como marcação, e um CPF que escape da regra é apagado antes de guardar', { injetado: r.injetado, comoTexto: r.comoTexto, cpf: r.cpf, omitido: r.omitido });
+await pg.evaluate(() => { document.querySelector('#ficha .ficha-corpo').scrollTop = document.querySelector('#abas').offsetTop; }); await espera(200);
 await foto(pg, 'f6-matricula');
-// matrícula como foto da página
-await (await pg.$('#ia-arquivo')).uploadFile(path.join(tmp, 'pagina.jpg'));
-await pg.waitForFunction(() => window.__dubles.pedidos.length >= 2 && !document.querySelector('.ia-estado'), { timeout: 30000 }).catch(() => {});
-r = await pg.evaluate(() => window.__dubles.pedidos[window.__dubles.pedidos.length - 1]);
-confere(r && !r.temTexto && r.imagens && r.imagens.length === 1, 'matrícula em foto: a imagem vai para o Claude', r);
+await clicar(pg, '#copiar-perg'); await espera(200);
+r = await pg.evaluate(() => ({ copiado: window.__copiado || '', aviso: document.querySelector('#toast').textContent }));
+confere(r.copiado.includes('Imóvel da Caixa nº ' + ID) && /1\. Quanto a unidade deve hoje/.test(r.copiado) && /2\. A penhora da prefeitura/.test(r.copiado) && r.aviso === 'Perguntas copiadas', 'as perguntas saem prontas para mandar ao corretor', r);
+// a análise aparece no Resumo e na aba Dívidas
+await clicar(pg, '#aba-resumo'); await espera(900);
+r = await pg.evaluate(() => { const li = [...document.querySelectorAll('#painel li')].find(l => /Matrícula/.test(l.textContent) && l.querySelector('[data-aba="matricula"]')); return { texto: li ? li.innerText : '', botao: li ? li.querySelector('[data-aba="matricula"]').textContent : '' }; });
+confere(/Analisada: pede atenção\. 2 pontos pesam sobre o imóvel/.test(r.texto) && r.botao === 'Ver a análise', 'o Resumo passa a mostrar o resultado da matrícula, com atalho para a análise', r);
+await clicar(pg, '#aba-dividas'); await espera(300);
+r = await pg.evaluate(() => { const li = document.querySelector('#painel .passos > li'); return { texto: li.innerText, sinais: li.querySelectorAll('.onus li').length, botao: (li.querySelector('[data-aba="matricula"]') || {}).textContent }; });
+confere(/achou 2 sinais de dívida do imóvel/.test(r.texto) && r.sinais === 2 && r.botao === 'Ver a análise da matrícula', 'a aba Dívidas mostra as penhoras do condomínio e da prefeitura que a análise achou', r);
+await clicar(pg, '#aba-matricula'); await espera(300);
+
+// PDF escaneado curto, com carimbo em texto e com texto ilegível: todos vão por imagem, numa pergunta só
+for (const [arq, n, nome] of [['escaneada.pdf', 2, 'escaneado'], ['carimbo.pdf', 3, 'escaneado com o carimbo da assinatura em texto'], ['lixo.pdf', 2, 'com texto ilegível por baixo']]) {
+  ps = await analisar(pg, arq);
+  r = await pg.evaluate(id => Nuvem.item(id).mat.paginas, ID);
+  confere(ps.length === 1 && ps[0].tipo === 'parecer' && !ps[0].temTexto && !ps[0].duasFormas && ps[0].imagens && ps[0].imagens.length === n * 2 && ps[0].tier === 'complex' && r === n + ' páginas', 'PDF ' + nome + ': as páginas vão como imagem, numa pergunta só', { ps, paginas: r });
+}
+// fotos das páginas
+ps = await analisar(pg, ['pagina.jpg', 'pagina.jpg']);
+r = await pg.evaluate(id => Nuvem.item(id).mat.paginas, ID);
+confere(ps.length === 1 && !ps[0].temTexto && ps[0].imagens && ps[0].imagens.length === 2 && r === '2 fotos', 'matrícula em fotos: as imagens vão para o Claude como foram enviadas', { ps, paginas: r });
+
+// matrícula escaneada longa: lida em partes, duas por vez, e montada numa pergunta final
+await pg.evaluate(() => { window.__dubles.demora = 700; window.__dubles.picoJuntas = 0; });
+{ const ja = await pg.evaluate(() => window.__dubles.pedidos.length);
+  await (await pg.$('#ia-arquivo')).uploadFile(path.join(tmp, 'longa.pdf'));
+  await pg.waitForFunction(() => window.__dubles.juntas === 2, { timeout: 30000 }).catch(() => {});
+  r = await pg.evaluate(() => ({ estado: (document.querySelector('#painel .ia-estado b') || {}).textContent, detalhe: (document.querySelector('#painel .ia-estado span') || {}).textContent, pingo: (document.querySelector('#aba-matricula .pingo') || {}).className, entrada: !!document.querySelector('#ia-arquivo'), parar: !!document.querySelector('#ia-parar') }));
+  confere(r.estado === 'O Claude está lendo a matrícula em partes' && /de 3 partes lidas \(14 páginas\)/.test(r.detalhe) && /girando/.test(r.pingo) && !r.entrada && r.parar, 'durante a análise a ficha diz em que ponto está, a aba gira e dá para parar', r);
+  await pg.waitForFunction(() => !Ficha.lendo(), { timeout: 90000 }).catch(() => {}); await espera(150);
+  ps = await pg.evaluate(ja => window.__dubles.pedidos.slice(ja), ja); }
+r = await pg.evaluate(id => ({ m: Nuvem.item(id).mat, pico: window.__dubles.picoJuntas, nota: document.querySelector('.parecer-m').textContent }), ID);
+confere(ps.length === 4 && ps.filter(x => x.tipo === 'parte').map(x => x.paginas).sort().join(';') === '1 a 6;13 a 14;7 a 12' && ps.filter(x => x.tipo === 'parte').every(x => x.tier === 'default' && x.imagens.length === (x.paginas === '13 a 14' ? 4 : 12)) && r.pico === 2,
+  'matrícula escaneada de 14 páginas: três partes de até 6 páginas, lidas duas por vez', { ps: ps.map(x => [x.tipo, x.paginas, x.tier, x.imagens && x.imagens.length]), pico: r.pico });
+confere(ps[3] && ps[3].tipo === 'parecer' && ps[3].temAtos && ps[3].imagens === null && ps[3].tier === 'complex' && !ps[3].cpfNosAtos && r.m.paginas === '14 páginas' && r.m.legivel === 'parcial' && /legível só em parte/.test(r.nota),
+  'no fim, uma pergunta junta os atos transcritos (sem CPF) e a análise herda a pior legibilidade das partes', { ultimo: ps[3], paginas: r.m.paginas, legivel: r.m.legivel });
+// mais longa do que o limite: ficam as duas primeiras páginas e as últimas, e a análise diz isso
+await pg.evaluate(() => { window.__dubles.demora = 120; });
+ps = await analisar(pg, 'enorme.pdf');
+r = await pg.evaluate(id => Nuvem.item(id).mat.paginas, ID);
+confere(ps.filter(x => x.tipo === 'parte').map(x => x.paginas).sort((a, b) => parseInt(a) - parseInt(b)).join(';') === '1 a 2;11 a 16;17 a 22;23 a 28;29 a 34;35 a 40' && ps[ps.length - 1].tipo === 'parecer' && r === '32 das 40 páginas (as 2 primeiras e as 30 últimas)',
+  'matrícula de 40 páginas: lê as 2 primeiras e as 30 últimas, e a análise diz quantas leu', { ps: ps.map(x => [x.tipo, x.paginas]), paginas: r });
+
+// arquivo errado, ilegível ou que não é PDF: a análise anterior fica e a ficha diz o que fazer
+const antiga = await pg.evaluate(id => Nuvem.item(id).mat.em, ID);
+await pg.evaluate(() => { window.__dubles.naoEh = true; });
+ps = await analisar(pg, 'matricula.pdf');
+r = await pg.evaluate(id => ({ erro: (document.querySelector('#mat-erro') || {}).textContent || '', mesma: Nuvem.item(id).mat.em, parecer: !!document.querySelector('.parecer'), entrada: !!document.querySelector('#ia-arquivo'), primeiro: document.querySelector('#painel .bloco').children[1].id }), ID);
+confere(/não parece ser uma matrícula/.test(r.erro) && /edital/.test(r.erro) && r.mesma === antiga && r.parecer && r.entrada && r.primeiro === 'mat-erro', 'arquivo que não é matrícula (o edital, por exemplo): a ficha avisa no topo e mantém a análise anterior', r);
+await pg.evaluate(() => { window.__dubles.naoEh = false; window.__dubles.parteVazia = 'boa'; window.__dubles.demora = 400; });
+ps = await analisar(pg, 'longa.pdf');
+r = await pg.evaluate(() => (document.querySelector('#mat-erro') || {}).textContent || '');
+confere(/não parece ser uma matrícula/.test(r) && ps.filter(x => x.tipo === 'parecer').length === 0 && ps.filter(x => x.tipo === 'parte').length <= 3 && ps.some(x => x.parou), 'numa leitura em partes, se a primeira parte não tem cara de matrícula a análise para ali, sem gastar as outras', { erro: r, ps: ps.map(x => [x.tipo, x.paginas, !!x.parou]) });
+await pg.evaluate(() => { window.__dubles.parteVazia = 'ruim'; });
+ps = await analisar(pg, 'longa.pdf');
+r = await pg.evaluate(() => (document.querySelector('#mat-erro') || {}).textContent || '');
+confere(/Não deu para ler as páginas/.test(r), 'páginas ilegíveis: a ficha pede um arquivo mais nítido', r);
+await pg.evaluate(() => { window.__dubles.parteVazia = ''; window.__dubles.demora = 250; });
+ps = await analisar(pg, 'falso.pdf');
+r = await pg.evaluate(() => (document.querySelector('#mat-erro') || {}).textContent || '');
+confere(/não abriu como PDF/.test(r) && ps.length === 0, 'arquivo que não é PDF de verdade: nada vai para o Claude e a ficha manda baixar de novo', { erro: r, pedidos: ps.length });
+
+// parar no meio
+await pg.evaluate(() => { window.__dubles.demora = 3000; });
+{ const ja = await pg.evaluate(() => window.__dubles.pedidos.length);
+  await (await pg.$('#ia-arquivo')).uploadFile(path.join(tmp, 'escaneada.pdf'));
+  await pg.waitForFunction(ja => window.__dubles.pedidos.length > ja, { timeout: 20000 }, ja).catch(() => {});
+  await clicar(pg, '#ia-parar'); await espera(300);
+  r = await pg.evaluate(ja => ({ lendo: !!Ficha.lendo(), estado: !!document.querySelector('.ia-estado'), erro: !!document.querySelector('#mat-erro'), parou: window.__dubles.pedidos.slice(ja).every(x => x.parou), entrada: !!document.querySelector('#ia-arquivo') }), ja); }
+confere(!r.lendo && !r.estado && !r.erro && r.parou && r.entrada, 'Parar cancela o pedido ao Claude e volta a ficha ao normal, sem mensagem de erro', r);
+
+// soltar o PDF em qualquer ponto da página, com a ficha aberta em outra aba
+await clicar(pg, '#aba-viabilidade'); await espera(250);
+await pg.evaluate(() => { window.__dubles.demora = 2200; });
+const pdf64 = fs.readFileSync(path.join(tmp, 'matricula.pdf')).toString('base64');
+r = await pg.evaluate(b64 => { const arq = new File([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], 'matricula.pdf', { type: 'application/pdf' }), dt = new DataTransfer(); dt.items.add(arq);
+  const alvo = document.querySelector('#mapa'), ficha = document.querySelector('#ficha'), sobre = new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt }); alvo.dispatchEvent(sobre);
+  const convite = ficha.classList.contains('arrastando') && ficha.getAttribute('data-solte'), solta = new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }); alvo.dispatchEvent(solta);
+  return { evitou: sobre.defaultPrevented && solta.defaultPrevented, convite, aba: Ficha.estado().aba, lendo: !!Ficha.lendo(), limpou: !ficha.classList.contains('arrastando') }; }, pdf64);
+confere(r.evitou && r.convite === 'Solte o PDF da matrícula para analisar' && r.aba === 'matricula' && r.lendo && r.limpou, 'soltar o PDF em qualquer ponto da página abre a aba Matrícula e começa a análise, sem o navegador trocar a página pelo arquivo', r);
+// a análise continua com a ficha fechada, e outro imóvel espera a vez
+await pg.keyboard.press('Escape'); await espera(300);
+const outroId = await pg.evaluate(id => { const c = __E.imoveis.find(i => i.i === id).c; return __E.imoveis.find(i => i.i !== id && i.c === c).i; }, ID);
+await pg.evaluate(o => { location.hash = 'imovel-' + o; }, outroId);
+await pg.waitForFunction(o => window.__E.aberto && window.__E.aberto.i === o && document.querySelector('#aba-matricula'), { timeout: 15000 }, outroId); await espera(500);
+await clicar(pg, '#aba-matricula'); await espera(250);
+r = await pg.evaluate(() => ({ lendo: !!Ficha.lendo(), texto: document.querySelector('#painel').innerText, entrada: !!document.querySelector('#ia-arquivo'), parar: !!document.querySelector('#painel #ia-parar') }));
+confere(r.lendo && /Espere a outra análise terminar/.test(r.texto) && !r.entrada && r.parar, 'com uma análise em andamento, a ficha de outro imóvel avisa que é uma de cada vez', { lendo: r.lendo, entrada: r.entrada, parar: r.parar });
+await pg.waitForFunction(() => !Ficha.lendo(), { timeout: 30000 }).catch(() => {}); await espera(200);
+r = await pg.evaluate((id, antiga) => ({ aviso: document.querySelector('#toast').textContent, visivel: !document.querySelector('#toast').hidden, nova: Nuvem.item(id).mat.em > antiga, pags: Nuvem.item(id).mat.paginas, entrada: !!document.querySelector('#ia-arquivo'), semAnalise: !Nuvem.item(window.__E.aberto.i) || !Nuvem.item(window.__E.aberto.i).mat }), ID, antiga);
+confere(/^Análise da matrícula pronta: /.test(r.aviso) && r.visivel && r.nova && r.pags === '2 páginas' && r.entrada && r.semAnalise, 'a análise termina em segundo plano, fica guardada no imóvel certo e avisa; a outra ficha libera o envio', r);
+// soltar com a ficha fechada não faz nada, e mesmo assim o navegador não troca a página pelo arquivo
+await pg.keyboard.press('Escape'); await espera(300);
+r = await pg.evaluate(b64 => { const dt = new DataTransfer(); dt.items.add(new File([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], 'matricula.pdf', { type: 'application/pdf' }));
+  const sobre = new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt }), solta = new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }); document.querySelector('#mapa').dispatchEvent(sobre); document.querySelector('#mapa').dispatchEvent(solta);
+  return { evitou: sobre.defaultPrevented && solta.defaultPrevented, lendo: !!Ficha.lendo(), convite: document.querySelector('#ficha').classList.contains('arrastando') }; }, pdf64);
+confere(r.evitou && !r.lendo && !r.convite, 'sem ficha aberta, um arquivo solto na página não é lido nem abre no lugar dela', r);
+// colar o arquivo (Ctrl+V) vale o mesmo que soltar
+await pg.evaluate(id => { location.hash = 'imovel-' + id; }, ID);
+await pg.waitForFunction(id => window.__E.aberto && window.__E.aberto.i === id && document.querySelector('#aba-resumo'), { timeout: 15000 }, ID); await espera(500);
+await pg.evaluate(() => { window.__dubles.demora = 200; });
+r = await pg.evaluate(b64 => { const dt = new DataTransfer(); dt.items.add(new File([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], 'matricula.pdf', { type: 'application/pdf' }));
+  const cola = new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: dt }); document.body.dispatchEvent(cola);
+  return { ficou: cola.defaultPrevented, aba: Ficha.estado().aba, lendo: !!Ficha.lendo() }; }, pdf64);
+await pg.waitForFunction(() => !Ficha.lendo(), { timeout: 30000 }).catch(() => {}); await espera(200);
+confere(r.ficou && r.aba === 'matricula' && r.lendo, 'colar o PDF com a ficha aberta também começa a análise', r);
+await pg.keyboard.press('Escape'); await espera(300);
+// o selo no quadro
+await pg.evaluate(() => { location.hash = 'meus-imoveis'; }); await espera(700);
+r = await pg.evaluate(() => { const s = document.querySelector('.q-cartao .q-mat'); return { texto: s && s.textContent, classe: s && s.className }; });
+confere(r.texto === 'Matrícula: pede atenção' && /v-atencao/.test(r.classe), 'no quadro, o cartão mostra o resultado da matrícula', r);
+await pg.evaluate(id => { location.hash = 'imovel-' + id; }, ID);
+await pg.waitForFunction(id => window.__E.aberto && window.__E.aberto.i === id && document.querySelector('#aba-matricula'), { timeout: 15000 }, ID); await espera(500);
+await clicar(pg, '#aba-matricula'); await espera(300);
 // limite de uso: avisa e não trava
-await pg.evaluate(() => { window.__dubles.falhas.ia = 'rate_limited'; });
-await (await pg.$('#ia-arquivo')).uploadFile(path.join(tmp, 'pagina.jpg'));
-await pg.waitForFunction(() => document.querySelector('.ia-alerta'), { timeout: 20000 }).catch(() => {});
-r = await pg.evaluate(() => ({ erro: (document.querySelector('.ia-alerta') || {}).textContent || '', botao: !!document.querySelector('#ia-arquivo'), antiga: document.querySelectorAll('.onus li').length }));
-confere(/limite de uso/.test(r.erro) && r.botao && r.antiga === 3, 'no limite de uso a ficha avisa, mantém a leitura anterior e deixa tentar de novo', r);
-// permissão negada: a leitura por IA some nesta visita, sem pedir de novo
+await pg.evaluate(() => { window.__dubles.falhas.ia = 'rate_limited'; window.__dubles.demora = 250; });
+await analisar(pg, 'pagina.jpg');
+r = await pg.evaluate(() => ({ erro: (document.querySelector('#mat-erro') || {}).textContent || '', botao: !!document.querySelector('#ia-arquivo'), antiga: document.querySelectorAll('#painel .onus li').length }));
+confere(/limite de uso/.test(r.erro) && r.botao && r.antiga === 3, 'no limite de uso a ficha avisa, mantém a análise anterior e deixa tentar de novo', r);
+// apagar a análise pede confirmação
+await pg.evaluate(() => { window.__dubles.falhas.ia = ''; });
+await clicar(pg, '#mat-apagar'); await espera(100);
+r = await pg.evaluate(id => ({ pergunta: document.querySelector('#mat-apagar').textContent, ainda: !!Nuvem.item(id).mat }), ID);
+await clicar(pg, '#mat-apagar'); await espera(300);
+await pg.waitForFunction(id => !('mat' in (window.__dubles.banco.get('data/users/pessoa-1/im-' + id) || {})), { timeout: 5000 }, ID).catch(() => {});
+const semMat = await pg.evaluate(id => ({ mat: Nuvem.item(id).mat === undefined, parecer: !!document.querySelector('.parecer'), pingo: !!document.querySelector('#aba-matricula .pingo'), banco: 'mat' in (window.__dubles.banco.get('data/users/pessoa-1/im-' + id) || {}), etapa: Nuvem.item(id).etapa, passos: [...document.querySelectorAll('#painel .bloco h3')].map(h => h.textContent) }), ID);
+confere(r.pergunta === 'Apagar mesmo?' && r.ainda && semMat.mat && !semMat.parecer && !semMat.pingo && !semMat.banco && semMat.etapa === 'olho' && semMat.passos.includes('Em dois passos'), 'apagar a análise pede confirmação e tira só a análise: o resto do plano fica', { ...r, ...semMat });
+ps = await analisar(pg, 'matricula.pdf');
+// permissão negada: a análise por IA some nesta visita, sem pedir de novo
 await pg.evaluate(() => { window.__dubles.falhas.ia = 'not_granted'; });
-await (await pg.$('#ia-arquivo')).uploadFile(path.join(tmp, 'pagina.jpg'));
-await pg.waitForFunction(() => !document.querySelector('.ia-estado') && !document.querySelector('#ia-arquivo'), { timeout: 20000 }).catch(() => {});
-r = await pg.evaluate(() => ({ erro: (document.querySelector('.ia-alerta') || {}).textContent || '', botao: !!document.querySelector('#ia-arquivo'), ia: Nuvem.estado().ia, antiga: document.querySelectorAll('.onus li').length }));
-confere(/permissão/.test(r.erro) && !r.botao && r.ia === false && r.antiga === 3, 'sem permissão para usar o Claude, o botão de leitura some e a leitura anterior fica', r);
+await analisar(pg, 'pagina.jpg');
+r = await pg.evaluate(() => ({ erro: (document.querySelector('#mat-erro') || {}).textContent || '', botao: !!document.querySelector('#ia-arquivo'), ia: Nuvem.estado().ia, antiga: document.querySelectorAll('#painel .onus li').length, baixar: !!document.querySelector('#mat-baixar'), texto: document.querySelector('#painel').innerText }));
+confere(/permissão/.test(r.erro) && !r.botao && r.ia === false && r.antiga === 3 && r.baixar && /penhora, arresto, indisponibilidade/.test(r.texto), 'sem permissão para usar o Claude, o envio some, a análise anterior fica e a aba passa a dar os pontos para ler por conta própria', { erro: r.erro, botao: r.botao, ia: r.ia, antiga: r.antiga });
 // gravação recusada (visitante sem permissão): os dados seguem neste navegador
 await pg.evaluate(() => { window.__dubles.falhas.gravar = 1; });
 await clicar(pg, '#aba-plano'); await espera(200);
@@ -241,12 +400,27 @@ r = await pg.evaluate(id => ({ onde: Nuvem.estado().onde, local: JSON.parse(loca
 confere(r.onde === 'navegador' && r.local === 'analise' && /neste navegador/.test(r.aviso), 'se a conta recusa a gravação, o plano continua guardado neste navegador e a ficha diz isso', r);
 await pg.browserContext().close();
 
+// ---------- 6c. análise guardada no formato antigo, e uma conta que só aceita poucas imagens por pergunta
+pg = await abrir({ duble: true, semente: `window.__dubles.maxImagens = 3; window.__dubles.demora = 150; window.__dubles.banco.set('data/users/pessoa-1/im-${ID}', { etapa: 'olho', em: 1, mat: { em: 1764000000000, paginas: '2 páginas', inscricao: '123.456-7', matricula: '45.678',
+  onus: [{ tipo: 'penhora', ato: 'AV-3', quem: 'Condomínio', situacao: 'ativo', obs: '' }, { tipo: 'hipoteca', ato: 'R-2', quem: 'Banco', situacao: 'cancelado', obs: '' }], alertas: ['Confirme a penhora do condomínio.'] } });` });
+await pg.waitForFunction(id => Nuvem.estado().pronto && Nuvem.item(id) && Nuvem.item(id).mat, { timeout: 15000 }, ID);
+await clicar(pg, '#aba-matricula'); await espera(300);
+r = await pg.evaluate(() => ({ parecer: (document.querySelector('.parecer') || {}).className, ativos: document.querySelectorAll('#painel .onus li.ativo').length, baixados: document.querySelectorAll('#painel .dobra .onus li.ok').length, alertas: document.querySelectorAll('#painel .ia-alertas li').length,
+  certidao: !!document.querySelector('#mat-certidao'), pingo: (document.querySelector('#aba-matricula .pingo') || {}).className, limite: Nuvem.estado().iaImagens.maxCount }));
+confere(/v-atencao/.test(r.parecer) && r.ativos === 1 && r.baixados === 1 && r.alertas === 1 && !r.certidao && /v-atencao/.test(r.pingo) && r.limite === 3, 'uma leitura guardada no formato antigo continua abrindo, com veredito deduzido dos ônus', r);
+ps = await analisar(pg, 'escaneada.pdf');
+confere(ps.length === 1 && ps[0].tipo === 'parecer' && ps[0].imagens.length === 2, 'com limite de 3 imagens por pergunta, as páginas vão inteiras (uma imagem por página)', ps.map(x => [x.tipo, x.imagens && x.imagens.length]));
+ps = await analisar(pg, 'longa.pdf');
+r = await pg.evaluate(id => Nuvem.item(id).mat.paginas, ID);
+confere(ps.filter(x => x.tipo === 'parte').map(x => x.imagens.length).sort().join('') === '23333' && ps[ps.length - 1].tipo === 'parecer' && ps[ps.length - 1].temAtos && r === '14 páginas', 'e a matrícula longa é lida em partes do tamanho que a conta aceita', { ps: ps.map(x => [x.tipo, x.paginas, x.imagens && x.imagens.length]), paginas: r });
+await pg.browserContext().close();
+
 // ---------- 6b. foto que não carrega: o arquivo pode ser negado a quem vê a página de fora, ou já ter sido apagado
 pg = await abrir({ duble: true, semente: `window.__dubles.banco.set('fotos/im-${ID}', { itens: [{ id: 'ruimfoto00000001', em: 1 }, { id: 'boafoto000000002', em: 2 }], em: 2 });` });
 await pg.waitForFunction(() => Nuvem.estado().pronto, { timeout: 15000 });
 await pg.waitForFunction(() => { const i = document.querySelector('#fp-foto img'); return i && i.getAttribute('data-fid') === 'boafoto000000002' && i.naturalWidth > 0; }, { timeout: 15000 }).catch(() => {});
-r = await pg.evaluate(() => { const i = document.querySelector('#fp-foto img'); return { midia: document.querySelector('#ficha-palco').dataset.midia, topo: i && i.getAttribute('data-fid'), carregou: !!i && i.naturalWidth > 0, setas: document.querySelectorAll('.fp-seta').length, aba: (document.querySelector('#aba-fotos small') || {}).textContent }; });
-confere(r.midia === 'foto' && r.topo === 'boafoto000000002' && r.carregou && r.setas === 0 && r.aba === '1', 'a foto que não carrega sai do topo do lote: fica a que carrega, sem setas, e a aba conta só as boas', r);
+r = await pg.evaluate(() => { const i = document.querySelector('#fp-foto img'); return { midia: document.querySelector('#ficha-palco').dataset.midia, topo: i && i.getAttribute('data-fid'), carregou: !!i && i.naturalWidth > 0, setas: document.querySelectorAll('.fp-seta').length, aba: Ficha.estado().fotos.length }; });
+confere(r.midia === 'foto' && r.topo === 'boafoto000000002' && r.carregou && r.setas === 0 && r.aba === 1, 'a foto que não carrega sai do topo do lote: fica a que carrega, sem setas, e só as boas contam', r);
 await clicar(pg, '#aba-fotos'); await espera(500);
 r = await pg.evaluate(() => ({ figuras: document.querySelectorAll('.galeria figure').length, falhou: document.querySelectorAll('.galeria figure.falhou').length, imgs: document.querySelectorAll('.galeria img').length, apagar: document.querySelectorAll('.galeria .tirar-foto').length }));
 confere(r.figuras === 2 && r.falhou === 1 && r.imgs === 1 && r.apagar === 2, 'na galeria, a que não carregou vira um aviso e continua podendo ser apagada por quem cuida da página', r);
@@ -259,7 +433,7 @@ await pg.browserContext().close();
 pg = await abrir({ duble: true, semente: `window.__dubles.banco.set('fotos/im-${ID}', { itens: [{ id: 'ruimfoto00000001', em: 1 }], em: 1 });` });
 await pg.waitForFunction(() => Nuvem.estado().pronto, { timeout: 15000 });
 await pg.waitForFunction(() => !document.querySelector('#fp-foto') && document.querySelector('#ficha-palco').getAttribute('data-estado') === 'pronto', { timeout: 30000 }).catch(() => {});
-r = await pg.evaluate(() => ({ midia: document.querySelector('#ficha-palco').dataset.midia, foto: !!document.querySelector('#fp-foto'), troca: !!document.querySelector('.fp-troca'), aba: !!document.querySelector('#aba-fotos small'), estado: document.querySelector('#ficha-palco').getAttribute('data-estado'), abas3d: getComputedStyle(document.querySelector('.fp-abas')).display !== 'none' }));
+r = await pg.evaluate(() => ({ midia: document.querySelector('#ficha-palco').dataset.midia, foto: !!document.querySelector('#fp-foto'), troca: !!document.querySelector('.fp-troca'), aba: Ficha.estado().fotos.length > 0, estado: document.querySelector('#ficha-palco').getAttribute('data-estado'), abas3d: getComputedStyle(document.querySelector('.fp-abas')).display !== 'none' }));
 confere(r.midia === '3d' && !r.foto && !r.troca && !r.aba && r.estado === 'pronto' && r.abas3d, 'se nenhuma foto carrega, o lote volta para a maquete 3D, sem botão de fotos', r);
 await pg.browserContext().close();
 
@@ -273,6 +447,11 @@ await foto(pg, 'f7-celular-lote');
 await clicar(pg, '#aba-plano'); await espera(900);
 r = await pg.evaluate(() => { const rol = document.querySelector('#abas .abas-rol'), sel = rol.querySelector('[aria-selected="true"]').getBoundingClientRect(), cx = rol.getBoundingClientRect(); return { dentro: sel.left >= cx.left - 1 && sel.right <= cx.right + 1, topo: Math.round(document.querySelector('#abas').getBoundingClientRect().top) }; });
 confere(r.dentro && r.topo <= 2, 'no celular a aba escolhida rola para dentro da barra e o conteúdo sobe para o topo', r);
+r = await pg.evaluate(() => { const rol = document.querySelector('#abas .abas-rol'), e = getComputedStyle(rol); return { rola: rol.scrollWidth > rol.clientWidth + 10, mais: rol.getAttribute('data-mais'), mascara: e.maskImage || e.webkitMaskImage || '' }; });
+await clicar(pg, '#aba-resumo'); await espera(900);
+const comeco = await pg.evaluate(() => document.querySelector('#abas .abas-rol').getAttribute('data-mais'));
+confere(r.rola && r.mais === 'antes' && /gradient/.test(r.mascara) && comeco === 'depois', 'no celular as seis abas rolam de lado, e a barra some em degradê do lado em que há mais para ver', { ...r, comeco });
+await clicar(pg, '#aba-plano'); await espera(700);
 await clicar(pg, '#seguir'); await espera(200);
 await pg.evaluate(() => { location.hash = 'meus-imoveis'; }); await espera(600);
 r = await pg.evaluate(() => ({ cartoes: document.querySelectorAll('.q-cartao').length, doc: document.documentElement.scrollWidth, mover: getComputedStyle(document.querySelector('.q-mover')).display }));

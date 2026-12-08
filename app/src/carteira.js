@@ -45,7 +45,9 @@
     var pago = realizado(c.it), dono = ['arrematei', 'posse', 'reforma', 'fim'].indexOf(c.it.etapa) >= 0;   // depois de arrematar, o cartão mostra o que já saiu do bolso
     var h = '<article class="q-cartao' + (c.im ? '' : ' fora') + '" draggable="true" data-id="' + f.esc(c.id) + '" data-g="' + (+c.g || 0) + '" tabindex="0" aria-label="' + f.esc(c.titulo + ', ' + c.onde) + '">';
     h += '<div class="q-capa">' + (capa ? '<img src="' + f.esc(capa.url) + '" alt="" loading="lazy">' : DESENHO[c.g] || DESENHO[0]) + '</div>';
-    h += '<div class="q-txt"><b>' + f.esc(c.titulo) + '</b><span>' + f.esc(c.onde) + '</span></div>';
+    var vm = Ficha.vereditoDaMatricula(c.it.mat);
+    h += '<div class="q-txt"><b>' + f.esc(c.titulo) + '</b><span>' + f.esc(c.onde) + '</span>' +
+      (vm ? '<span class="q-mat v-' + vm + '">Matrícula: ' + Ficha.VEREDITO[vm].curto + '</span>' : '') + '</div>';
     h += '<dl class="q-num"><div><dt>Mínimo</dt><dd class="num">' + (c.p ? f.curto(c.p) : 'sem valor') + '</dd></div>' +
       (dono ? '<div><dt>Já saiu</dt><dd class="num' + (pago !== '' ? '' : ' falta') + '">' + (pago !== '' ? f.curto(pago) : 'anotar') + '</dd></div>'
             : '<div><dt>Meu teto</dt><dd class="num' + (c.it.teto ? '' : ' falta') + '">' + (c.it.teto ? f.curto(c.it.teto) : 'definir') + '</dd></div>') +
@@ -140,10 +142,10 @@
   function baixar() {
     var salvar = I.baixar(), todos = cartoes();
     if (!salvar || !todos.length) return;
-    var linhas = [['numero_imovel', 'etapa', 'imovel', 'onde', 'modalidade', 'preco_minimo', 'avaliacao_caixa', 'meu_teto', 'iptu_atrasado', 'condominio_atrasado', 'dividas_com_voce', 'gasto_realizado', 'itens_conferidos', 'notas', 'anuncio'].join(';')];
+    var linhas = [['numero_imovel', 'etapa', 'imovel', 'onde', 'modalidade', 'preco_minimo', 'avaliacao_caixa', 'meu_teto', 'iptu_atrasado', 'condominio_atrasado', 'dividas_com_voce', 'gasto_realizado', 'matricula', 'itens_conferidos', 'notas', 'anuncio'].join(';')];
     todos.forEach(function (c) {
-      var pr = Ficha.progresso(c.it, c.g), dv = divida(c), e = ETAPAS.filter(function (x) { return x.k === c.it.etapa; })[0];
-      linhas.push([c.id, e ? e.nome : c.it.etapa, c.titulo, c.onde, c.modo, c.p, c.a, c.it.teto || '', dv ? dv.iptu.total : '', dv ? dv.cond.total : '', dv ? dv.comprador : '', realizado(c.it),
+      var pr = Ficha.progresso(c.it, c.g), dv = divida(c), e = ETAPAS.filter(function (x) { return x.k === c.it.etapa; })[0], vm = Ficha.vereditoDaMatricula(c.it.mat);
+      linhas.push([c.id, e ? e.nome : c.it.etapa, c.titulo, c.onde, c.modo, c.p, c.a, c.it.teto || '', dv ? dv.iptu.total : '', dv ? dv.cond.total : '', dv ? dv.comprador : '', realizado(c.it), vm ? Ficha.VEREDITO[vm].curto : 'não analisada',
         pr.feito + ' de ' + pr.total, (c.it.notas || []).map(function (n) { return n.txt; }).join(' | '), c.im ? I.linkCaixa(c.im) : ''].map(celula).join(';'));
     });
     salvar.save({ filename: 'meus-imoveis-radar.csv', data: '﻿' + linhas.join('\r\n') + '\r\n' }).then(function () { I.avisar('Planilha salva'); }, function (erro) {

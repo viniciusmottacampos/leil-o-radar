@@ -902,6 +902,14 @@
   }
 
   function linkCaixa(im) { return 'https://venda-imoveis.caixa.gov.br/sistema/detalhe-imovel.asp?hdnimovel=' + encodeURIComponent(im.i); }
+  /* A certidão de matrícula que a Caixa publica para cada imóvel fica num endereço fixo:
+     /editais/matricula/UF/número.pdf, com o número do imóvel completado com zeros até 13 dígitos. */
+  function linkMatricula(im) {
+    var n = String(im.i == null ? '' : im.i).replace(/\D/g, ''), uf = String(im.uf || '').toUpperCase();
+    if (!n || !/^[A-Z]{2}$/.test(uf)) return '';
+    while (n.length < 13) n = '0' + n;
+    return 'https://venda-imoveis.caixa.gov.br/editais/matricula/' + uf + '/' + n + '.pdf';
+  }
 
   /* Ver a rua: links oficiais do Google Maps, que não pedem chave nem cadastro.
      O Street View abre na imagem mais próxima do ponto, já virado para ele. Só vale quando achamos pelo menos a rua. */
@@ -1145,11 +1153,11 @@
   }
 
   var toastTimer = null;
-  function avisar(texto) {
+  function avisar(texto, tempo) {
     var t = $('#toast');
     t.textContent = texto; t.hidden = false;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { t.hidden = true; }, 2600);
+    toastTimer = setTimeout(function () { t.hidden = true; }, tempo > 0 ? tempo : 2600);
   }
 
   /* ---------- como a conta é feita */
@@ -1169,8 +1177,9 @@
       '<h3>Até onde dar lance</h3><p>Para morar: o lance em que o gasto total empata com o valor de referência. Para investir: o lance em que ainda sobra o lucro que você escolheu depois de corretagem, meses parado e imposto sobre o ganho.</p>' +
       '<h3>Aluguel e temporada</h3><p>Onde existe preço público de aluguel por metro quadrado no bairro, ele é usado. No resto, o Radar aplica o rendimento médio de aluguel da cidade, nas ' + num(Object.keys(rent.cidades).length) + ' cidades que o ' + esc(pad.fonte.split(',')[0]) + ' acompanha (' + esc(pad.mes) + '), ou a média delas, ' + num(pad.v, 2) + '% ao ano, nas outras, sempre sobre o valor de referência. Temporada usa a média da cidade do Rio (' + esc(tp.fonte) + ', ' + esc(tp.mes) + ': ' + num(tp.anuncios) + ' anúncios, ' + num(tp.ocupacao) + '% de ocupação) e só aparece em bairros turísticos.</p>' +
       '<h3>A nota</h3><p>De 0 a 100: ' + Motor.PESOS.preco + ' pontos para o preço frente ao valor de referência, ' + Motor.PESOS.confianca + ' para a confiança nessa referência, ' + Motor.PESOS.facilidade + ' para a facilidade de compra e ' + Motor.PESOS.liquidez + ' para a facilidade de revenda. De ' + Motor.FORTE + ' para cima é oportunidade forte.</p>' +
-      '<h3>Meus imóveis</h3><p>O que você acompanha (etapa, teto, dívidas, lista de conferência e notas) fica guardado na sua conta do Claude, quando a página abre com ela, ou só neste navegador. A leitura da matrícula é feita pelo Claude, na sua conta, com o arquivo que você escolher, e pode errar.</p>' +
-      '<h3>O que a conta não vê</h3><ul><li>Se o imóvel está ocupado e quanto custa desocupar.</li><li>Quanto o imóvel deve de IPTU e de condomínio, até você informar.</li><li>O estado de conservação e a vizinhança.</li><li>O que está na matrícula, até você mandar ler: penhoras, ações, restrições.</li></ul>' +
+      '<h3>Meus imóveis</h3><p>O que você acompanha (etapa, teto, dívidas, lista de conferência e notas) fica guardado na sua conta do Claude, quando a página abre com ela, ou só neste navegador. </p>' +
+      '<h3>Análise da matrícula</h3><p>A aba Matrícula abre a certidão que a Caixa publica para o imóvel. Você baixa o PDF e solta na ficha: o Claude lê todos os atos, na sua conta, e devolve o que continua pesando sobre o imóvel, o que já foi baixado, o que a matrícula diz e o anúncio não, e o que perguntar antes do lance. É uma leitura automática, que pode errar e não substitui um advogado. A certidão do anúncio pode ser antiga: peça uma atualizada antes de assinar.</p>' +
+      '<h3>O que a conta não vê</h3><ul><li>Se o imóvel está ocupado e quanto custa desocupar.</li><li>Quanto o imóvel deve de IPTU e de condomínio, até você informar.</li><li>O estado de conservação e a vizinhança.</li><li>O que está na matrícula, até você mandar analisar: penhoras, ações, restrições.</li></ul>' +
       '<p>Use o Radar para achar e comparar. Antes do lance, leia o edital e a matrícula e, se puder, visite.</p>' +
       '<button class="botao" id="fechar-sobre">Entendi</button>' +
       '<details class="tecnico"><summary>Detalhes técnicos</summary><p>Se algo não abrir, copie o texto abaixo e mande para quem cuida do Radar.</p><pre id="diario"></pre></details>';
@@ -1359,7 +1368,7 @@
     chaveCidade: function (im) { return E.ctx.cidadesN[im.c]; },
     detalhar: function (im) { return Motor.detalhar(im, premDe(im), E.ctx); },
     simular: function (im, lance) { return Motor.simular(im, premDe(im), E.ctx, lance); },
-    cartao: htmlCartao, notaPartes: htmlNotaPartes, resumo: resumoEmTexto, linkCaixa: linkCaixa, linkStreetView: linkStreetView, escala: escalaDaRegua,
+    cartao: htmlCartao, notaPartes: htmlNotaPartes, resumo: resumoEmTexto, linkCaixa: linkCaixa, linkMatricula: linkMatricula, linkStreetView: linkStreetView, escala: escalaDaRegua,
     regua: function (im, D) {
       var antes = E.lance;
       E.lance = im.p;
@@ -1376,7 +1385,7 @@
     i: {
       E: E, N: N, fmt: { reais: reais, num: num, pct: pct, curto: reaisCurto, plural: plural, esc: esc },
       MODO_CURTO: MODO_CURTO, GRUPO_NOME: GRUPO_NOME, TOM_COR: TOM_COR,
-      tituloCurto: tituloCurto, ondeCurto: ondeCurto, htmlNota: htmlNota, linkCaixa: linkCaixa, linkStreetView: linkStreetView, linkGoogleMaps: linkGoogleMaps,
+      tituloCurto: tituloCurto, ondeCurto: ondeCurto, htmlNota: htmlNota, linkCaixa: linkCaixa, linkMatricula: linkMatricula, linkStreetView: linkStreetView, linkGoogleMaps: linkGoogleMaps,
       fraseResumo: fraseResumo, htmlRegua: htmlRegua, textoDaVocacao: textoDaVocacao, htmlReferencia: htmlReferencia, htmlNotaPartes: htmlNotaPartes,
       htmlVizinhos: htmlVizinhos, textoTabelaItbi: textoTabelaItbi, resumoEmTexto: resumoEmTexto, copiar: copiar, avisar: avisar,
       premDe: premDe, recalcularUm: recalcularUm, premissasMudaram: premissasMudaram, marcarSeguidos: marcarSeguidos,

@@ -144,8 +144,8 @@ r = await pg.evaluate(() => { const f = document.querySelector('#ficha'), im = _
   escolhida: f.querySelector('#abas [aria-selected="true"]').dataset.aba, preco: f.querySelector('.lote-preco b').innerText === R(im.p), etapa: f.querySelectorAll('.caminho li.agora').length, conta: f.querySelectorAll('#lote-conta > div').length,
   hash: location.hash, rotulos: [...f.querySelectorAll('.regua .rot')].map(x => x.innerText), link: f.querySelector('.ficha-pe a.botao').href, largura: f.querySelector('.ficha-corpo').scrollWidth - f.querySelector('.ficha-corpo').clientWidth }; });
 console.log('ficha', JSON.stringify(r));
-confere(r.aberta && r.preco && r.etapa === 1 && r.conta === 3 && r.abas.length === 5 && r.escolhida === 'resumo' && r.blocos.length >= 3 && /^#imovel-\d+$/.test(r.hash) && r.largura <= 0 && /venda-imoveis\.caixa\.gov\.br/.test(r.link),
-  'ficha abre como lote (preço mínimo, etapa da venda, conta em três números), com as cinco abas, endereço próprio e sem rolagem lateral');
+confere(r.aberta && r.preco && r.etapa === 1 && r.conta === 3 && r.abas.length === 6 && r.escolhida === 'resumo' && r.blocos.length >= 3 && /^#imovel-\d+$/.test(r.hash) && r.largura <= 0 && /venda-imoveis\.caixa\.gov\.br/.test(r.link),
+  'ficha abre como lote (preço mínimo, etapa da venda, conta em três números), com as seis abas, endereço próprio e sem rolagem lateral');
 // o palco 3D da ficha: abre com a maquete, troca de vista e mostra a conta em peças
 await pg.waitForFunction(() => document.querySelector('#ficha-palco').getAttribute('data-estado') === 'pronto', { timeout: 30000 });
 await espera(2600);
