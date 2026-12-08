@@ -261,8 +261,8 @@
       texto: tudoComVoce ? 'Neste tipo de venda, o que estiver atrasado fica com você, sem teto. Levante os valores antes do lance.'
         : im.g === 2 ? 'Nesta modalidade, costuma ficar com você se for menor que ' + pctTeto + '% da avaliação. Acima disso, a Caixa paga. O anúncio confirma.'
         : 'Nesta modalidade, o condomínio costuma ficar com você até ' + pctTeto + '% da avaliação, e a Caixa paga o resto. O anúncio confirma.' });
-    if (im.pz >= 2) itens.push({ tom: 'atencao', titulo: 'Posição aproximada no mapa',
-      texto: im.pz === 2 ? 'Achamos a rua, mas não o número.' : im.pz === 3 ? 'Só achamos o bairro. O ponto está no meio dele.' : 'Só achamos a cidade. O ponto está no centro dela.' });
+    if (im.pz >= 2) itens.push({ tom: 'atencao', titulo: 'Posição aproximada no mapa', aba: 'fotos', rotulo: 'Marcar a posição certa',
+      texto: im.pz === 2 ? 'Achamos a rua, mas não o número: o ponto pode estar longe do imóvel.' : im.pz === 3 ? 'Só achamos o bairro. O ponto está no meio dele.' : 'Só achamos a cidade. O ponto está no centro dela.' });
     if (im.rl >= 2) itens.push({ tom: 'atencao', titulo: 'Sem imóveis parecidos por perto na lista',
       texto: 'O valor de referência é só a avaliação da Caixa. Compare com anúncios da região.' });
     if (im.mb > 0 && im.ar > 0 && im.vr / im.ar > 1.5 * im.mb) itens.push({ tom: 'atencao', titulo: 'Metro quadrado bem acima do bairro',

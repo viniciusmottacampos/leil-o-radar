@@ -258,6 +258,13 @@ i.lucro { background: var(--verde); }
 .tempo { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; font-size: 13px; line-height: 1.38; color: var(--tinta-2); overflow-wrap: anywhere; }
 .onus + .dobra, .vazio-m + .dobra { margin-top: 12px; }
 .pe-mat { margin: 6px 0 0; text-align: center; }
+/* onde fica: colar a posição certa do imóvel */
+#onde-fica .nota-pe .link { font-size: inherit; }
+.pos-campo { margin-top: 14px; }
+.pos-linha { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.pos-linha .botao.sec { height: 38px; }
+.pos-todos { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; line-height: 1.38; color: var(--tinta-2); }
+.pos-todos input { width: 16px; height: 16px; accent-color: var(--tinta); }
 .pe-mat .link { font-size: 13px; color: var(--tinta-3); }
 .passos .nota-pe a { color: inherit; }
 .botao.sec.forte { background: var(--tinta); color: #fff; }

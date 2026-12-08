@@ -36,7 +36,12 @@ GRUPO_POR_TIPO = {
 }
 NOME_GRUPO = ["apartamento", "casa", "terreno", "comercial"]
 # 0: número ou lote exato; 1: número vizinho ou quadra; 2: rua; 3: bairro; 4: cidade
-PRECISAO = {"numero": 0, "lote": 0, "numero_proximo": 1, "quadra": 1, "logradouro": 2, "bairro": 3, "municipio": 4}
+PRECISAO = {"numero": 0, "lote": 0, "conferido": 0, "numero_proximo": 1, "quadra": 1, "numero_distante": 2, "logradouro": 2,
+            "bairro": 3, "municipio": 4}
+# "Número mais próximo na mesma rua" só vale como vizinho quando a diferença é pequena. Em loteamento que se orienta
+# por quadra e lote, o número do anúncio às vezes nem existe no cadastro, e o mais próximo fica a centenas de metros:
+# aí o ponto vale como "achamos a rua, não o número" e a ficha avisa que a posição é aproximada.
+VIZINHO_PERTO = 20
 UFS = ("AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO").split()
 MINUSCULAS = {"de", "da", "do", "das", "dos", "e"}
 SIGLAS = {"BL", "QD", "LT", "CS", "AP", "SL", "PAL", "KM", "BR", "II", "III", "IV",
@@ -134,6 +139,14 @@ def main():
     args = ap.parse_args()
 
     repo = pathlib.Path(args.repo)
+    # posições conferidas por gente, por número do imóvel: {"NÚMERO": {"lat": ..., "lon": ..., "como": "...", "em": "aaaa-mm-dd"}}
+    arq_corr = repo / "dados" / "correcoes-de-posicao.json"
+    correcoes = {}
+    if arq_corr.exists():
+        for numero, v in json.loads(arq_corr.read_text(encoding="utf-8")).items():
+            if isinstance(v, dict) and -34.0 <= float(v.get("lat", 99)) <= 5.5 and -74.5 <= float(v.get("lon", 99)) <= -28.0:
+                correcoes[str(numero)] = {"lat": float(v["lat"]), "lon": float(v["lon"])}
+    print(f"posições conferidas à mão: {len(correcoes)}", flush=True)
     saida = pathlib.Path(args.saida)
     saida.mkdir(parents=True, exist_ok=True)
     pasta_lista = repo / "dados" / "caixa" / "atual"
@@ -202,10 +215,22 @@ def main():
             minimo = 50 if grupo == 2 else 15
             if not c.get("lat"):
                 continue                     # sem lugar nenhum no mapa (cidade desconhecida): fica de fora
+            prec = c.get("precisao") or "municipio"
+            if prec == "numero_proximo":
+                try:
+                    longe = abs(int(float(c.get("diferenca_numero") or 0))) > VIZINHO_PERTO
+                except ValueError:
+                    longe = True
+                if longe:
+                    prec = "numero_distante"
+            certo = correcoes.get(r["numero_imovel"])          # posição conferida por uma pessoa: vale mais que o cadastro
+            if certo:
+                c = dict(c, lat=certo["lat"], lon=certo["lon"])
+                prec = "conferido"
             registros.append({
                 "_cid": cid_chave, "_bairro": chave(re.sub(r"\(.*?\)", " ", r["bairro"])),
                 "_predio": (cid_chave, rua, numero) if numero else None,
-                "_rua": rua, "_numero": numero, "_precisao": c.get("precisao") or "municipio",
+                "_rua": rua, "_numero": numero, "_precisao": prec,
                 "_m2": aval / ar if ar >= minimo and aval > 0 else None,
                 "i": r["numero_imovel"],
                 "c": ci,
@@ -213,7 +238,8 @@ def main():
                 "e": titulo(r["endereco"], palavras),
                 "la": round(float(c["lat"]), 5),
                 "lo": round(float(c["lon"]), 5),
-                "pz": PRECISAO.get(c.get("precisao"), 4),
+                "pz": PRECISAO.get(prec, 4),
+                **({"cf": 1} if prec == "conferido" else {}),       # posição conferida por gente
                 "cep": c.get("cep") or "",
                 "un": int(c["domicilios_no_numero"]) if c.get("precisao") == "numero"
                       and (c.get("domicilios_no_numero") or "0").isdigit() else 0,

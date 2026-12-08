@@ -406,6 +406,52 @@ r = await pg.evaluate(id => ({ onde: Nuvem.estado().onde, local: JSON.parse(loca
 confere(r.onde === 'navegador' && r.local === 'analise' && /neste navegador/.test(r.aviso), 'se a conta recusa a gravação, o plano continua guardado neste navegador e a ficha diz isso', r);
 await pg.browserContext().close();
 
+// ---------- 6d. onde fica: o aviso de posição aproximada e a correção feita por gente
+const CASA = '1444414872480';                    // casa em Itaipuaçu que o cadastro punha a 630 m do lugar: posição conferida na rua
+const irPara = async (pg, id) => { await pg.evaluate(i => { location.hash = 'imovel-' + i; }, id); await pg.waitForFunction(i => window.__E.aberto && window.__E.aberto.i === i && document.querySelector('#aba-fotos'), { timeout: 15000 }, id); await espera(500); await clicar(pg, '#aba-fotos'); await espera(400); };
+pg = await abrir({ hash: '#imovel-' + CASA });
+r = await pg.evaluate(() => { const im = __E.aberto; return { la: im.la, lo: im.lo, pz: im.pz, etq: [...document.querySelectorAll('.lote .etq')].map(e => e.textContent), longe: __E.imoveis.filter(i => i.pz === 2).length, perto: __E.imoveis.filter(i => i.pz === 1).length }; });
+confere(r.la === -22.96685 && r.lo === -42.98783 && r.pz === 0 && r.etq.includes('posição conferida') && r.longe > 5000 && r.perto < 3500, 'a casa conferida na rua abre no ponto certo, e "número vizinho" distante passou a contar como posição aproximada', r);
+const aprox = await pg.evaluate(() => { const im = __E.imoveis.find(i => i.pz === 2 && i.g === 1); return { id: im.i, la: im.la, lo: im.lo }; });
+await irPara(pg, aprox.id);
+r = await pg.evaluate(() => ({ primeiro: document.querySelector('#painel .bloco').id, texto: document.querySelector('#onde-fica .frase-m').textContent, etq: [...document.querySelectorAll('.lote .etq')].map(e => e.textContent), todos: !!document.querySelector('#pos-todos'), rua: !!document.querySelector('#painel .saidas a[href*="map_action=pano"]'),
+  ler: ['-22.966855, -42.987830', '-22,966855, -42,987830', 'https://www.google.com/maps/place/x/@-22.9612,-42.9878,17z/data=!3d-22.966855!4d-42.98783', "22°58'00.7\"S 42°59'16.2\"W", 'lt11 cs1 qd9', '48.8584, 2.2945'].map(t => { const p = Ficha.lerCoordenadas(t); return p ? p.la.toFixed(4) + ',' + p.lo.toFixed(4) : 'nada'; }).join(' | ') }));
+confere(r.primeiro === 'onde-fica' && /achou a rua, mas não o número/.test(r.texto) && r.etq.includes('posição aproximada') && !r.todos && r.rua, 'com posição aproximada, a aba Fotos abre por "Onde fica", com o aviso e o atalho do Street View', r);
+confere(r.ler === '-22.9669,-42.9878 | -22.9669,-42.9878 | -22.9669,-42.9878 | -22.9669,-42.9878 | nada | nada', 'as coordenadas podem vir com ponto, com vírgula, em graus ou dentro de um link de mapa; texto solto e ponto fora do Brasil são recusados', r.ler);
+await escrever(pg, '#pos-txt', 'quadra 9 lote 11'); await clicar(pg, '#pos-marcar'); await espera(200);
+const e1 = await pg.evaluate(() => (document.querySelector('#pos-erro') || {}).textContent || '');
+await escrever(pg, '#pos-txt', (aprox.la + 3).toFixed(5) + ', ' + aprox.lo.toFixed(5)); await clicar(pg, '#pos-marcar'); await espera(200);
+const e2 = await pg.evaluate(() => (document.querySelector('#pos-erro') || {}).textContent || '');
+confere(/Não entendi/.test(e1) && /km do endereço do anúncio/.test(e2), 'coordenada que não dá para ler ou muito longe do endereço é recusada com explicação', { e1, e2 });
+const novo = { la: +(aprox.la + 0.004).toFixed(5), lo: +(aprox.lo - 0.003).toFixed(5) };
+await escrever(pg, '#pos-txt', novo.la + ', ' + novo.lo); await clicar(pg, '#pos-marcar'); await espera(1500);
+r = await pg.evaluate(id => { const im = __E.aberto, it = Nuvem.item(id) || {}; return { la: im.la, lo: im.lo, pz: im.pz, pos: im.pos, loc: im.loc, guardado: it.pos, local: (JSON.parse(localStorage.getItem('radar-carteira-v1') || '{}')[id] || {}).pos, etq: [...document.querySelectorAll('.lote .etq')].map(e => e.textContent),
+  rua: (document.querySelector('#painel .saidas a[href*="map_action=pano"]') || {}).href || '', texto: (document.querySelector('#onde-fica .frase-m') || {}).textContent, desfazer: !!document.querySelector('#pos-desfazer'), ultimo: [...document.querySelectorAll('#painel .bloco')].pop().id, erro: !!document.querySelector('#pos-erro') }; }, aprox.id);
+confere(r.la === novo.la && r.lo === novo.lo && r.pz === 0 && r.pos === 'minha' && r.loc === novo.la + ',' + novo.lo && r.guardado && r.local && r.local.la === novo.la && r.etq.includes('posição conferida') && !r.etq.includes('posição aproximada') && r.rua.includes(encodeURIComponent(novo.la + ',' + novo.lo)) && /Você marcou/.test(r.texto) && r.desfazer && !r.erro,
+  'colar a posição certa move o imóvel no mapa, troca o aviso, aponta o Street View para lá e guarda para a pessoa', r);
+await clicar(pg, '#pos-desfazer'); await espera(1200);
+r = await pg.evaluate(id => { const im = __E.aberto; return { la: im.la, lo: im.lo, pz: im.pz, pos: im.pos || '', guardado: (Nuvem.item(id) || {}).pos }; }, aprox.id);
+confere(r.la === aprox.la && r.lo === aprox.lo && r.pz === 2 && r.pos === '' && r.guardado === undefined, 'voltar para a posição do cadastro desfaz a correção', r);
+await pg.browserContext().close();
+// quem edita a página grava para todos; quem abre depois já encontra o imóvel no lugar certo
+pg = await abrir({ duble: true });
+await pg.waitForFunction(() => Nuvem.estado().pronto, { timeout: 15000 });
+await irPara(pg, aprox.id);
+await escrever(pg, '#pos-txt', novo.la + ', ' + novo.lo);
+r = await pg.evaluate(() => ({ caixa: !!document.querySelector('#pos-todos'), marcada: (document.querySelector('#pos-todos') || {}).checked }));
+await clicar(pg, '#pos-marcar'); await espera(1500);
+const paraTodos = await pg.evaluate(id => ({ doc: window.__dubles.banco.get('locais/im-' + id), pos: __E.aberto.pos, la: __E.aberto.la, meu: (Nuvem.item(id) || {}).pos, texto: (document.querySelector('#onde-fica .frase-m') || {}).textContent }), aprox.id);
+confere(r.caixa && r.marcada && paraTodos.doc && paraTodos.doc.la === novo.la && paraTodos.doc.lo === novo.lo && paraTodos.pos === 'todos' && paraTodos.la === novo.la && paraTodos.meu === undefined && /quem cuida desta página/.test(paraTodos.texto), 'quem edita a página marca a posição para todos: ela vai para o dado compartilhado, não para o plano particular', { ...r, ...paraTodos });
+await clicar(pg, '#pos-desfazer'); await espera(1200);
+r = await pg.evaluate(id => ({ doc: window.__dubles.banco.get('locais/im-' + id) || null, la: __E.aberto.la, pz: __E.aberto.pz }), aprox.id);
+confere(r.doc === null && r.la === aprox.la && r.pz === 2, 'e pode desfazer, apagando o dado compartilhado', r);
+await pg.browserContext().close();
+pg = await abrir({ duble: true, hash: '#imovel-' + aprox.id, semente: `window.__dubles.banco.set('locais/im-${aprox.id}', { la: ${novo.la}, lo: ${novo.lo}, em: 1 }); window.__dubles.banco.set('locais/im-${ID}', { la: 'x', lo: 99 });` });
+await pg.waitForFunction(() => Nuvem.estado().pronto && window.__E.aberto && window.__E.aberto.pos === 'todos', { timeout: 20000 }).catch(() => {});
+r = await pg.evaluate(id => { const im = __E.aberto, outro = __E.imoveis.find(i => i.i === id); return { la: im.la, lo: im.lo, pz: im.pz, pos: im.pos, etq: [...document.querySelectorAll('.lote .etq')].map(e => e.textContent), outro: outro.pos || '', outroPz: outro.pz }; }, ID);
+confere(r.la === novo.la && r.lo === novo.lo && r.pz === 0 && r.pos === 'todos' && r.etq.includes('posição conferida') && r.outro === '', 'a posição marcada para todos já vale quando outra pessoa abre a página, e um dado compartilhado inválido é ignorado', r);
+await pg.browserContext().close();
+
 // ---------- 6c. análise guardada no formato antigo, e uma conta que só aceita poucas imagens por pergunta
 pg = await abrir({ duble: true, semente: `window.__dubles.maxImagens = 3; window.__dubles.demora = 150; window.__dubles.banco.set('data/users/pessoa-1/im-${ID}', { etapa: 'olho', em: 1, mat: { em: 1764000000000, paginas: '2 páginas', inscricao: '123.456-7', matricula: '45.678',
   onus: [{ tipo: 'penhora', ato: 'AV-3', quem: 'Condomínio', situacao: 'ativo', obs: '' }, { tipo: 'hipoteca', ato: 'R-2', quem: 'Banco', situacao: 'cancelado', obs: '' }], alertas: ['Confirme a penhora do condomínio.'] } });` });

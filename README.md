@@ -291,8 +291,29 @@ está na matrícula (até a pessoa mandar analisar).
   quadro. Avisa quando a certidão tem 3 meses ou mais. É apoio à leitura: não
   substitui advogado nem a certidão atualizada.
 
+- **Onde fica** (`motor/montar_dados.py`, `app.js`, bloco "Onde fica" da aba
+  Fotos). A posição vem do cadastro de endereços do Censo, e nem sempre é a
+  da casa: em loteamento que se orienta por quadra e lote, o número do
+  anúncio às vezes nem existe no cadastro. Três cuidados:
+  1. "Número mais próximo na mesma rua" só conta como vizinho quando a
+     diferença é de até 20 (`VIZINHO_PERTO`); acima disso o imóvel fica como
+     "achamos a rua, não o número", com o aviso de posição aproximada.
+  2. `dados/correcoes-de-posicao.json` guarda posições conferidas por gente,
+     por número do imóvel; elas entram na base na montagem (`cf: 1`) e
+     continuam valendo quando a lista é atualizada.
+  3. Na ficha, quem achou a casa na rua cola as coordenadas (ou um link de
+     mapa). A posição fica no plano da pessoa (`pos`) ou, para quem edita a
+     página, em `locais/im-<número>`, que vale para todos que abrem com a
+     conta. De tempos em tempos, vale passar o que está em `locais` para o
+     arquivo de correções.
+
+  A página não varre a rua sozinha por imagem: não alcança outro site, e os
+  termos do Google não deixam baixar imagens do Street View em lote nem tirar
+  dado delas por máquina (ver `docs/pesquisa-dividas-e-fotos.md`).
+
 O artefato declara os recursos `downloads`, `db`, `user`, `assets` e `sample`
-(com imagens). Fora de um artefato (por exemplo, hospedado como arquivo
+(com imagens). No `db`, `fotos` e `locais` são lidos por todos e gravados só
+por quem edita. Fora de um artefato (por exemplo, hospedado como arquivo
 estático), a página funciona sem eles: guarda no navegador e esconde fotos e
 análise por IA.
 

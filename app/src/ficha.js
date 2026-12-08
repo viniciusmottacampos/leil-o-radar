@@ -143,7 +143,8 @@
     var etqs = im.f ? '<span class="etq bom">Aceita financiamento</span>' : '<span class="etq">Só à vista</span>';
     if (im.v > 0) etqs += '<span class="etq">' + f.plural(im.v, 'vaga', 'vagas') + '</span>';
     (im.x || []).forEach(function (x) { etqs += '<span class="etq">' + f.esc(x) + '</span>'; });
-    if (im.pz >= 2) etqs += '<span class="etq atencao">posição aproximada</span>';
+    if (im.pos || im.cf) etqs += '<span class="etq">posição conferida</span>';
+    else if (im.pz >= 2) etqs += '<span class="etq atencao">posição aproximada</span>';
     var dv = divDe(im);
     var trilha = TRILHA.map(function (t, j) {
       return '<li class="' + (j < k ? 'foi' : j === k ? 'agora' : '') + '"' + (j === k ? ' aria-current="step"' : '') + '>' + t[1] + '</li>';
@@ -536,7 +537,8 @@
 
   /* ---------- aba Fotos */
   function painelFotos(im) {
-    var S = Nuvem ? Nuvem.estado() : {}, h = '<div class="bloco"><h3>Fotos do imóvel</h3>';
+    // posição só aproximada: achar a casa vem antes das fotos
+    var S = Nuvem ? Nuvem.estado() : {}, aprox = !im.pos && !im.cf && im.pz >= 2, h = (aprox ? htmlOndeFica(im) : '') + '<div class="bloco"><h3>Fotos do imóvel</h3>';
     if (F.todas.length) {
       h += '<div class="galeria">' + F.todas.map(function (x, k) {
         var ruim = ruins.has(x.id);
@@ -559,7 +561,49 @@
       (sat ? '<a href="' + sat + '" target="_blank" rel="noopener noreferrer"><b>De cima, por satélite</b><span>Telhado, lote e vizinhos</span></a>' : '') +
       '<a href="' + I.linkGoogleMaps(im) + '" target="_blank" rel="noopener noreferrer"><b>O endereço no Google Maps</b><span>Busca pelo nome da rua e pelo número</span></a></div>' +
       '<p class="nota-pe">As fotos que a Caixa mostra saem do laudo de avaliação feito quando o financiamento foi concedido. Podem ser antigas. O laudo em si é sigiloso e a Caixa não entrega.</p></div>';
-    return h;
+    return h + (aprox ? '' : htmlOndeFica(im));
+  }
+
+  /* ---------- onde fica: o que o Radar sabe da posição e o lugar de corrigir, para quem achou a casa na rua */
+  /* Lê uma posição escrita por gente: "-22.96685, -42.98783", com vírgula decimal, em graus e minutos, ou dentro de um link de mapa. */
+  function lerCoordenadas(texto) {
+    var s = String(texto || '').trim(), m, la, lo, N = '(-?\\d+(?:\\.\\d+)?)';
+    if (!s) return null;
+    if ((m = new RegExp('!3d' + N + '!4d' + N).exec(s)) || (m = new RegExp('[?&](?:q|query|ll|center|viewpoint|destination)=' + N + '(?:,|%2C)\\s*' + N, 'i').exec(s)) || (m = new RegExp('@' + N + ',' + N).exec(s))) { la = +m[1]; lo = +m[2]; }
+    else if ((m = /(\d{1,2})\s*°\s*(\d{1,2})\s*['′]\s*(\d{1,2}(?:[.,]\d+)?)\s*["″]\s*([NS])[\s,;]+(\d{1,3})\s*°\s*(\d{1,2})\s*['′]\s*(\d{1,2}(?:[.,]\d+)?)\s*["″]\s*([WOEL])/i.exec(s))) {
+      la = (+m[1] + m[2] / 60 + parseFloat(m[3].replace(',', '.')) / 3600) * (/s/i.test(m[4]) ? -1 : 1);
+      lo = (+m[5] + m[6] / 60 + parseFloat(m[7].replace(',', '.')) / 3600) * (/[wo]/i.test(m[8]) ? -1 : 1);
+    }
+    else if ((m = /^(-?\d{1,2}\.\d+)\s*[,; ]\s*(-?\d{1,3}\.\d+)$/.exec(s)) || (m = /^(-?\d{1,2},\d+)\s*[; ]\s*(-?\d{1,3},\d+)$/.exec(s)) || (m = /^(-?\d{1,2},\d{3,})\s*,\s*(-?\d{1,3},\d{3,})$/.exec(s))) {
+      la = parseFloat(m[1].replace(',', '.')); lo = parseFloat(m[2].replace(',', '.'));
+    }
+    else return null;
+    if (!isFinite(la) || !isFinite(lo) || la < -34 || la > 5.5 || lo < -74.5 || lo > -28) return null;      // fora do Brasil
+    return { la: Math.round(la * 1e6) / 1e6, lo: Math.round(lo * 1e6) / 1e6 };
+  }
+  function distKm(a, b, c, e) {
+    var p = Math.PI / 180, h = Math.pow(Math.sin((c - a) * p / 2), 2) + Math.cos(a * p) * Math.cos(c * p) * Math.pow(Math.sin((e - b) * p / 2), 2);
+    return 12742 * Math.asin(Math.sqrt(h));
+  }
+  function htmlOndeFica(im) {
+    var S = Nuvem ? Nuvem.estado() : {}, m = dados().mat, pz = im.pz0 === undefined ? im.pz : im.pz0, h = '<div class="bloco" id="onde-fica"><h3>Onde fica</h3><p class="frase-m">';
+    if (im.pos === 'minha') h += 'Você marcou a posição deste imóvel. O mapa, a região e os atalhos acima passam a usar esse ponto.';
+    else if (im.pos === 'todos' || im.cf) h += 'Posição conferida na rua por quem cuida desta página.';
+    else h += pz === 0 ? 'O Radar achou o número, ou o lote, no cadastro de endereços do Censo. Mesmo assim, confira na rua.'
+      : pz === 1 ? 'O ponto está num número vizinho ou no meio da quadra. A casa pode estar a algumas portas dali.'
+      : pz === 2 ? 'O Radar achou a rua, mas não o número: o ponto pode estar a centenas de metros do imóvel.'
+      : 'O Radar só achou ' + (pz === 3 ? 'o bairro' : 'a cidade') + '. O ponto no mapa não é o do imóvel.';
+    h += '</p>';
+    if (!im.pos && !im.cf) h += '<p class="nota-pe">Para achar na rua, use os atalhos do Street View e do satélite' + (pz >= 2 ? ', logo abaixo' : '') + '. Em loteamento, a placa da casa costuma trazer a quadra e o lote, e não o número do anúncio. ' +
+      (m && m.descricao ? 'No registro, o imóvel é: ' + f.esc(m.descricao) + '.' : 'A quadra e o lote estão na matrícula. <button type="button" class="link" data-aba="matricula">Ver na aba Matrícula</button>') + '</p>';
+    if (F.erroPos) h += '<p class="ia-alerta" id="pos-erro" role="alert">' + f.esc(F.erroPos) + '</p>';
+    h += '<div class="campo pos-campo"><label for="pos-txt">' + (im.pos || im.cf ? 'Marcar outro ponto' : 'Achou a casa? Cole as coordenadas dela') + '</label>' +
+      '<div class="pos-linha"><input id="pos-txt" type="text" autocomplete="off" spellcheck="false" placeholder="-22.96685, -42.98783">' +
+      '<button type="button" class="botao sec" id="pos-marcar">Marcar</button></div></div>';
+    if (S.fotos) h += '<label class="pos-todos"><input type="checkbox" id="pos-todos" checked> Vale para todos que abrem a página</label>';
+    if (im.pos === 'minha' || (im.pos === 'todos' && S.fotos)) h += '<p class="pe-mat"><button type="button" class="link" id="pos-desfazer">Voltar para a posição do cadastro</button></p>';
+    return h + '<p class="nota-pe">No Google Maps, clique com o botão direito no ponto e depois nos números para copiar. No celular, segure o dedo no ponto. Também serve o link do mapa.' +
+      (S.fotos ? '' : ' A posição fica guardada para você.') + '</p></div>';
   }
 
   /* ---------- aba Meu plano */
@@ -637,7 +681,7 @@
     var novo = F.im !== im;
     if (novo) {
       F.im = im; F.aba = 'resumo'; F.fotoK = 0; porFotos((Nuvem && Nuvem.fotosJaLidas(im.i)) || []); F.midia = F.fotos.length ? 'foto' : '3d';
-      F.erroLeitura = ''; F.erroFoto = ''; F.premAberto = false; F.subindo = 0;
+      F.erroLeitura = ''; F.erroFoto = ''; F.erroPos = ''; F.premAberto = false; F.subindo = 0;
       var it = dados();
       F.cen = it.cen && NOME_CEN[it.cen] ? it.cen : 'revender'; F.fin = !!it.fin;
       if (it.teto > im.p) E.lance = it.teto;
@@ -1143,6 +1187,25 @@
       }
       if (alvo.closest('#copiar-msg')) { I.copiar(mensagemAoCorretor(im), 'Mensagem copiada'); return; }
       if (alvo.closest('#copiar-insc')) { I.copiar((dados().mat || {}).inscricao || '', 'Inscrição copiada'); return; }
+      if (alvo.closest('#pos-marcar')) {
+        var pos = lerCoordenadas(($('#pos-txt') || {}).value), paraTodos = $('#pos-todos'), podeTodos = Nuvem && Nuvem.estado().fotos;
+        var base = [im.la0 === undefined ? im.la : im.la0, im.lo0 === undefined ? im.lo : im.lo0], pzBase = im.pz0 === undefined ? im.pz : im.pz0;
+        var longe = pos ? distKm(base[0], base[1], pos.la, pos.lo) : 0;
+        F.erroPos = !pos ? 'Não entendi essas coordenadas. O formato é como -22.96685, -42.98783.'
+          : longe > (pzBase >= 4 ? 80 : pzBase === 3 ? 30 : 15) ? 'Esse ponto fica a ' + f.num(Math.round(longe)) + ' km do endereço do anúncio. Confira as coordenadas.' : '';
+        if (F.erroPos) { pintar(false); return; }
+        if (paraTodos && paraTodos.checked && podeTodos) {
+          Nuvem.gravarPosicao(im.i, pos).then(function () { if (dados().pos) guardar({ pos: undefined }); I.avisar('Posição marcada para todos'); },
+            function () { guardar({ pos: pos }); I.avisar('Não deu para gravar para todos: ficou só para você'); });
+        } else { guardar({ pos: pos }); I.avisar('Posição marcada'); }
+        return;
+      }
+      if (alvo.closest('#pos-desfazer')) {
+        F.erroPos = '';
+        if (dados().pos) guardar({ pos: undefined });
+        else if (im.pos === 'todos' && Nuvem.estado().fotos) Nuvem.gravarPosicao(im.i, null).catch(function () { I.avisar('Não deu para desfazer agora'); });
+        return;
+      }
       if (alvo.closest('#ia-parar')) { if (lendo && lendo.controle) lendo.controle.abort(); return; }
       if (alvo.closest('#copiar-perg')) { if (dados().mat) I.copiar(textoDasPerguntas(im, dados().mat), 'Perguntas copiadas'); return; }
       if ((b = alvo.closest('#mat-apagar'))) {
@@ -1281,6 +1344,7 @@
   window.Ficha = {
     desenhar: desenhar, pintar: pintar, aba: irParaAba, fechou: function () { F.im = null; },   // a análise da matrícula em andamento continua
     ETAPAS: ETAPAS, progresso: progresso, retrato: retrato, estado: function () { return F; }, lendo: function () { return lendo; },
+    lerCoordenadas: lerCoordenadas,
     vereditoDaMatricula: function (m) { return m ? (m.confere === false ? 'grave' : vereditoDe(m)) : ''; }, VEREDITO: VEREDITO
   };
   Radar.quando(function (api) { I = api.i; E = I.E; f = I.fmt; ligar(); if (E.aberto) desenhar(); });

@@ -73,7 +73,7 @@
         r[3].limits().then(function (l) { S.iaImagens = l && l.images ? l.images : null; avisar(null); }, function () { S.iaImagens = null; });
       }
       var esperas = [];
-      if (r[1]) esperas.push(carregarIndiceDeFotos());
+      if (r[1]) { esperas.push(carregarIndiceDeFotos()); esperas.push(carregarLocais()); }
       // quem só pode ver a página (visitante de fora, pelo link público) não grava na conta: para ele vale este navegador
       var podeGravar = typeof r[0] === 'object' && r[0] && typeof r[0].can === 'function' ? Promise.resolve(r[0].can('data.write')).catch(function () { return null; }) : Promise.resolve(null);
       if (r[0] && r[1]) esperas.push(Promise.all([r[0].id(), podeGravar]).then(function (q) {
@@ -103,6 +103,18 @@
   function limpar(lista) {
     return (Array.isArray(lista) ? lista : []).filter(function (f) { return f && typeof f.id === 'string' && ID_FOTO.test(f.id) && f.id.indexOf('..') < 0; })
       .map(function (f) { return { id: f.id, url: '/_blob/' + f.id, em: +f.em || 0 }; });
+  }
+  /* ---------- posições corrigidas por quem cuida da página: valem para todos que abrem com a conta */
+  var locais = new Map();
+  function posValida(v) { return !!v && typeof v.la === 'number' && typeof v.lo === 'number' && v.la >= -34 && v.la <= 5.5 && v.lo >= -74.5 && v.lo <= -28; }
+  function carregarLocais() {
+    return comPrazo(fora.db.collection('locais').limit(1000).get(), 10000).then(function (foto) {
+      foto.docs.forEach(function (d) {
+        var v = d.exists !== false && d.data && d.data();
+        if (d.id.indexOf('im-') === 0 && posValida(v)) locais.set(d.id.slice(3), { la: v.la, lo: v.lo });
+      });
+      anotar('posições corrigidas na página: ' + locais.size);
+    });
   }
   function carregarIndiceDeFotos() {
     return comPrazo(fora.db.collection('fotos').limit(1000).get(), 10000).then(function (foto) {
@@ -167,6 +179,18 @@
     pronto: null,
     aoMudar: function (f) { ouvintes.push(f); },
     item: function (id) { return itens.get(String(id)) || null; },
+    /* A posição que quem cuida da página marcou para o imóvel, ou null. */
+    posicao: function (id) { return locais.get(String(id)) || null; },
+    /* Grava (ou, com null, apaga) a posição que vale para todos. Só quem edita a página consegue. */
+    gravarPosicao: function (id, pos) {
+      id = String(id);
+      if (!S.fotos || (pos && !posValida(pos))) return Promise.reject({ code: 'sem_recurso' });
+      var ref = fora.db.doc('locais/im-' + id);
+      return (pos ? ref.set({ la: pos.la, lo: pos.lo, em: Date.now() }) : ref.delete()).then(function () {
+        if (pos) locais.set(id, { la: pos.la, lo: pos.lo }); else locais.delete(id);
+        avisar(id);
+      });
+    },
     todos: function () { var a = []; itens.forEach(function (v, k) { a.push({ id: k, v: v }); }); return a; },
     /* Junta "parcial" ao que já existe para o imóvel e guarda. Campo com valor undefined some. */
     gravar: function (id, parcial) {

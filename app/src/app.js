@@ -191,6 +191,7 @@
         E.ctx = Motor.contexto(E.meta, E.ref);
         E.prem = lerPremissas();
         preparar(r[0]);
+        aplicarPosicoes();
         recalcular();
         montarControles();
         aplicarFiltros();
@@ -201,9 +202,11 @@
         try { ligarExtras(); abrirPeloEndereco(); marcarSeguidos(); } catch (e) { anotar('extras: ' + (e && e.message)); }
         try {
           if (window.Nuvem) Nuvem.aoMudar(function (id) {
-            if (id !== null) return;                    // chegaram os dados da conta: as notas de quem tem dívida informada mudam
+            var moveu = aplicarPosicoes();
+            if (id !== null) { if (moveu) posicaoMudou(); return; }
+            // chegaram os dados da conta: as notas de quem tem dívida informada mudam
             recalcular(); aplicarFiltros(); marcarSeguidos();
-            if (E.aberto) desenharFicha();
+            if (moveu) posicaoMudou(); else if (E.aberto) desenharFicha();
           });
         } catch (e) { anotar('nuvem: ' + (e && e.message)); }
         if (E.vista === 'radar') {
@@ -315,6 +318,40 @@
       var r = Motor.resumir(im, comDados ? premDe(im) : E.prem, ctx);
       im.nota = r.nota; im.ecoPct = r.ecoPct; im.total = r.total;
     });
+  }
+
+  /* ---------- posição corrigida por gente. A que a pessoa marcou (guardada no plano dela) vale mais que a de quem
+     cuida da página, e as duas valem mais que a do cadastro de endereços. Devolve true se algum imóvel mudou de lugar. */
+  function posicaoCerta(im) {
+    if (!window.Nuvem) return null;
+    var it = Nuvem.item(im.i), meu = it && it.pos, de = Nuvem.posicao(im.i);
+    if (meu && typeof meu.la === 'number' && typeof meu.lo === 'number') return { la: meu.la, lo: meu.lo, de: 'minha' };
+    return de ? { la: de.la, lo: de.lo, de: 'todos' } : null;
+  }
+  function aplicarPosicoes() {
+    var mudou = false;
+    E.imoveis.forEach(function (im) {
+      var c = posicaoCerta(im);
+      if (im.la0 === undefined) { if (!c) return; im.la0 = im.la; im.lo0 = im.lo; im.pz0 = im.pz; }
+      var la = c ? c.la : im.la0, lo = c ? c.lo : im.lo0, pz = c ? 0 : im.pz0, de = c ? c.de : '';
+      if (la === im.la && lo === im.lo && pz === im.pz && de === (im.pos || '')) return;
+      im.la = la; im.lo = lo; im.pz = pz; im.pos = de; im.loc = la + ',' + lo;
+      recalcularUm(im);
+      mudou = true;
+    });
+    return mudou;
+  }
+  /* Um imóvel mudou de lugar com a página aberta: a lista, o mapa e a ficha acompanham. */
+  function posicaoMudou() {
+    aplicarFiltros();
+    var im = E.aberto;
+    if (!im) return;
+    if (E.mapa) {
+      E.mapa.getSource('escolhido').setData(Mapa.pontoGeo(im.lo, im.la));
+      E.congelaAte = performance.now() + 1600;
+      E.mapa.easeTo({ center: [im.lo, im.la], zoom: Math.max(E.mapa.getZoom(), 14.6), offset: desvio(), duration: movimentoCurto ? 0 : 900 });
+    }
+    desenharFicha();
   }
 
   /* ---------- mapa */

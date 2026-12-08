@@ -151,3 +151,33 @@ maquete.
    acompanha: o custo fica em centavos por imóvel analisado.
 4. Condomínio: fluxo de pedido ao corretor credenciado e à administradora,
    com o valor entrando na ficha.
+
+## Posição do imóvel e "varredura" da rua (08/12/2026)
+
+O caso que abriu o assunto: casa em Itaipuaçu (Maricá), anúncio com "n. 219".
+O cadastro do Censo não tem esse número na avenida; o geocodificador ficou
+com o número mais próximo, o 11, a 630 m. Na rua, a placa diz quadra 9,
+lote 11, casa 1.
+
+- **Varrer a rua por imagem, com IA.** Não cabe na página publicada (ela não
+  alcança outro site). Num servidor próprio, o preço não é o problema: a API
+  de imagem estática do Street View tem 10 mil imagens por mês sem custo e
+  US$ 7 por mil depois disso, e a consulta de metadados é livre; cada imagem
+  sai com até 640 x 640 pixels. O problema são os termos da plataforma do
+  Google Maps: proíbem baixar em lote imagens do Street View e criar conteúdo
+  a partir do conteúdo do Google Maps (os exemplos citam digitalizar coisas a
+  partir das imagens do Street View). Ler placa por máquina para gerar a
+  posição do imóvel cai aí, pela leitura de quem escreve estas notas, que não
+  é advogado.
+- **Imagem aberta.** O Mapillary tem imagens de rua com licença CC BY-SA e
+  API, e pode entrar em rotina automática; a cobertura depende de voluntários
+  e é irregular. Não foi conferida para as ruas da lista.
+- **O que resolve sem imagem.** A quadra e o lote estão na matrícula e,
+  muitas vezes, na foto do anúncio. O cadastro do Censo tem quadra e lote
+  como complemento do endereço, e o geocodificador já casa por eles quando o
+  anúncio traz ("lote": 1.278 imóveis; "quadra": 1.232). Falta ligar a
+  quadra e o lote lidos na matrícula a essa busca, o que pede servidor.
+- **O que foi feito agora.** Aviso de posição aproximada para 2.934 imóveis
+  em que o "vizinho" estava a mais de 20 números; arquivo de posições
+  conferidas; e o campo de colar coordenadas na ficha.
+
