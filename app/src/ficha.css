@@ -258,6 +258,15 @@ i.lucro { background: var(--verde); }
 .tempo { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; font-size: 13px; line-height: 1.38; color: var(--tinta-2); overflow-wrap: anywhere; }
 .onus + .dobra, .vazio-m + .dobra { margin-top: 12px; }
 .pe-mat { margin: 6px 0 0; text-align: center; }
+/* o que o anúncio diz */
+#do-anuncio, #onde-fica { scroll-margin-top: 60px; }
+#do-anuncio .tabela.fatos { margin-bottom: 4px; }
+#do-anuncio .passos { margin-top: 18px; }
+#an-txt { min-height: 58px; }
+.do-an { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: var(--papel-2); }
+.do-an small { display: block; font-size: 12px; line-height: 1.33; color: var(--tinta-2); margin-bottom: 4px; }
+.do-an p { margin: 4px 0 0; font-size: 14px; line-height: 1.43; overflow-wrap: anywhere; }
+.regra-txt .link { font-size: inherit; }
 /* onde fica: colar a posição certa do imóvel */
 #onde-fica .nota-pe .link { font-size: inherit; }
 .pos-campo { margin-top: 14px; }

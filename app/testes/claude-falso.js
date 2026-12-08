@@ -21,7 +21,7 @@
   // a análise pronta que o "Claude" devolve; traz de propósito um CPF e uma marcação, que não podem chegar à tela
   var PARECER = { confere: true, matricula: '45.678', cartorio: '2º Ofício de Registro de Imóveis de Niterói', certidao: '10/03/2026', inscricao_imobiliaria: '123.456-7',
     descricao: 'Apartamento 301 do Bloco 03 do Edifício Camboinhas', area: '94,00 m² de área privativa', vaga: 'Uma vaga de garagem, vinculada à unidade',
-    dono_atual: 'Caixa Econômica Federal', consolidacao: '02/04/2024', veredito: 'atencao',
+    dono_atual: 'Caixa Econômica Federal', devedores: ['Fulano de Tal', 'Beltrana de Tal, CPF 123.456.789-09'], consolidacao: '02/04/2024', veredito: 'atencao',
     resumo: 'Há duas penhoras ativas: uma do condomínio e uma da prefeitura. São dívidas do próprio imóvel, que entram na conta de quem comprar. Ex-proprietário, CPF 123.456.789-09.',
     onus: [ { tipo: 'alienação fiduciária', ato: 'R-2', quem: 'Caixa Econômica Federal', valor: 'R$ 336.000,00', data: '10/03/2012', situacao: 'cancelado', obs: 'Cancelada pela AV-6, com a consolidação.' },
       { tipo: 'penhora', ato: 'AV-3', quem: 'Condomínio do Edifício Camboinhas', valor: 'R$ 38.450,22', data: '05/08/2021', situacao: 'ativo', obs: 'Cobrança de condomínio. Não há baixa na matrícula.' },
@@ -38,7 +38,7 @@
     var texto = String(input), parte = /transcrever, de forma estruturada, uma PARTE/.test(texto);
     var paginas = (/as páginas (\d+ a \d+) de/.exec(texto) || /a página (\d+) de/.exec(texto) || /da (\d+ª à \d+ª) de/.exec(texto) || [])[1] || '';
     var D = window.__dubles, registro = { tipo: parte ? 'parte' : 'parecer', paginas: paginas, texto: texto.length, temTexto: /TEXTO DA MATRÍCULA/.test(texto), temAtos: /ATOS TRANSCRITOS/.test(texto), privacidade: /não copie CPF/.test(texto), anuncio: /DADOS DO ANÚNCIO/.test(texto),
-      duasFormas: /vale a imagem/.test(texto), cpfNosAtos: /ATOS TRANSCRITOS[\s\S]*123\.456\.789-09/.test(texto), imagens: op && op.images ? [].map.call(op.images, function (b) { return b.size; }) : null, tier: op && op.modelTier, inicio: Date.now(), fim: 0 };
+      duasFormas: /leia pelas imagens/.test(texto), conferencia: /para conferência/.test(texto), pulou: (/a transcrição pulou ([^.]+)\./.exec(texto) || [])[1] || '', nomeDoDevedor: /devedor fiduciante/.test(texto), cpfNosAtos: /ATOS TRANSCRITOS[\s\S]*123\.456\.789-09/.test(texto), imagens: op && op.images ? [].map.call(op.images, function (b) { return b.size; }) : null, tier: op && op.modelTier, inicio: Date.now(), fim: 0 };
     pedidos.push(registro);
     D.juntas = (D.juntas || 0) + 1; D.picoJuntas = Math.max(D.picoJuntas || 0, D.juntas);
     return new Promise(function (ok, falha) {
@@ -49,6 +49,7 @@
         fim();
         var f = D.falhas.ia;
         if (f) return falha({ code: f, message: f });
+        if (parte && D.buraco) return ok({ cabecalho: 'Matrícula 45.678', certidao: '', atos: /^1 /.test(paginas) ? [{ ato: 'R-1', tipo: 'compra e venda', texto: 'x' }, { ato: 'AV-2', tipo: 'averbação', texto: 'x' }] : [{ ato: 'R.6', tipo: 'penhora', texto: 'x' }, { ato: 'AV-7', tipo: 'cancelamento', texto: 'x' }], legivel: 'boa' });
         if (parte) return ok(D.parteVazia ? { cabecalho: '', certidao: '', atos: [], legivel: D.parteVazia } : JSON.parse(JSON.stringify(PARTE)));
         ok(D.naoEh ? { e_matricula: false, resumo: 'É um edital de leilão.' } : JSON.parse(JSON.stringify(PARECER)));
       }, demora);

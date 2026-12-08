@@ -291,6 +291,28 @@ está na matrícula (até a pessoa mandar analisar).
   quadro. Avisa quando a certidão tem 3 meses ou mais. É apoio à leitura: não
   substitui advogado nem a certidão atualizada.
 
+- **O que o anúncio diz** (`ficha.js`, bloco no Resumo). A lista da Caixa só
+  traz preço, avaliação, modalidade e se aceita financiamento. FGTS, tipo de
+  financiamento, quem paga condomínio e tributos atrasados, inscrição na
+  prefeitura, matrícula, ofício, leilões negativos e datas só estão na página
+  de cada anúncio, que tem proteção contra robô (não se contorna). A pessoa
+  copia a página do anúncio e cola na ficha; `lerAnuncio` separa os campos
+  por regra fixa, sem IA e sem estimar, e confere o número do imóvel. O que
+  foi lido fica em `an`, no plano da pessoa. A regra das despesas do anúncio
+  passa para a conta das dívidas, uma por despesa (`div.rc`, `div.ri`:
+  `limite`, `comprador` ou `caixa`; `Motor.dividas` devolve `misto` quando
+  diferem). Sem o anúncio, vale a regra de costume da modalidade, e a ficha
+  diz que é só o costume.
+- **Nome do devedor.** A análise da matrícula traz o nome de quem deu o
+  imóvel em garantia e o perdeu (`devedores`), sem CPF: é o nome que entra
+  no pedido de posse e na busca de processo sobre o imóvel (Justiça Federal
+  da região e Justiça do estado, que a ficha indica). A página não pesquisa
+  a pessoa em rede social nem em birô, de propósito.
+- **Leitura em partes conferida.** Quando a matrícula escaneada não cabe
+  numa pergunta (o limite de imagens por pergunta varia por conta), a
+  pergunta final leva também as páginas inteiras, se couberem, ou as das
+  partes vizinhas de cada ato que a transcrição pulou (`atosPulados`, pela
+  numeração R-/AV-). O caminho usado fica no diário técnico.
 - **Onde fica** (`motor/montar_dados.py`, `app.js`, bloco "Onde fica" da aba
   Fotos). A posição vem do cadastro de endereços do Censo, e nem sempre é a
   da casa: em loteamento que se orienta por quadra e lote, o número do

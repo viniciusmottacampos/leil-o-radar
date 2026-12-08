@@ -259,6 +259,11 @@ confere(r.insc === '123.456-7' && r.fatos.includes('Inscrição na prefeitura (I
 confere(r.injetado === 0 && r.comoTexto && !r.cpf && r.omitido, 'o que vem do Claude entra como texto, nunca como marcação, e um CPF que escape da regra é apagado antes de guardar', { injetado: r.injetado, comoTexto: r.comoTexto, cpf: r.cpf, omitido: r.omitido });
 await pg.evaluate(() => { document.querySelector('#ficha .ficha-corpo').scrollTop = document.querySelector('#abas').offsetTop; }); await espera(200);
 await foto(pg, 'f6-matricula');
+r = await pg.evaluate(id => { const h = [...document.querySelectorAll('#painel h4')].find(x => x.textContent === 'Com quem você vai lidar'), m = Nuvem.item(id).mat; return { nomes: h ? h.nextElementSibling.textContent : '', guia: h ? h.nextElementSibling.nextElementSibling.textContent : '', guardado: m.devedores, pediu: window.__dubles.pedidos[window.__dubles.pedidos.length - 1].nomeDoDevedor }; }, ID);
+await clicar(pg, '#copiar-dev'); await espera(150);
+const nomeCopiado = await pg.evaluate(() => window.__copiado || '');
+confere(/Fulano de Tal e Beltrana de Tal/.test(r.nomes) && r.guardado.length === 2 && !/\d{3}\.\d{3}/.test(JSON.stringify(r.guardado)) && /TRF2/.test(r.guia) && /TJRJ/.test(r.guia) && /não pesquisa a vida da pessoa/.test(r.guia) && r.pediu && nomeCopiado === 'Fulano de Tal, Beltrana de Tal, CPF [CPF omitido]',
+  'a análise traz o nome de quem perdeu o imóvel (sem CPF), para o pedido de posse e a busca de processo nos tribunais certos', { ...r, nomeCopiado });
 await clicar(pg, '#copiar-perg'); await espera(200);
 r = await pg.evaluate(() => ({ copiado: window.__copiado || '', aviso: document.querySelector('#toast').textContent }));
 confere(r.copiado.includes('Imóvel da Caixa nº ' + ID) && /1\. Quanto a unidade deve hoje/.test(r.copiado) && /2\. A penhora da prefeitura/.test(r.copiado) && r.aviso === 'Perguntas copiadas', 'as perguntas saem prontas para mandar ao corretor', r);
@@ -299,8 +304,8 @@ await pg.evaluate(() => { window.__dubles.demora = 700; window.__dubles.picoJunt
 r = await pg.evaluate(id => ({ m: Nuvem.item(id).mat, pico: window.__dubles.picoJuntas, nota: document.querySelector('.parecer-m').textContent }), ID);
 confere(ps.length === 4 && ps.filter(x => x.tipo === 'parte').map(x => x.paginas).sort().join(';') === '1 a 6;13 a 14;7 a 12' && ps.filter(x => x.tipo === 'parte').every(x => x.tier === 'default' && x.imagens.length === (x.paginas === '13 a 14' ? 4 : 12)) && r.pico === 2,
   'matrícula escaneada de 14 páginas: três partes de até 6 páginas, lidas duas por vez', { ps: ps.map(x => [x.tipo, x.paginas, x.tier, x.imagens && x.imagens.length]), pico: r.pico });
-confere(ps[3] && ps[3].tipo === 'parecer' && ps[3].temAtos && ps[3].imagens === null && ps[3].tier === 'complex' && !ps[3].cpfNosAtos && r.m.paginas === '14 páginas' && r.m.legivel === 'parcial' && /legível só em parte/.test(r.nota),
-  'no fim, uma pergunta junta os atos transcritos (sem CPF) e a análise herda a pior legibilidade das partes', { ultimo: ps[3], paginas: r.m.paginas, legivel: r.m.legivel });
+confere(ps[3] && ps[3].tipo === 'parecer' && ps[3].temAtos && ps[3].imagens && ps[3].imagens.length === 14 && ps[3].conferencia && ps[3].tier === 'complex' && !ps[3].cpfNosAtos && r.m.paginas === '14 páginas' && r.m.legivel === 'parcial' && /legível só em parte/.test(r.nota),
+  'no fim, uma pergunta junta os atos transcritos (sem CPF), leva as 14 páginas inteiras para conferência, e a análise herda a pior legibilidade das partes', { ultimo: ps[3], paginas: r.m.paginas, legivel: r.m.legivel });
 // mais longa do que o limite: ficam as duas primeiras páginas e as últimas, e a análise diz isso
 await pg.evaluate(() => { window.__dubles.demora = 120; });
 ps = await analisar(pg, 'enorme.pdf');
@@ -308,6 +313,12 @@ r = await pg.evaluate(id => Nuvem.item(id).mat.paginas, ID);
 confere(ps.filter(x => x.tipo === 'parte').map(x => x.paginas).sort((a, b) => parseInt(a) - parseInt(b)).join(';') === '1 a 2;11 a 16;17 a 22;23 a 28;29 a 34;35 a 40' && ps[ps.length - 1].tipo === 'parecer' && r === '32 das 40 páginas (as 2 primeiras e as 30 últimas)',
   'matrícula de 40 páginas: lê as 2 primeiras e as 30 últimas, e a análise diz quantas leu', { ps: ps.map(x => [x.tipo, x.paginas]), paginas: r });
 
+// a transcrição pulou atos (a numeração tem buraco): a pergunta final leva as páginas das partes vizinhas e diz quais faltaram
+await pg.evaluate(() => { window.__dubles.buraco = true; });
+ps = await analisar(pg, 'enorme.pdf');
+await pg.evaluate(() => { window.__dubles.buraco = false; });
+confere(ps[ps.length - 1].tipo === 'parecer' && ps[ps.length - 1].pulou === 'os atos de número 3, 4, 5' && ps[ps.length - 1].imagens && ps[ps.length - 1].imagens.length === 8,
+  'quando a transcrição pula atos, a pergunta final diz quais e leva as páginas das duas partes vizinhas para o Claude ler o que faltou', { pulou: ps[ps.length - 1].pulou, imagens: ps[ps.length - 1].imagens && ps[ps.length - 1].imagens.length });
 // arquivo errado, ilegível ou que não é PDF: a análise anterior fica e a ficha diz o que fazer
 const antiga = await pg.evaluate(id => Nuvem.item(id).mat.em, ID);
 await pg.evaluate(() => { window.__dubles.naoEh = true; });
@@ -450,6 +461,61 @@ pg = await abrir({ duble: true, hash: '#imovel-' + aprox.id, semente: `window.__
 await pg.waitForFunction(() => Nuvem.estado().pronto && window.__E.aberto && window.__E.aberto.pos === 'todos', { timeout: 20000 }).catch(() => {});
 r = await pg.evaluate(id => { const im = __E.aberto, outro = __E.imoveis.find(i => i.i === id); return { la: im.la, lo: im.lo, pz: im.pz, pos: im.pos, etq: [...document.querySelectorAll('.lote .etq')].map(e => e.textContent), outro: outro.pos || '', outroPz: outro.pz }; }, ID);
 confere(r.la === novo.la && r.lo === novo.lo && r.pz === 0 && r.pos === 'todos' && r.etq.includes('posição conferida') && r.outro === '', 'a posição marcada para todos já vale quando outra pessoa abre a página, e um dado compartilhado inválido é ignorado', r);
+await pg.browserContext().close();
+
+// ---------- 6e. o que o anúncio diz: a pessoa cola a página do anúncio e o Radar usa o que está escrito
+const ANUNCIO = `LOT PRAIA DE ITAIPUACU
+Valor de avaliação: R$ 774.000,00
+Valor mínimo de venda: R$ 480.949,23 ( desconto de 37,86%)
+Tipo de imóvel: Casa
+Número do imóvel: 144441487248-0
+Matrícula(s): 98296
+Comarca: MARICA-RJ
+Ofício: 02
+Inscrição imobiliária: 140501
+Averbação dos leilões negativos: Averbado
+Compra Direta
+Endereço:
+AVENIDA DOM PEDRITO,N. 219 CASA 01, BARROCO (ITAIPUACU) - CEP: 24936-640, MARICA - RIO DE JANEIRO
+FORMAS DE PAGAMENTO ACEITAS:
+ Recursos próprios.
+ Permite utilização de FGTS. Consulte condições e enquadramento.
+ Permite financiamento - SBPE. Consulte condições antes de efetuar a proposta.
+
+Esse imóvel aceita financiamento!
+
+REGRAS PARA PAGAMENTO DAS DESPESAS (caso existam):
+ Condomínio: Sob responsabilidade do comprador.
+ Tributos: Sob responsabilidade do comprador.
+`;
+pg = await abrir({ hash: '#imovel-' + CASA });
+r = await pg.evaluate(() => ({ bloco: !!document.querySelector('#painel #do-anuncio #an-txt'), padrao: Motor.dividas(__E.aberto, __E.ctx, {}).regra }));
+await clicar(pg, '#aba-viabilidade'); await espera(300);
+const origem0 = await pg.evaluate(() => document.querySelector('#pag-origem').textContent);
+await clicar(pg, '#aba-resumo'); await espera(900);
+await pg.evaluate(t => { document.querySelector('#an-txt').value = t.replace('144441487248-0', '99999-9'); }, ANUNCIO); await clicar(pg, '#an-ler'); await espera(300);
+const erroAn = await pg.evaluate(id => ({ erro: (document.querySelector('#an-erro') || {}).textContent || '', guardou: !!(Nuvem.item(id) || {}).an }), CASA);
+await pg.evaluate(t => { document.querySelector('#an-txt').value = t; }, ANUNCIO); await clicar(pg, '#an-ler'); await espera(600);
+const lido = await pg.evaluate(id => { const it = Nuvem.item(id), dv = Motor.dividas(__E.aberto, __E.ctx, Object.assign({}, it.div, { cond: 100000, iptu: 5000 })); return { an: it.an, div: it.div, regra: dv.regra, doAnuncio: dv.doAnuncio, comprador: dv.comprador,
+  fatos: [...document.querySelectorAll('#do-anuncio .tabela.fatos tr')].map(l => l.cells[0].textContent + ': ' + l.cells[1].textContent).join(' | '), etq: [...document.querySelectorAll('.lote .etq')].map(e => e.textContent), aviso: document.querySelector('#toast').textContent }; }, CASA);
+confere(r.bloco && r.padrao === 'anuncio' && /Pela lista da Caixa, este imóvel aceita financiamento/.test(origem0) && /outro imóvel/.test(erroAn.erro) && !erroAn.guardou, 'sem o anúncio, a ficha diz de onde vem cada informação e recusa o texto de outro imóvel', { ...r, origem0, erroAn });
+confere(lido.an && lido.an.fgts === true && lido.an.fin === true && lido.an.finTipo === 'SBPE' && lido.an.insc === '140501' && lido.an.mat === '98296' && lido.an.neg === 'Averbado' && lido.div.rc === 'comprador' && lido.div.ri === 'comprador' && lido.regra === 'comprador' && lido.doAnuncio && lido.comprador === 105000
+  && /FGTS: aceita/.test(lido.fatos) && /Financiamento: aceita \(SBPE\)/.test(lido.fatos) && /Condomínio atrasado: Sob responsabilidade do comprador\./.test(lido.fatos) && /Inscrição na prefeitura \(IPTU\): 140501/.test(lido.fatos) && lido.etq.includes('Aceita FGTS') && lido.aviso === 'Dados do anúncio lidos',
+  'colar o anúncio traz, como está escrito, pagamento, FGTS, inscrição, matrícula e quem paga as despesas, e a conta das dívidas passa a seguir o anúncio (aqui, tudo com o comprador)', lido);
+await clicar(pg, '#aba-viabilidade'); await espera(300);
+const origem1 = await pg.evaluate(() => document.querySelector('#pag-origem').textContent);
+await clicar(pg, '#aba-dividas'); await espera(300);
+r = await pg.evaluate(() => ({ caixa: (document.querySelector('.do-an') || {}).innerText || '', apertado: (document.querySelector('[data-regra][aria-pressed="true"]') || { dataset: {} }).dataset.regra, texto: document.querySelector('.regra-txt').textContent, insc: (document.querySelector('#painel .achado') || {}).textContent || '' }));
+confere(/Pelo anúncio, lido em .*financiamento aceito \(SBPE\); FGTS aceito/.test(origem1) && /Condomínio: Sob responsabilidade do comprador/.test(r.caixa) && r.apertado === 'comprador' && /regra do anúncio deste imóvel/.test(r.texto) && /Inscrição que está no anúncio: 140501/.test(r.insc),
+  'a Viabilidade e as Dívidas passam a mostrar o que o anúncio diz, e o passo do IPTU ganha a inscrição', { origem1, ...r });
+await clicar(pg, '#ficha [data-regra="anuncio"]'); await espera(300);
+const naMao = await pg.evaluate(id => { const dv = Motor.dividas(__E.aberto, __E.ctx, Nuvem.item(id).div); return { regra: dv.regra, doAnuncio: dv.doAnuncio }; }, CASA);
+// colar em qualquer ponto da ficha, com o condomínio limitado a 10%: cada despesa fica com a sua regra
+r = await pg.evaluate((t, id) => { const dt = new DataTransfer(); dt.setData('text/plain', t.replace('Condomínio: Sob responsabilidade do comprador.', 'Condomínio: Sob responsabilidade do comprador, até o limite de 10% em relação ao valor de avaliação do imóvel. A CAIXA realizará o pagamento apenas do valor que exceder o limite de 10% do valor de avaliação.'));
+  const cola = new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: dt }); document.querySelector('#ficha').dispatchEvent(cola);
+  const it = Nuvem.item(id), dv = Motor.dividas(__E.aberto, __E.ctx, Object.assign({}, it.div, { cond: 100000, iptu: 5000 })); return { ficou: cola.defaultPrevented, regra: dv.regra, cond: dv.cond.regra, iptu: dv.iptu.regra, comprador: dv.comprador, teto: dv.teto, apertado: !!document.querySelector('[data-regra][aria-pressed="true"]') }; }, ANUNCIO, CASA);
+confere(naMao.regra === 'anuncio' && !naMao.doAnuncio && r.ficou && r.regra === 'misto' && r.cond === 'limite' && r.iptu === 'comprador' && Math.abs(r.comprador - (r.teto + 5000)) < 1 && Math.abs(r.teto - 77400) < 1,
+  'a pessoa pode trocar a regra à mão; colando o anúncio de novo, cada despesa volta a seguir o que está escrito (condomínio até 10% da avaliação, tributos inteiros)', { naMao, ...r });
 await pg.browserContext().close();
 
 // ---------- 6c. análise guardada no formato antigo, e uma conta que só aceita poucas imagens por pergunta

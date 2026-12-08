@@ -299,19 +299,24 @@
     var padrao = regraDeDividas(im, ctx);
     var regra = REGRAS_DIVIDA.indexOf(d.regra) >= 0 ? d.regra : padrao;
     var desp = (ctx.ref.regras_caixa && ctx.ref.regras_caixa.despesas) || {};
-    var tetoPct = desp.teto_pct > 0 ? desp.teto_pct : 10;
+    var tetoPct = d.pct > 0 ? +d.pct : desp.teto_pct > 0 ? desp.teto_pct : 10;
     var teto = im.a > 0 ? im.a * tetoPct / 100 : 0;
-    var iptu = Math.max(0, +d.iptu || 0), cond = Math.max(0, +d.cond || 0), cI, cC;
-    if (regra === 'caixa') { cI = 0; cC = 0; }
-    else if (regra === 'anuncio' && teto > 0) { cI = iptu < teto ? iptu : 0; cC = Math.min(cond, teto); }
-    else { cI = iptu; cC = cond; }
+    var iptu = Math.max(0, +d.iptu || 0), cond = Math.max(0, +d.cond || 0);
+    // O anúncio de cada imóvel diz quem paga cada despesa (ri: IPTU e taxas; rc: condomínio). Quando a pessoa trouxe
+    // o anúncio, vale o que está escrito nele; sem isso, vale a regra escolhida (ou a que é costume na modalidade).
+    var MODO = { anuncio: 'limite', comprador: 'comprador', caixa: 'caixa' }, VALE = { limite: 1, comprador: 1, caixa: 1 };
+    var doAnuncio = !!(VALE[d.ri] || VALE[d.rc]), rI = VALE[d.ri] ? d.ri : MODO[regra], rC = VALE[d.rc] ? d.rc : MODO[regra];
+    if (doAnuncio) regra = rI !== rC ? 'misto' : rI === 'limite' ? 'anuncio' : rI;
+    var cI = rI === 'caixa' ? 0 : rI === 'limite' && teto > 0 ? (iptu < teto ? iptu : 0) : iptu;
+    var cC = rC === 'caixa' ? 0 : rC === 'limite' && teto > 0 ? Math.min(cond, teto) : cond;
+    var pior = function (r) { return r === 'caixa' ? 0 : r === 'limite' && teto > 0 ? teto : null; }, pI = pior(rI), pC = pior(rC);
     return {
-      regra: regra, padrao: padrao, teto: teto, tetoPct: tetoPct,
+      regra: regra, padrao: padrao, doAnuncio: doAnuncio, teto: teto, tetoPct: tetoPct,
       informado: d.iptu != null || d.cond != null,
-      iptu: { total: iptu, comprador: cI, caixa: iptu - cI },
-      cond: { total: cond, comprador: cC, caixa: cond - cC },
+      iptu: { total: iptu, comprador: cI, caixa: iptu - cI, regra: rI },
+      cond: { total: cond, comprador: cC, caixa: cond - cC, regra: rC },
       comprador: cI + cC, caixa: iptu + cond - cI - cC,
-      piorCaso: regra === 'caixa' ? 0 : (regra === 'anuncio' && teto > 0 ? 2 * teto : null)
+      piorCaso: pI === null || pC === null ? null : pI + pC
     };
   }
 
