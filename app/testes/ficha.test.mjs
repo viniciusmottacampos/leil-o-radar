@@ -422,6 +422,8 @@ const CASA = '1444414872480';                    // casa em Itaipuaçu que o cad
 const irPara = async (pg, id) => { await pg.evaluate(i => { location.hash = 'imovel-' + i; }, id); await pg.waitForFunction(i => window.__E.aberto && window.__E.aberto.i === i && document.querySelector('#aba-fotos'), { timeout: 15000 }, id); await espera(500); await clicar(pg, '#aba-fotos'); await espera(400); };
 pg = await abrir({ hash: '#imovel-' + CASA });
 r = await pg.evaluate(() => { const im = __E.aberto; return { la: im.la, lo: im.lo, pz: im.pz, etq: [...document.querySelectorAll('.lote .etq')].map(e => e.textContent), longe: __E.imoveis.filter(i => i.pz === 2).length, perto: __E.imoveis.filter(i => i.pz === 1).length }; });
+const rua = await pg.evaluate(() => { const a = document.querySelector('#ficha-palco .fp-abas .fp-rua'); return { href: a ? a.href : '', fora: !!a && a.target === '_blank', vistas: document.querySelectorAll('#ficha-palco .fp-abas [role="tab"]').length }; });
+confere(rua.vistas === 3 && rua.fora && rua.href.includes('map_action=pano') && rua.href.includes(encodeURIComponent('-22.96685,-42.98783')), 'o palco tem o atalho "Rua", que abre o Street View no ponto do imóvel, em outra janela', rua);
 confere(r.la === -22.96685 && r.lo === -42.98783 && r.pz === 0 && r.etq.includes('posição conferida') && r.longe > 5000 && r.perto < 3500, 'a casa conferida na rua abre no ponto certo, e "número vizinho" distante passou a contar como posição aproximada', r);
 const aprox = await pg.evaluate(() => { const im = __E.imoveis.find(i => i.pz === 2 && i.g === 1); return { id: im.i, la: im.la, lo: im.lo }; });
 await irPara(pg, aprox.id);

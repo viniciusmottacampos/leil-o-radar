@@ -181,3 +181,20 @@ lote 11, casa 1.
   em que o "vizinho" estava a mais de 20 números; arquivo de posições
   conferidas; e o campo de colar coordenadas na ficha.
 
+## Street View embutido na ficha (08/12/2026)
+
+- **Na página publicada, não dá.** Ela não carrega conteúdo de outro site,
+  nem em quadro nem em imagem. O que cabe é o atalho: o botão "Rua", no
+  palco, e o atalho da aba Fotos abrem o Street View no ponto, em outra
+  janela.
+- **Em hospedagem própria, o quadro do Google funciona e é gratuito** (API
+  de incorporação de mapas, modo Street View, com chave), mas os termos da
+  plataforma proíbem mostrar imagem do Street View na mesma tela de um mapa
+  que não seja do Google (item 3.2.3 (e)). O mapa do Radar não é do Google.
+  Logo: nada de Street View embaixo da maquete, ao lado ou numa aba do palco
+  enquanto o mapa estiver à vista.
+- **Saídas:** abrir a rua em tela cheia, sem o mapa atrás (um toque para ir
+  e outro para voltar); ou trocar o mapa do Radar pelo do Google (10 mil
+  carregamentos por mês sem custo e US$ 7 por mil depois); ou manter o
+  atalho para fora.
+

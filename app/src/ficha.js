@@ -110,8 +110,10 @@
       '<div class="fp-tela" id="fp-tela"></div>' +
       '<div class="marca-3d alfinete" id="fp-pino" aria-hidden="true"><i></i></div>' +
       '<div class="marca-3d x-label" id="fp-rot" aria-hidden="true"><i></i><span></span></div>' +
-      '<div class="fp-abas" role="tablist" aria-label="Vistas do imóvel"><button type="button" role="tab" data-v="regiao" aria-selected="false">Região</button>' +
-      '<button type="button" role="tab" data-v="imovel" aria-selected="true">Imóvel</button><button type="button" role="tab" data-v="conta" aria-selected="false">Conta</button></div>' +
+      '<div class="fp-abas"><span class="fp-vistas" role="tablist" aria-label="Vistas do imóvel"><button type="button" role="tab" data-v="regiao" aria-selected="false">Região</button>' +
+      '<button type="button" role="tab" data-v="imovel" aria-selected="true">Imóvel</button><button type="button" role="tab" data-v="conta" aria-selected="false">Conta</button></span>' +
+      // a rua de verdade abre no Google Maps, em outra janela: a página publicada não pode mostrar conteúdo de outro site
+      (F.im && I.linkStreetView(F.im) ? '<a class="fp-rua" href="' + I.linkStreetView(F.im) + '" target="_blank" rel="noopener noreferrer" title="Abre o Street View neste ponto, em outra janela">Rua</a>' : '') + '</div>' +
       '<div class="fp-pe"><p class="fp-legenda" id="fp-legenda">Carregando as ruas em volta…</p><div class="fp-pecas" id="fp-pecas" hidden></div></div>';
     if (temFoto) {
       h += '<div class="fp-foto" id="fp-foto"><img src="' + f.esc(foto.url) + '" data-fid="' + f.esc(foto.id) + '" alt="Foto ' + (F.fotoK + 1) + ' de ' + F.fotos.length + ' do imóvel">' +

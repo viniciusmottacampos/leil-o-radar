@@ -258,6 +258,11 @@ i.lucro { background: var(--verde); }
 .tempo { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; font-size: 13px; line-height: 1.38; color: var(--tinta-2); overflow-wrap: anywhere; }
 .onus + .dobra, .vazio-m + .dobra { margin-top: 12px; }
 .pe-mat { margin: 6px 0 0; text-align: center; }
+/* o atalho da rua de verdade, ao lado das vistas do palco */
+.fp-vistas { display: flex; gap: 2px; }
+.fp-rua { margin-left: 3px; padding: 5px 12px 5px 11px; border-radius: 4px 980px 980px 4px; box-shadow: -1px 0 0 rgba(255, 255, 255, .2); color: #d2d2d7; font-size: 12px; line-height: 1.33; letter-spacing: -.01em; text-decoration: none; }
+.fp-rua:hover { color: #fff; }
+@media (max-width: 480px) { .ficha-palco:has(.fp-troca) .fp-rua { display: none; } }
 /* o que o anúncio diz */
 #do-anuncio, #onde-fica { scroll-margin-top: 60px; }
 #do-anuncio .tabela.fatos { margin-bottom: 4px; }
