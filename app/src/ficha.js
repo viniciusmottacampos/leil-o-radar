@@ -47,7 +47,15 @@
     return { feito: feito, total: lista.length };
   }
 
-  var F = { im: null, aba: 'resumo', cen: 'revender', fin: false, fotos: [], fotoK: 0, midia: '3d', leitura: null, erroFoto: '' };
+  var F = { im: null, aba: 'resumo', cen: 'revender', fin: false, fotos: [], todas: [], fotoK: 0, midia: '3d', leitura: null, erroFoto: '' };
+  /* Uma foto pode não carregar para quem vê a página de fora (o arquivo é negado) ou depois de apagada.
+     Ela sai do topo do lote, e a maquete assume se não sobrar nenhuma. Vale só para esta visita. */
+  var ruins = new Set();
+  function porFotos(lista) {
+    F.todas = lista || [];
+    F.fotos = F.todas.filter(function (x) { return !ruins.has(x.id); });
+    if (F.fotoK >= F.fotos.length) F.fotoK = 0;
+  }
 
   function dados() { return (F.im && Nuvem && Nuvem.item(F.im.i)) || {}; }
   function guardar(parcial) {
@@ -101,7 +109,7 @@
       '<button type="button" role="tab" data-v="imovel" aria-selected="true">Imóvel</button><button type="button" role="tab" data-v="conta" aria-selected="false">Conta</button></div>' +
       '<div class="fp-pe"><p class="fp-legenda" id="fp-legenda">Carregando as ruas em volta…</p><div class="fp-pecas" id="fp-pecas" hidden></div></div>';
     if (temFoto) {
-      h += '<div class="fp-foto" id="fp-foto"><img src="' + f.esc(foto.url) + '" alt="Foto ' + (F.fotoK + 1) + ' de ' + F.fotos.length + ' do imóvel">' +
+      h += '<div class="fp-foto" id="fp-foto"><img src="' + f.esc(foto.url) + '" data-fid="' + f.esc(foto.id) + '" alt="Foto ' + (F.fotoK + 1) + ' de ' + F.fotos.length + ' do imóvel">' +
         (F.fotos.length > 1 ? '<button type="button" class="fp-seta ant" data-foto="-1" aria-label="Foto anterior">‹</button><button type="button" class="fp-seta prox" data-foto="1" aria-label="Próxima foto">›</button>' +
           '<span class="fp-conta num">' + (F.fotoK + 1) + ' de ' + F.fotos.length + '</span>' : '') + '</div>' +
         '<div class="fp-troca" role="group" aria-label="O que mostrar"><button type="button" data-midia="foto" aria-pressed="' + (F.midia === 'foto') + '">Fotos</button>' +
@@ -245,7 +253,7 @@
 
   function htmlLances(im, op, cen) {
     var m = Motor.mapaDeLances(im, I.premDe(im), E.ctx, op);
-    var col = cen === 'revender' ? ['Sobra limpa', 'Retorno'] : cen === 'morar' ? ['Gasto total', 'Abaixo do valor'] : ['Gasto total', 'Rende ao ano'];
+    var col = cen === 'revender' ? ['Sobra limpa', 'Retorno'] : cen === 'morar' ? ['Gasto total', 'Abaixo do valor'] : ['Gasto total', (cen === 'temporada' ? 'Receita' : 'Aluguel') + ' cheio ao ano'];
     var h = '<table class="lances"><thead><tr><th>Se o lance for</th><th>' + col[0] + '</th><th>' + col[1] + '</th></tr></thead><tbody>';
     m.linhas.forEach(function (l) {
       var a = cen === 'revender' ? f.reais(l.lucro) : f.reais(l.total);
@@ -257,7 +265,7 @@
 
   function htmlResultado(im, D) {
     var prem = I.premDe(im), op = opcoes(im), v = Motor.viabilidade(im, prem, E.ctx, op), cen = v.cenario, h = '', k;
-    var metaTxt = cen === 'revender' ? 'sobrar ' + f.num(prem.margem) + '% limpos' : cen === 'morar' ? 'não gastar mais do que o imóvel vale' : 'render ' + f.num(prem.metaAluguel) + '% ao ano';
+    var metaTxt = cen === 'revender' ? 'sobrar ' + f.num(prem.margem) + '% limpos' : cen === 'morar' ? 'não gastar mais do que o imóvel vale' : (cen === 'temporada' ? 'a receita cheia' : 'o aluguel cheio') + ' de um ano dar ' + f.num(prem.metaAluguel) + '% do gasto';
     var lances = htmlLances(im, op, cen), teto = lances.teto;
 
     if (cen === 'revender') {
@@ -280,12 +288,13 @@
       var semDado = !(v.aluguel > 0);
       var volta = v.paybackMeses ? prazoTexto(v.paybackMeses) : v.sobraMes > 0 ? 'mais de ' + f.plural(v.anos, 'ano', 'anos') : 'não se paga';
       h += '<div class="resultado"><div class="topo"><small>' + (cen === 'temporada' ? 'Receita de temporada, por mês' : 'Aluguel estimado, por mês') + '</small><b class="num">' + (semDado ? 'sem base' : f.reais(v.aluguel)) + '</b>' +
-        '<p>' + (semDado ? 'Informe o aluguel que você espera, nas premissas.' : 'Rende ' + f.pct(v.yieldOnCost, 1) + ' ao ano sobre tudo o que você gasta.') + '</p></div><div class="kpis">' +
+        '<p>' + (semDado ? 'Informe o aluguel que você espera, nas premissas.'
+          : (cen === 'temporada' ? 'A receita cheia' : 'O aluguel cheio') + ' de um ano dá ' + f.pct(v.yieldOnCost, 1) + ' de tudo o que você gasta. ' + (cen === 'temporada' ? 'Limpa' : 'Limpo') + ', ' + f.pct(v.investimento > 0 ? v.aluguelLiq * 12 / v.investimento : 0, 1) + '.') + '</p></div><div class="kpis">' +
         kpi('Fica limpo por mês', f.reais(v.aluguelLiq), cen === 'temporada' ? 'tirando ' + f.num(prem.custoTemporada) + '% de custos' : 'tirando ' + f.num(prem.vacancia) + '% vazio e ' + f.num(prem.admin) + '% de administração') +
         (v.fin ? kpi(v.sobraMes >= 0 ? 'Sobra depois da parcela' : 'Falta para a parcela', f.reais(Math.abs(v.sobraMes)), 'parcela inicial de ' + f.reais(v.parcelaInicial)) : kpi('Sobre o valor do imóvel', f.pct(v.capRate, 1), 'aluguel limpo do ano')) +
         kpi('Seu dinheiro na operação', f.reais(v.capital), 'até entrar o primeiro aluguel') +
         kpi('O dinheiro volta em', volta, 'só com o aluguel') +
-        kpi('Retorno em ' + f.plural(v.anos, 'ano', 'anos'), pctOuTraco(v.tirAA), 'vendendo no fim por ' + f.reais(v.valorFinal)) + '</div></div>';
+        kpi('Retorno ao ano', pctOuTraco(v.tirAA), 'em ' + f.plural(v.anos, 'ano', 'anos') + ', vendendo no fim por ' + f.reais(v.valorFinal)) + '</div></div>';
       if (!semDado) h += htmlAnos(v);
     }
 
@@ -331,7 +340,7 @@
     h += campoP('Corretagem', 'corretagem', 0.5, '%') + campoP('Imposto sobre o ganho', 'ir', 0.5, '%') + campoP('Lucro que você quer', 'margem', 1, '%');
     h += '<p class="grupo inteiro">Aluguel</p>';
     h += campoP('Meses até alugar', 'mesesObra', 1, '') + campoP('Tempo vazio', 'vacancia', 1, '%') + campoP('Administração', 'admin', 1, '%');
-    h += campoP('Rendimento que você quer', 'metaAluguel', 0.5, '% ao ano') + campoP('Anos da conta', 'horizonte', 1, '') + campoP('Valorização', 'valorizacao', 0.5, '% ao ano');
+    h += campoP('Aluguel cheio do ano sobre o gasto, meta', 'metaAluguel', 0.5, '%') + campoP('Anos da conta', 'horizonte', 1, '') + campoP('Valorização', 'valorizacao', 0.5, '% ao ano');
     h += campoP('Custos na temporada', 'custoTemporada', 1, '%') + campoP('Dólar', 'cambio', 0.05, 'R$');
     h += '<button class="restaurar" id="restaurar">Voltar às premissas de fábrica</button>';
     h += '<p class="nota-pe inteiro">As premissas valem para todos os imóveis e mudam a nota e os tetos. Ficam guardadas neste navegador.</p>';
@@ -444,9 +453,11 @@
   /* ---------- aba Fotos */
   function painelFotos(im) {
     var S = Nuvem ? Nuvem.estado() : {}, h = '<div class="bloco"><h3>Fotos do imóvel</h3>';
-    if (F.fotos.length) {
-      h += '<div class="galeria">' + F.fotos.map(function (x, k) {
-        return '<figure><button type="button" class="ver-foto" data-ver="' + k + '" aria-label="Ver a foto ' + (k + 1) + ' no topo"><img src="' + f.esc(x.url) + '" alt="Foto ' + (k + 1) + ' do imóvel" loading="lazy"></button>' +
+    if (F.todas.length) {
+      h += '<div class="galeria">' + F.todas.map(function (x, k) {
+        var ruim = ruins.has(x.id);
+        return '<figure' + (ruim ? ' class="falhou"' : '') + '>' + (ruim ? '<span>Não carregou</span>'
+          : '<button type="button" class="ver-foto" data-ver="' + f.esc(x.id) + '" aria-label="Ver a foto ' + (k + 1) + ' no topo"><img src="' + f.esc(x.url) + '" data-fid="' + f.esc(x.id) + '" alt="Foto ' + (k + 1) + ' do imóvel" loading="lazy"></button>') +
           (S.fotos ? '<button type="button" class="tirar-foto" data-tirar="' + f.esc(x.id) + '" aria-label="Apagar a foto ' + (k + 1) + '">×</button>' : '') + '</figure>';
       }).join('') + '</div>';
     } else {
@@ -540,7 +551,7 @@
     if (!im || !ficha) return;
     var novo = F.im !== im;
     if (novo) {
-      F.im = im; F.aba = 'resumo'; F.fotos = (Nuvem && Nuvem.fotosJaLidas(im.i)) || []; F.fotoK = 0; F.midia = F.fotos.length ? 'foto' : '3d';
+      F.im = im; F.aba = 'resumo'; F.fotoK = 0; porFotos((Nuvem && Nuvem.fotosJaLidas(im.i)) || []); F.midia = F.fotos.length ? 'foto' : '3d';
       F.leitura = null; F.erroLeitura = ''; F.erroFoto = ''; F.premAberto = false; F.subindo = 0;
       var it = dados();
       F.cen = it.cen && NOME_CEN[it.cen] ? it.cen : 'revender'; F.fin = !!it.fin;
@@ -554,7 +565,7 @@
     ficha.innerHTML = '<div class="ficha-corpo">' + htmlLote(im, D) + htmlAbas(im) + '<div class="aba-corpo" id="painel" role="tabpanel" aria-labelledby="aba-' + F.aba + '">' + htmlPainel(im, D) + '</div></div>' +
       '<div class="ficha-pe" id="ficha-pe">' + htmlPe(im) + '</div>';
     var corpo = $('.ficha-corpo', ficha);
-    if (corpo) corpo.scrollTop = rolagem;
+    if (corpo) corpo.scrollTop = descendo() ? topoDasAbas() : rolagem;
     mostrarAbaEscolhida();
     E.fichaD = D;
     I.avisarPalco(im, D);
@@ -577,7 +588,7 @@
     p.setAttribute('aria-labelledby', 'aba-' + F.aba);
     p.innerHTML = htmlPainel(im, D);
     pe.innerHTML = htmlPe(im);
-    if (corpo) corpo.scrollTop = rolagem;
+    if (corpo) corpo.scrollTop = descendo() ? topoDasAbas() : rolagem;
     var el = ativo && d.getElementById(ativo);
     if (el && el.focus) el.focus({ preventScroll: true });
   }
@@ -587,16 +598,21 @@
     if (!corpo || !p || !abas) return 0;
     return Math.max(0, Math.round(corpo.scrollTop + p.getBoundingClientRect().top - corpo.getBoundingClientRect().top - abas.offsetHeight));
   }
+  /* A descida suave até o conteúdo da aba dura menos de um segundo. Se a ficha for repintada nesse meio-tempo
+     (chegou uma foto, uma imagem falhou), mexer na rolagem cortaria a descida no meio: então ela termina de uma vez. */
+  var descidaAte = 0;
+  function descendo() { if (Date.now() < descidaAte) { descidaAte = 0; return true; } return false; }
   function irParaAba(aba, rolar) {
     if (!F.im) return;
     F.aba = aba;
+    descidaAte = 0;
     pintar(false);
     var corpo = $('#ficha .ficha-corpo'), alvo = topoDasAbas();
     if (!corpo || rolar === false) return;
     if (corpo.scrollTop > alvo) corpo.scrollTop = alvo;                     // estava no meio de outra aba: começa esta do topo
     else if (corpo.scrollTop < alvo) {                                      // estava no lote: desce até o conteúdo da aba
       var calmo = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (corpo.scrollTo && !calmo) corpo.scrollTo({ top: alvo, behavior: 'smooth' }); else corpo.scrollTop = alvo;
+      if (corpo.scrollTo && !calmo) { descidaAte = Date.now() + 900; corpo.scrollTo({ top: alvo, behavior: 'smooth' }); } else corpo.scrollTop = alvo;
     }
   }
   function atualizarConta() {
@@ -622,12 +638,11 @@
     if (!Nuvem) return;
     Nuvem.fotos(im.i).then(function (lista) {
       if (F.im !== im) return;
-      var antes = F.fotos.length;
-      F.fotos = lista;
-      if (!antes && lista.length) F.midia = 'foto';
-      if (F.fotoK >= lista.length) F.fotoK = 0;
+      var antes = F.fotos.length, total = F.todas.length;
+      porFotos(lista);
+      if (!antes && F.fotos.length) F.midia = 'foto';
       trocarMidia();
-      if (F.aba === 'fotos' || antes !== lista.length) pintar(false);
+      if (F.aba === 'fotos' || antes !== F.fotos.length || total !== F.todas.length) pintar(false);
     }, function () { /* sem fotos, a maquete segue no topo */ });
   }
 
@@ -650,7 +665,7 @@
     lista.forEach(function (a) {
       seq = seq.then(function () { return Nuvem.subirFoto(im.i, a); }).then(function (todas) {
         if (F.im !== im) return;
-        F.fotos = todas; F.subindo = Math.max(0, F.subindo - 1); F.midia = 'foto'; F.fotoK = todas.length - 1;
+        porFotos(todas); F.subindo = Math.max(0, F.subindo - 1); F.midia = 'foto'; F.fotoK = Math.max(0, F.fotos.length - 1);
         trocarMidia(); pintar(false);
       });
     });
@@ -788,6 +803,7 @@
         : c === 'images_unavailable' ? 'Aqui não dá para mandar imagens ao Claude. Abra a página no aplicativo do Claude ou envie um PDF com texto.'
         : c === 'image_rejected' ? 'O Claude não aceitou as imagens. Tente um arquivo menor ou outro formato.'
         : c === 'sem_paginas' ? 'Não achei páginas nesse arquivo. Escolha o PDF da matrícula ou fotos das páginas.'
+        : c === 'prompt_too_large' ? 'A matrícula é longa demais para ler de uma vez. Envie só as últimas páginas, onde ficam os atos mais recentes.'
         : c === 'invalid_json' || c === 'refused' || c === 'empty_completion' ? 'O Claude não devolveu uma leitura aproveitável. Tente de novo ou envie fotos mais nítidas.'
         : /pdf/i.test((e && e.message) || '') ? 'O leitor de PDF não carregou. Tente de novo ou envie as páginas como foto.'
         : 'A leitura falhou agora. Tente de novo em instantes.';
@@ -805,12 +821,16 @@
       if (!im) return;
       if ((b = alvo.closest('[data-aba]'))) { irParaAba(b.getAttribute('data-aba'), true); return; }
       if ((b = alvo.closest('[data-midia]'))) { F.midia = b.getAttribute('data-midia'); trocarMidia(); return; }
-      if ((b = alvo.closest('[data-foto]'))) { F.fotoK = (F.fotoK + (+b.getAttribute('data-foto')) + F.fotos.length) % F.fotos.length; trocarMidia(); return; }
-      if ((b = alvo.closest('[data-ver]'))) { F.fotoK = +b.getAttribute('data-ver'); F.midia = 'foto'; trocarMidia(); $('#ficha .ficha-corpo').scrollTop = 0; return; }
+      if ((b = alvo.closest('[data-foto]'))) { if (F.fotos.length) { F.fotoK = (F.fotoK + (+b.getAttribute('data-foto')) + F.fotos.length) % F.fotos.length; trocarMidia(); } return; }
+      if ((b = alvo.closest('[data-ver]'))) {
+        var qual = b.getAttribute('data-ver'), onde = F.fotos.map(function (x) { return x.id; }).indexOf(qual);
+        if (onde >= 0) { F.fotoK = onde; F.midia = 'foto'; trocarMidia(); $('#ficha .ficha-corpo').scrollTop = 0; }
+        return;
+      }
       if ((b = alvo.closest('[data-tirar]'))) {
         var idFoto = b.getAttribute('data-tirar');
         if (b.getAttribute('data-certeza') !== '1') { b.setAttribute('data-certeza', '1'); b.textContent = 'apagar?'; b.classList.add('certeza'); return; }
-        Nuvem.tirarFoto(im.i, idFoto).then(function (lista) { if (F.im !== im) return; F.fotos = lista; F.fotoK = 0; if (!lista.length) F.midia = '3d'; trocarMidia(); pintar(false); },
+        Nuvem.tirarFoto(im.i, idFoto).then(function (lista) { if (F.im !== im) return; F.fotoK = 0; porFotos(lista); if (!F.fotos.length) F.midia = '3d'; trocarMidia(); pintar(false); },
           function () { F.erroFoto = 'Não deu para apagar a foto agora.'; pintar(false); });
         return;
       }
@@ -899,6 +919,17 @@
         I.premissasMudaram();
       }
     });
+    // foto que não carrega (os eventos de erro não sobem: é preciso ouvir na descida)
+    ficha.addEventListener('error', function (e) {
+      var img = e.target, id = img && img.getAttribute && img.getAttribute('data-fid');
+      if (!id || ruins.has(id) || !F.im) return;
+      ruins.add(id);
+      porFotos(F.todas);
+      if (!F.fotos.length) F.midia = '3d';
+      trocarMidia();
+      if (F.aba === 'fotos') pintar(false);
+      else { var abas = $('#abas'); if (abas) { abas.outerHTML = htmlAbas(F.im); mostrarAbaEscolhida(); } }
+    }, true);
     // arrastar fotos para a aba Fotos
     ficha.addEventListener('dragover', function (e) { if (e.target.closest && e.target.closest('#soltar')) { e.preventDefault(); e.target.closest('#soltar').classList.add('em-cima'); } });
     ficha.addEventListener('dragleave', function (e) { var s = e.target.closest && e.target.closest('#soltar'); if (s) s.classList.remove('em-cima'); });

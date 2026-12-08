@@ -18,6 +18,7 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'radar-'));
 
 const servidor = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
+  if (u.pathname.startsWith('/_blob/ruim')) { res.writeHead(404); return res.end(); }            // um arquivo negado ou já apagado
   if (u.pathname.startsWith('/_blob/')) { res.writeHead(200, { 'content-type': 'image/png' }); return fs.createReadStream(path.join(tmp, 'foto.png')).pipe(res); }
   const p = path.join(raiz, decodeURIComponent(u.pathname === '/' ? '/index.html' : u.pathname));
   if (!p.startsWith(raiz) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { res.writeHead(404); return res.end(); }
@@ -42,9 +43,13 @@ async function abrir(op = {}) {
     if (!u.startsWith(base) && !u.startsWith('data:') && !u.startsWith('blob:')) { problemas.push('pedido para fora: ' + u); return r.abort(); }
     r.continue();
   });
-  pg.on('console', m => { if ((m.type() === 'error' || m.type() === 'warning') && !/GPU stall|GL Driver/.test(m.text())) problemas.push(`console ${m.type()}: ${m.text().slice(0, 300)}`); });
+  pg.on('console', m => {
+    if (m.type() === 'error' && /status of 404/.test(m.text()) && /\/_blob\/ruim/.test((m.location() || {}).url || '')) return;   // o 404 que o próprio teste provoca
+    if ((m.type() === 'error' || m.type() === 'warning') && !/GPU stall|GL Driver/.test(m.text())) problemas.push(`console ${m.type()}: ${m.text().slice(0, 300)}`);
+  });
   pg.on('pageerror', e => problemas.push('erro na página: ' + String(e).slice(0, 400)));
   if (op.duble) await pg.evaluateOnNewDocument(DUBLE);
+  if (op.semente) await pg.evaluateOnNewDocument(op.semente);          // o que já existe no banco quando a página abre
   await pg.goto(base + 'index.html' + (op.hash || '#imovel-' + ID), { waitUntil: 'domcontentloaded' });
   await pg.waitForFunction(() => window.__E && window.__E.pronto, { timeout: 60000 });
   await espera(1200);
@@ -69,6 +74,13 @@ for (const [aba, marca] of Object.entries(MARCAS)) {
     return { sel: document.querySelector('#abas [aria-selected="true"]').dataset.aba, marca: !!document.querySelector('#painel ' + marca), rotulo: p.getAttribute('aria-labelledby'), visivel: p.getBoundingClientRect().top < c.getBoundingClientRect().bottom - 60, largura: c.scrollWidth - c.clientWidth }; }, aba, marca);
   confere(r.sel === aba && r.marca && r.rotulo === 'aba-' + aba && r.visivel && r.largura <= 0, 'aba ' + aba + ': abre, mostra o conteúdo e não vaza para o lado', r);
 }
+
+// a ficha pode ser repintada no meio da descida suave até a aba (chegou uma foto, uma imagem falhou): a descida não pode parar no lote
+await pg.evaluate(() => { document.querySelector('#ficha .ficha-corpo').scrollTop = 0; }); await espera(150);
+await clicar(pg, '#aba-dividas'); await espera(60);
+await pg.evaluate(() => Ficha.pintar(false)); await espera(700);
+r = await pg.evaluate(() => { const c = document.querySelector('#ficha .ficha-corpo'), a = document.querySelector('#abas'); return { topo: Math.round(a.getBoundingClientRect().top - c.getBoundingClientRect().top), rolou: Math.round(c.scrollTop) }; });
+confere(r.topo <= 2 && r.rolou > 300, 'repintar a ficha no meio da descida até a aba não deixa a pessoa parada no lote', r);
 
 // ---------- 2. viabilidade: cada cenário mostra o número do motor
 await clicar(pg, '#aba-viabilidade'); await espera(200);
@@ -227,6 +239,28 @@ await clicar(pg, '#aba-plano'); await espera(200);
 await pg.evaluate(() => { const s = document.querySelector('#etapa'); s.value = 'analise'; s.dispatchEvent(new Event('change', { bubbles: true })); }); await espera(1500);
 r = await pg.evaluate(id => ({ onde: Nuvem.estado().onde, local: JSON.parse(localStorage.getItem('radar-carteira-v1'))[id].etapa, aviso: document.querySelector('#painel > .nota-pe:last-child').textContent }), ID);
 confere(r.onde === 'navegador' && r.local === 'analise' && /neste navegador/.test(r.aviso), 'se a conta recusa a gravação, o plano continua guardado neste navegador e a ficha diz isso', r);
+await pg.browserContext().close();
+
+// ---------- 6b. foto que não carrega: o arquivo pode ser negado a quem vê a página de fora, ou já ter sido apagado
+pg = await abrir({ duble: true, semente: `window.__dubles.banco.set('fotos/im-${ID}', { itens: [{ id: 'ruimfoto00000001', em: 1 }, { id: 'boafoto000000002', em: 2 }], em: 2 });` });
+await pg.waitForFunction(() => Nuvem.estado().pronto, { timeout: 15000 });
+await pg.waitForFunction(() => { const i = document.querySelector('#fp-foto img'); return i && i.getAttribute('data-fid') === 'boafoto000000002' && i.naturalWidth > 0; }, { timeout: 15000 }).catch(() => {});
+r = await pg.evaluate(() => { const i = document.querySelector('#fp-foto img'); return { midia: document.querySelector('#ficha-palco').dataset.midia, topo: i && i.getAttribute('data-fid'), carregou: !!i && i.naturalWidth > 0, setas: document.querySelectorAll('.fp-seta').length, aba: (document.querySelector('#aba-fotos small') || {}).textContent }; });
+confere(r.midia === 'foto' && r.topo === 'boafoto000000002' && r.carregou && r.setas === 0 && r.aba === '1', 'a foto que não carrega sai do topo do lote: fica a que carrega, sem setas, e a aba conta só as boas', r);
+await clicar(pg, '#aba-fotos'); await espera(500);
+r = await pg.evaluate(() => ({ figuras: document.querySelectorAll('.galeria figure').length, falhou: document.querySelectorAll('.galeria figure.falhou').length, imgs: document.querySelectorAll('.galeria img').length, apagar: document.querySelectorAll('.galeria .tirar-foto').length }));
+confere(r.figuras === 2 && r.falhou === 1 && r.imgs === 1 && r.apagar === 2, 'na galeria, a que não carregou vira um aviso e continua podendo ser apagada por quem cuida da página', r);
+await clicar(pg, '#pe-seguir'); await espera(300);
+await pg.evaluate(() => { location.hash = 'meus-imoveis'; });
+await pg.waitForFunction(() => document.querySelector('.q-capa svg'), { timeout: 10000 }).catch(() => {});
+r = await pg.evaluate(() => ({ desenho: !!document.querySelector('.q-capa svg'), img: !!document.querySelector('.q-capa img') }));
+confere(r.desenho && !r.img, 'no quadro, a capa que não carrega dá lugar ao desenho do tipo do imóvel', r);
+await pg.browserContext().close();
+pg = await abrir({ duble: true, semente: `window.__dubles.banco.set('fotos/im-${ID}', { itens: [{ id: 'ruimfoto00000001', em: 1 }], em: 1 });` });
+await pg.waitForFunction(() => Nuvem.estado().pronto, { timeout: 15000 });
+await pg.waitForFunction(() => !document.querySelector('#fp-foto') && document.querySelector('#ficha-palco').getAttribute('data-estado') === 'pronto', { timeout: 30000 }).catch(() => {});
+r = await pg.evaluate(() => ({ midia: document.querySelector('#ficha-palco').dataset.midia, foto: !!document.querySelector('#fp-foto'), troca: !!document.querySelector('.fp-troca'), aba: !!document.querySelector('#aba-fotos small'), estado: document.querySelector('#ficha-palco').getAttribute('data-estado'), abas3d: getComputedStyle(document.querySelector('.fp-abas')).display !== 'none' }));
+confere(r.midia === '3d' && !r.foto && !r.troca && !r.aba && r.estado === 'pronto' && r.abas3d, 'se nenhuma foto carrega, o lote volta para a maquete 3D, sem botão de fotos', r);
 await pg.browserContext().close();
 
 // ---------- 7. celular

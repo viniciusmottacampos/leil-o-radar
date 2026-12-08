@@ -233,9 +233,10 @@ está na matrícula (até a pessoa mandar ler).
 - **Viabilidade** (`Motor.viabilidade`): fluxo mês a mês. Revender: custo de
   manter parado, parcelas (se financiado), corretagem, saldo devedor e imposto
   sobre o ganho; lucro, retorno sobre o dinheiro posto e taxa interna de
-  retorno ao ano. Alugar e temporada: aluguel menos tempo vazio e
-  administração; rendimento sobre o custo, sobre o valor do imóvel, prazo de
-  retorno e taxa interna com a venda no fim do horizonte. `Motor.tetoParaMeta`
+  retorno ao ano. Alugar e temporada: rendimento sobre o custo (o aluguel
+  cheio de um ano sobre o gasto total; é ele que define o teto), o limpo
+  (menos tempo vazio e administração), o limpo sobre o valor do imóvel, prazo
+  de retorno e taxa interna com a venda no fim do horizonte. `Motor.tetoParaMeta`
   acha o lance máximo por bisseção; `Motor.mapaDeLances` e
   `Motor.sensibilidade` montam as tabelas. Financiamento sem TR, seguros e
   tarifas.

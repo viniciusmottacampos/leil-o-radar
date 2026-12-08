@@ -99,9 +99,9 @@
   }
 
   /* ---------- fotos: os arquivos ficam com a página; a lista de cada imóvel, num documento que todos leem */
-  var ID_FOTO = /^[A-Za-z0-9_-]{8,80}$/;
+  var ID_FOTO = /^[A-Za-z0-9][A-Za-z0-9_~.-]{7,79}$/;       // o identificador vira um pedaço de endereço: só letras, números e - _ . ~
   function limpar(lista) {
-    return (Array.isArray(lista) ? lista : []).filter(function (f) { return f && typeof f.id === 'string' && ID_FOTO.test(f.id); })
+    return (Array.isArray(lista) ? lista : []).filter(function (f) { return f && typeof f.id === 'string' && ID_FOTO.test(f.id) && f.id.indexOf('..') < 0; })
       .map(function (f) { return { id: f.id, url: '/_blob/' + f.id, em: +f.em || 0 }; });
   }
   function carregarIndiceDeFotos() {

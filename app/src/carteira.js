@@ -5,7 +5,7 @@
   'use strict';
   var d = document;
   if (!window.Radar || !window.Ficha || !window.Nuvem) return;
-  var I = null, E = null, f = null, modo = 'quadro', verArquivo = false, pedido = 0, chegou = null;
+  var I = null, E = null, f = null, modo = 'quadro', verArquivo = false, pedido = 0, chegou = null, semCapa = new Set();
   function $(s, el) { return (el || d).querySelector(s); }
   var ETAPAS = Ficha.ETAPAS;
   var DESENHO = [
@@ -40,10 +40,10 @@
     return ks.length ? ks.reduce(function (a, k) { return a + (+r[k] || 0); }, 0) : '';
   }
   function htmlCartao(c) {
-    var pr = Ficha.progresso(c.it, c.g), capa = Nuvem.capa(c.id), dv = divida(c);
+    var pr = Ficha.progresso(c.it, c.g), capa = semCapa.has(c.id) ? null : Nuvem.capa(c.id), dv = divida(c);
     var notas = (c.it.notas || []).length;
     var pago = realizado(c.it), dono = ['arrematei', 'posse', 'reforma', 'fim'].indexOf(c.it.etapa) >= 0;   // depois de arrematar, o cartão mostra o que já saiu do bolso
-    var h = '<article class="q-cartao' + (c.im ? '' : ' fora') + '" draggable="true" data-id="' + f.esc(c.id) + '" tabindex="0" aria-label="' + f.esc(c.titulo + ', ' + c.onde) + '">';
+    var h = '<article class="q-cartao' + (c.im ? '' : ' fora') + '" draggable="true" data-id="' + f.esc(c.id) + '" data-g="' + (+c.g || 0) + '" tabindex="0" aria-label="' + f.esc(c.titulo + ', ' + c.onde) + '">';
     h += '<div class="q-capa">' + (capa ? '<img src="' + f.esc(capa.url) + '" alt="" loading="lazy">' : DESENHO[c.g] || DESENHO[0]) + '</div>';
     h += '<div class="q-txt"><b>' + f.esc(c.titulo) + '</b><span>' + f.esc(c.onde) + '</span></div>';
     h += '<dl class="q-num"><div><dt>Mínimo</dt><dd class="num">' + (c.p ? f.curto(c.p) : 'sem valor') + '</dd></div>' +
@@ -165,6 +165,13 @@
       if ((b = e.target.closest('.q-cartao'))) { abrir(b.getAttribute('data-id')); return; }
       if ((b = e.target.closest('.q-tabela .abrir'))) abrir(b.closest('tr').getAttribute('data-id'));
     });
+    // capa que não carrega dá lugar ao desenho do tipo do imóvel
+    caixa.addEventListener('error', function (e) {
+      var img = e.target, capa = img && img.tagName === 'IMG' && img.closest ? img.closest('.q-capa') : null, cartao = capa && capa.closest('.q-cartao');
+      if (!cartao) return;
+      semCapa.add(cartao.getAttribute('data-id'));
+      capa.innerHTML = DESENHO[+cartao.getAttribute('data-g')] || DESENHO[0];
+    }, true);
     caixa.addEventListener('keydown', function (e) {
       var c = e.target.closest && e.target.closest('.q-cartao');
       if (c && e.target === c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); abrir(c.getAttribute('data-id')); }
