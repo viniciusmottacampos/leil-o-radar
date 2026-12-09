@@ -263,6 +263,15 @@ i.lucro { background: var(--verde); }
 .fp-rua { margin-left: 3px; padding: 5px 12px 5px 11px; border-radius: 4px 980px 980px 4px; box-shadow: -1px 0 0 rgba(255, 255, 255, .2); color: #d2d2d7; font-size: 12px; line-height: 1.33; letter-spacing: -.01em; text-decoration: none; }
 .fp-rua:hover { color: #fff; }
 @media (max-width: 480px) { .ficha-palco:has(.fp-troca) .fp-rua { display: none; } }
+/* preço de mercado: a conta por área e a lista dos anúncios */
+#mercado { scroll-margin-top: 60px; }
+.mer-conta td small { display: block; margin-top: 2px; font-size: 12px; line-height: 1.33; font-weight: 400; color: var(--tinta-2); }
+.comps { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 12px; }
+.comps li { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; align-items: baseline; font-size: 14px; line-height: 1.43; }
+.comps li b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.comps li span { overflow-wrap: anywhere; }
+.comps li small { grid-column: 2; font-size: 12px; line-height: 1.33; color: var(--tinta-2); }
+.comps li small a { color: inherit; }
 /* o que o anúncio diz */
 #do-anuncio, #onde-fica { scroll-margin-top: 60px; }
 #do-anuncio .tabela.fatos { margin-bottom: 4px; }

@@ -370,6 +370,7 @@
     h += '<div class="simula"><label for="lance">Seu lance</label><b class="num" id="lance-v">' + f.reais(E.lance) + '</b>' +
       '<input id="lance" type="range" min="' + Math.floor(im.p) + '" max="' + Math.ceil(lanceMax) + '" step="' + passo + '" value="' + Math.round(E.lance) + '"></div>';
     h += '<div id="viab-res">' + htmlResultado(im, D) + '</div></div>';
+    h += htmlMercado(im);
     if (F.cen === 'alugar' && D.aluguel) {
       var al = D.aluguel;
       h += '<p class="nota-pe">' + (al.metodo === 'bairro' ? 'Aluguel de ' + f.reais(al.base.v) + ' por m² no bairro (' + f.esc(al.base.fonte) + ', ' + f.esc(al.base.mes) + ').'
@@ -461,6 +462,61 @@
     if (an && an.formas) return '<p class="nota-pe" id="pag-origem">Pelo anúncio, lido em ' + new Date(an.em).toLocaleDateString('pt-BR') + ': financiamento ' + (an.fin ? 'aceito' + (an.finTipo ? ' (' + f.esc(an.finTipo) + ')' : '') : 'não listado') +
       '; FGTS ' + (an.fgts ? 'aceito' : 'não listado') + '.' + (an.fin !== !!im.f ? ' A lista da Caixa dizia o contrário: vale o anúncio.' : '') + '</p>';
     return '<p class="nota-pe" id="pag-origem">Pela lista da Caixa, este imóvel ' + (im.f ? 'aceita financiamento' : 'só é vendido à vista') + '. Se aceita FGTS e quem paga as dívidas, só o anúncio diz. <button type="button" class="link" data-aba="resumo" data-ir="do-anuncio">Trazer do anúncio</button></p>';
+  }
+
+
+  /* ---------- preço de mercado: anúncios parecidos que um agente do Claude achou na internet aberta e gravou em mercado/im-<número>.
+     A página só mostra e faz a conta; não pesquisa sozinha. Tudo o que vem do dado compartilhado entra como texto. */
+  function quantil(ordenados, q) {
+    if (!ordenados.length) return 0;
+    var pos = (ordenados.length - 1) * q, i = Math.floor(pos), resto = pos - i;
+    return ordenados[i] + (ordenados[Math.min(i + 1, ordenados.length - 1)] - ordenados[i]) * resto;
+  }
+  function porM2Perto(itens, area) {             // o metro quadrado pedido pelos anúncios de tamanho parecido (25% para cada lado); com menos de 3, vale o de todos
+    var perto = itens.filter(function (x) { return x.a >= area * 0.75 && x.a <= area * 1.25; }), base = perto.length >= 3 ? perto : itens;
+    return { m2: quantil(base.map(function (x) { return x.p / x.a; }).sort(function (a, b) { return a - b; }), 0.5), n: base.length, perto: perto.length >= 3 };
+  }
+  function fraseDoLance(valor, lance) {
+    var dif = valor > 0 ? (valor - lance) / valor : 0;
+    return Math.abs(dif) < 0.03 ? 'o lance mínimo está no mesmo nível' : dif > 0 ? 'o lance mínimo fica ' + f.pct(dif) + ' abaixo' : 'o lance mínimo fica ' + f.pct(-dif) + ' acima';
+  }
+  function htmlMercado(im) {
+    // duas fontes: o arquivo publicado com a página (todos veem) e o dado compartilhado da conta; vale a pesquisa mais nova
+    var S = Nuvem ? Nuvem.estado() : {}, daConta = Nuvem && S.lido ? Nuvem.mercado(im.i) : null;
+    var doArquivo = Nuvem && E.mercado && E.mercado[im.i] ? Nuvem.arrumarMercado(E.mercado[im.i]) : null;
+    var doc = doArquivo && (!daConta || doArquivo.em >= daConta.em) ? doArquivo : daConta;
+    if (!doc && !S.lido) return '';                // sem pesquisa e sem conta: nada a mostrar
+    var h = '<div class="bloco" id="mercado"><h3>Preço de mercado</h3>';
+    var itens = doc ? doc.itens : [];
+    if (!itens.length) {
+      h += '<p class="frase-m">' + (doc === undefined ? 'Procurando a pesquisa de mercado deste imóvel…' : 'Ainda sem pesquisa de mercado para este imóvel.') + '</p>';
+      if (doc !== undefined) h += '<p class="nota-pe">A pesquisa compara com anúncios parecidos nos portais e imobiliárias da região. Quem faz é um agente do Claude, a pedido de quem cuida da página; a página sozinha não acessa outros sites.' +
+        (S.fotos ? ' <button type="button" class="link" id="mer-pedir">Copiar o pedido de pesquisa</button>' : '') + '</p>';
+      return h + '</div>';
+    }
+    var m2 = itens.map(function (x) { return x.p / x.a; }).sort(function (a, b) { return a - b; }), meio = quantil(m2, 0.5);
+    var areas = itens.map(function (x) { return x.a; }).sort(function (a, b) { return a - b; });
+    h += '<p class="frase-m">' + f.plural(itens.length, 'anúncio parecido', 'anúncios parecidos') + (doc.busca ? ' (' + f.esc(doc.busca) + ')' : '') + ', de ' + f.num(Math.round(areas[0])) + ' a ' + f.num(Math.round(areas[areas.length - 1])) +
+      ' m². Pedem perto de <b>' + f.reais(meio) + ' por m²</b>' + (itens.length >= 4 ? '; a metade fica entre ' + f.reais(quantil(m2, 0.25)) + ' e ' + f.reais(quantil(m2, 0.75)) : '') + '.</p>';
+    var linhas = [], duas = im.at > im.ar * 1.1, porte = function (area, rotulo) {
+      var r = porM2Perto(itens, area), valor = r.m2 * area;
+      linhas.push('<tr><td>' + rotulo + '<small>' + (r.perto ? f.plural(r.n, 'anúncio', 'anúncios') + ' desse tamanho, a ' + f.reais(r.m2) + ' por m²' : 'pelo m² de todos os anúncios') + '</small></td><td>' + f.reais(valor) + '<small>' + fraseDoLance(valor, im.p) + '</small></td></tr>');
+    };
+    if (im.ar > 0) porte(im.ar, 'Pelos ' + f.num(Math.round(im.ar)) + ' m²' + (duas ? ' de área privativa' : ' do anúncio da Caixa'));
+    if (duas) porte(im.at, 'Pelos ' + f.num(Math.round(im.at)) + ' m² de área total');
+    if (im.a > 0 && im.ar > 0) linhas.push('<tr><td>Avaliação da Caixa<small>' + f.reais(im.a / im.ar) + ' por m²' + (duas ? ' privativo, ' + f.reais(im.a / im.at) + ' por m² total' : '') + '</small></td><td>' + f.reais(im.a) + '</td></tr>');
+    h += '<table class="tabela fatos mer-conta">' + linhas.join('') + '</table>';
+    if (duas) h += '<p class="nota-pe">A Caixa informa duas áreas. O valor muda muito de uma para a outra: vale conferir na matrícula e na rua quanto a casa tem de construção.</p>';
+    h += '<details class="dobra"><summary>Os anúncios (' + itens.length + ')</summary><ul class="comps">' + itens.slice().sort(function (a, b) { return Math.abs(a.a - im.ar) - Math.abs(b.a - im.ar); }).map(function (x) {
+      return '<li><b>' + f.reais(x.p) + '</b><span>' + f.num(Math.round(x.a)) + ' m²' + (x.q ? ', ' + f.plural(x.q, 'quarto', 'quartos') : '') + (x.onde ? ', ' + f.esc(x.onde) : '') + '</span><small>' + f.reais(x.p / x.a) + ' por m²' +
+        (x.fonte ? ', ' + (x.url ? '<a href="' + f.esc(x.url) + '" target="_blank" rel="noopener noreferrer">' + f.esc(x.fonte) + '</a>' : f.esc(x.fonte)) : '') + '</small></li>';
+    }).join('') + '</ul></details>';
+    return h + '<p class="nota-pe">Pesquisado em ' + new Date(doc.em).toLocaleDateString('pt-BR') + ' por um agente do Claude, na internet aberta. Preço de anúncio é o que o vendedor pede, não o da venda fechada, e o mesmo imóvel pode aparecer em mais de um site.' +
+      (doc.obs ? ' ' + f.esc(doc.obs) : '') + (S.fotos ? ' <button type="button" class="link" id="mer-pedir">Copiar o pedido de nova pesquisa</button>' : '') + '</p></div>';
+  }
+  function textoDoPedidoDeMercado(im) {
+    return 'Pesquise o preço de mercado do imóvel ' + im.i + ' do Radar: ' + im.tipo.toLowerCase() + (im.q > 0 ? ' de ' + f.plural(im.q, 'quarto', 'quartos') : '') + ', ' + f.num(Math.round(im.ar)) + ' m²' +
+      (im.at > im.ar * 1.1 ? ' de área privativa (' + f.num(Math.round(im.at)) + ' m² de área total)' : '') + ', em ' + im.e + ', ' + im.b + ', ' + im.cid + '/' + im.uf + '. Ache anúncios parecidos (mesmo prédio ou rua, depois o bairro) e grave em mercado/im-' + im.i + '.';
   }
 
   /* ---------- aba Dívidas */
@@ -810,6 +866,7 @@
       F.cen = it.cen && NOME_CEN[it.cen] ? it.cen : 'revender'; F.fin = !!it.fin;
       if (it.teto > im.p) E.lance = it.teto;
       buscarFotos(im);
+      if (Nuvem && Nuvem.estado().lido) Nuvem.buscarMercado(im.i).then(function () { if (F.im === im && F.aba === 'viabilidade') pintar(false); });
     }
     var pm = $('#premissas'); if (pm) F.premAberto = pm.open;
     var corpoAntigo = $('.ficha-corpo', ficha), rolagem = !novo && corpoAntigo ? corpoAntigo.scrollTop : 0;
@@ -1323,6 +1380,7 @@
       if ((b = alvo.closest('[data-cen]'))) { F.cen = b.getAttribute('data-cen'); if (Nuvem && Nuvem.item(im.i)) guardar({ cen: F.cen }); pintar(false); return; }
       if ((b = alvo.closest('[data-fin]'))) { F.fin = b.getAttribute('data-fin') === '1'; if (Nuvem && Nuvem.item(im.i)) guardar({ fin: F.fin }); pintar(false); return; }
       if ((b = alvo.closest('[data-regra]'))) { guardar({ div: Object.assign({}, dados().div || {}, { regra: b.getAttribute('data-regra'), ri: undefined, rc: undefined, pct: undefined }) }); mudouDivida(); return; }
+      if (alvo.closest('#mer-pedir')) { I.copiar(textoDoPedidoDeMercado(im), 'Pedido copiado: cole na conversa com o Claude'); return; }
       if (alvo.closest('#an-ler')) { receberAnuncio(($('#an-txt') || {}).value || ''); return; }
       if (alvo.closest('#an-apagar')) { var dvA = Object.assign({}, dados().div || {}, { ri: undefined, rc: undefined, pct: undefined }); F.erroAnuncio = ''; guardar({ an: undefined, div: dvA }); mudouDivida(); return; }
       if (alvo.closest('#copiar-insc-an')) { I.copiar((dados().an || {}).insc || '', 'Inscrição copiada'); return; }

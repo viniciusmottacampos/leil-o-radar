@@ -191,6 +191,8 @@
         E.ctx = Motor.contexto(E.meta, E.ref);
         E.prem = lerPremissas();
         preparar(r[0]);
+        // pesquisas de mercado publicadas com a página: chegam depois, sem segurar a abertura
+        json('data/mercado.json').then(function (m) { E.mercado = m && typeof m === 'object' ? m : {}; if (E.aberto) desenharFicha(); }).catch(function () { E.mercado = {}; });
         aplicarPosicoes();
         recalcular();
         montarControles();

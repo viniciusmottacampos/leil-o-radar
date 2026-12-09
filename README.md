@@ -313,6 +313,21 @@ está na matrícula (até a pessoa mandar analisar).
   pergunta final leva também as páginas inteiras, se couberem, ou as das
   partes vizinhas de cada ato que a transcrição pulou (`atosPulados`, pela
   numeração R-/AV-). O caminho usado fica no diário técnico.
+- **Preço de mercado** (`dados/mercado.json`, bloco na aba Viabilidade). A
+  página não acessa outros sites, e o Claude chamado por ela também não.
+  Quem pesquisa anúncios parecidos (portais e imobiliárias da região, na
+  internet aberta, sem contornar proteção de site) é um agente do Claude com
+  busca na web, a pedido; o resultado entra em `dados/mercado.json`, por
+  número do imóvel: `{em, busca, obs, itens: [{p: preço, a: área, q: quartos,
+  onde, fonte, url}]}`. `app/montar.py` leva o arquivo para
+  `data/mercado.json`, que vale para qualquer visitante. A ficha mostra o
+  metro quadrado pedido (mediana e a faixa do meio), o valor pelas áreas do
+  anúncio da Caixa (privativa e total, cada uma com os anúncios de tamanho
+  parecido) comparado com o lance mínimo, a avaliação da Caixa por metro e a
+  lista dos anúncios com a fonte. Também lê `mercado/im-<número>` no dado
+  compartilhado (vale a pesquisa mais nova), mas as ferramentas do agente
+  não gravam dado em página pública: por isso o arquivo. Preço de anúncio é
+  pedido, não venda fechada.
 - **Onde fica** (`motor/montar_dados.py`, `app.js`, bloco "Onde fica" da aba
   Fotos). A posição vem do cadastro de endereços do Censo, e nem sempre é a
   da casa: em loteamento que se orienta por quadra e lote, o número do

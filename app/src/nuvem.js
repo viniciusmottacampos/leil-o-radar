@@ -8,7 +8,7 @@
   var CHAVE = 'radar-carteira-v1';
   var itens = new Map(), ouvintes = [], filas = new Map();
   var fora = { user: null, db: null, assets: null, sample: null, uid: null };
-  var S = { onde: 'navegador', nuvem: false, fotos: false, ia: false, iaImagens: null, pronto: false };
+  var S = { onde: 'navegador', nuvem: false, lido: false, fotos: false, ia: false, iaImagens: null, pronto: false };   // lido: dá para ler o dado compartilhado
   var indiceFotos = new Map(), fotosDe = new Map();
 
   function copia(v) { return JSON.parse(JSON.stringify(v)); }
@@ -73,7 +73,7 @@
         r[3].limits().then(function (l) { S.iaImagens = l && l.images ? l.images : null; avisar(null); }, function () { S.iaImagens = null; });
       }
       var esperas = [];
-      if (r[1]) { esperas.push(carregarIndiceDeFotos()); esperas.push(carregarLocais()); }
+      if (r[1]) { S.lido = true; esperas.push(carregarIndiceDeFotos()); esperas.push(carregarLocais()); }
       // quem só pode ver a página (visitante de fora, pelo link público) não grava na conta: para ele vale este navegador
       var podeGravar = typeof r[0] === 'object' && r[0] && typeof r[0].can === 'function' ? Promise.resolve(r[0].can('data.write')).catch(function () { return null; }) : Promise.resolve(null);
       if (r[0] && r[1]) esperas.push(Promise.all([r[0].id(), podeGravar]).then(function (q) {
@@ -103,6 +103,25 @@
   function limpar(lista) {
     return (Array.isArray(lista) ? lista : []).filter(function (f) { return f && typeof f.id === 'string' && ID_FOTO.test(f.id) && f.id.indexOf('..') < 0; })
       .map(function (f) { return { id: f.id, url: '/_blob/' + f.id, em: +f.em || 0 }; });
+  }
+  /* ---------- preço de mercado: a pesquisa que um agente gravou para o imóvel. Lida uma vez por imóvel, quando a ficha abre. */
+  var mercados = new Map();                       // id -> { em, busca, obs, itens } | null (não há); sem a chave: ainda não lido
+  function arrumarMercado(v) {
+    if (!v || !Array.isArray(v.itens)) return null;
+    var txt = function (x, n) { return typeof x === 'string' ? x.trim().slice(0, n) : ''; };
+    var itens = v.itens.map(function (x) {
+      x = x && typeof x === 'object' ? x : {};
+      return { p: +x.p, a: +x.a, q: +x.q > 0 && +x.q < 20 ? Math.round(+x.q) : 0, onde: txt(x.onde, 90), fonte: txt(x.fonte, 40), url: /^https:\/\/[^\s"'<>]+$/.test(x.url || '') ? String(x.url).slice(0, 300) : '' };
+    }).filter(function (x) { return x.p >= 10000 && x.p < 1e9 && x.a >= 10 && x.a < 100000; }).slice(0, 40);
+    return { em: +v.em || 0, busca: txt(v.busca, 120), obs: txt(v.obs, 240), itens: itens };
+  }
+  function buscarMercado(id) {
+    id = String(id);
+    if (!fora.db || mercados.has(id)) return Promise.resolve(mercados.get(id) || null);
+    return comPrazo(fora.db.doc('mercado/im-' + id).get(), 10000).then(function (foto) {
+      mercados.set(id, foto && foto.exists ? arrumarMercado(foto.data()) : null);
+      return mercados.get(id);
+    }).catch(function () { mercados.set(id, null); return null; });
   }
   /* ---------- posições corrigidas por quem cuida da página: valem para todos que abrem com a conta */
   var locais = new Map();
@@ -181,6 +200,9 @@
     item: function (id) { return itens.get(String(id)) || null; },
     /* A posição que quem cuida da página marcou para o imóvel, ou null. */
     posicao: function (id) { return locais.get(String(id)) || null; },
+    /* A pesquisa de mercado do imóvel: undefined enquanto não foi lida, null se não há, ou { em, busca, obs, itens }. */
+    mercado: function (id) { return mercados.get(String(id)); },
+    buscarMercado: buscarMercado, arrumarMercado: arrumarMercado,
     /* Grava (ou, com null, apaga) a posição que vale para todos. Só quem edita a página consegue. */
     gravarPosicao: function (id, pos) {
       id = String(id);

@@ -520,6 +520,33 @@ confere(naMao.regra === 'anuncio' && !naMao.doAnuncio && r.ficou && r.regra === 
   'a pessoa pode trocar a regra à mão; colando o anúncio de novo, cada despesa volta a seguir o que está escrito (condomínio até 10% da avaliação, tributos inteiros)', { naMao, ...r });
 await pg.browserContext().close();
 
+// ---------- 6f. preço de mercado: a página mostra a pesquisa que um agente gravou e faz a conta pelas duas áreas do anúncio
+pg = await abrir({ hash: '#imovel-' + CASA });                       // visitante sem conta: vale a pesquisa publicada com a página
+await pg.waitForFunction(id => window.__E.mercado && window.__E.mercado[id], { timeout: 15000 }, CASA);
+await clicar(pg, '#aba-viabilidade'); await espera(400);
+r = await pg.evaluate(() => { const b = document.querySelector('#mercado'); return b ? { frase: b.querySelector('.frase-m').textContent, conta: [...b.querySelectorAll('.mer-conta tr')].map(l => l.cells[1].textContent), itens: b.querySelectorAll('.comps li').length, links: b.querySelectorAll('.comps a[href^="https://"]').length, pedir: !!b.querySelector('#mer-pedir') } : null; });
+confere(r && /12 anúncios parecidos \(casas de 3 quartos à venda no Barroco, em Itaipuaçu\), de 90 a 160 m²\. Pedem perto de R\$\s5\.100 por m²/.test(r.frase) && /^R\$\s482\.\d{3}o lance mínimo está no mesmo nível/.test(r.conta[0]) && /^R\$\s709\.\d{3}o lance mínimo fica 32% abaixo/.test(r.conta[1]) && r.itens === 12 && r.links === 12 && !r.pedir,
+  'a pesquisa de mercado publicada com a página aparece para qualquer visitante: casa de Itaipuaçu, 12 anúncios, conta pelas duas áreas', r);
+await pg.browserContext().close();
+const MERCADO = { em: 1999999999999, busca: 'casas de 3 quartos no Barroco', obs: '', itens: [
+  { p: 599000, a: 90, q: 3, onde: 'Barroco', fonte: 'Imobiliária A', url: 'https://exemplo.org/a' }, { p: 496600, a: 94, q: 3, onde: 'Rua Sete', fonte: 'Imobiliária B', url: 'javascript:alert(1)' },
+  { p: 520000, a: 100, q: 3, onde: '<img src=x onerror=alert(2)>', fonte: 'Portal', url: 'https://exemplo.org/c' }, { p: 520000, a: 110, q: 3 }, { p: 650000, a: 130, q: 3 }, { p: 760000, a: 140, q: 3 }, { p: 700000, a: 150, q: 3 },
+  { p: 5, a: 100 }, { p: 500000, a: 0 }, 'lixo' ] };
+pg = await abrir({ duble: true, hash: '#imovel-' + CASA, semente: `window.__dubles.banco.set('mercado/im-${CASA}', ${JSON.stringify(MERCADO)});` });
+await pg.waitForFunction(id => Nuvem.estado().pronto && Nuvem.mercado(id), { timeout: 20000 }, CASA);
+await clicar(pg, '#aba-viabilidade'); await espera(400);
+r = await pg.evaluate(() => { const b = document.querySelector('#mercado'); return { frase: b.querySelector('.frase-m').textContent, conta: [...b.querySelectorAll('.mer-conta tr')].map(l => l.cells[0].textContent + ' => ' + l.cells[1].textContent), itens: b.querySelectorAll('.comps li').length,
+  links: [...b.querySelectorAll('.comps a')].map(a => a.getAttribute('href')), injetado: document.querySelectorAll('#ficha img[src="x"]').length, primeiro: b.querySelector('.comps li span').textContent, pedir: !!b.querySelector('#mer-pedir') }; });
+confere(/7 anúncios parecidos \(casas de 3 quartos no Barroco\), de 90 a 150 m²/.test(r.frase) && /Pedem perto de R\$\s5\.200 por m²/.test(r.frase) && r.itens === 7 && r.links.join() === 'https://exemplo.org/a,https://exemplo.org/c' && r.injetado === 0 && /^90 m²/.test(r.primeiro) && r.pedir,
+  'preço de mercado: a página mostra os anúncios que o agente gravou, descarta item inválido, só liga endereço https e trata tudo como texto', r);
+confere(r.conta.length === 3 && /Pelos 92 m² de área privativa4 anúncios desse tamanho.* => R\$\s482\.\d{3}o lance mínimo está no mesmo nível/.test(r.conta[0]) && /Pelos 142 m² de área total4 anúncios desse tamanho.* => R\$\s690\.\d{3}o lance mínimo fica 30% abaixo/.test(r.conta[1]) && /Avaliação da Caixa.*=> R\$\s774\.000/.test(r.conta[2]),
+  'a conta de mercado sai pelas duas áreas do anúncio, cada uma com os anúncios do seu tamanho, e compara com o lance mínimo', r.conta);
+await clicar(pg, '#mer-pedir'); await espera(200);
+await irPara(pg, aprox.id); await clicar(pg, '#aba-viabilidade'); await espera(500);
+r = await pg.evaluate(() => ({ vazio: (document.querySelector('#mercado .frase-m') || {}).textContent || '', aviso: document.querySelector('#toast').textContent }));
+confere(/Ainda sem pesquisa de mercado/.test(r.vazio) && /Pedido copiado/.test(r.aviso), 'imóvel sem pesquisa diz que ainda não há, e quem cuida da página copia o pedido pronto para o agente', r);
+await pg.browserContext().close();
+
 // ---------- 6c. análise guardada no formato antigo, e uma conta que só aceita poucas imagens por pergunta
 pg = await abrir({ duble: true, semente: `window.__dubles.maxImagens = 3; window.__dubles.demora = 150; window.__dubles.banco.set('data/users/pessoa-1/im-${ID}', { etapa: 'olho', em: 1, mat: { em: 1764000000000, paginas: '2 páginas', inscricao: '123.456-7', matricula: '45.678',
   onus: [{ tipo: 'penhora', ato: 'AV-3', quem: 'Condomínio', situacao: 'ativo', obs: '' }, { tipo: 'hipoteca', ato: 'R-2', quem: 'Banco', situacao: 'cancelado', obs: '' }], alertas: ['Confirme a penhora do condomínio.'] } });` });

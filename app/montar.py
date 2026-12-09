@@ -24,6 +24,7 @@ app/letras.py: fonts/noto-regular.json e fonts/noto-medium.json (faixas 0-255,
 
 import argparse
 import pathlib
+import json
 import shutil
 
 
@@ -56,6 +57,11 @@ def main():
             shutil.rmtree(destino)
         shutil.copytree(args.mapa, destino)
 
+    # pesquisas de preço de mercado feitas por agente (dados/mercado.json, por número do imóvel): vão junto, enxutas
+    mercado = pathlib.Path(__file__).resolve().parent.parent / "dados" / "mercado.json"
+    (saida / "data").mkdir(parents=True, exist_ok=True)
+    (saida / "data" / "mercado.json").write_text(
+        json.dumps(json.loads(mercado.read_text(encoding="utf-8")) if mercado.exists() else {}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     faltando = [c for c in ("data/imoveis.json",
                             "data/meta.json", "data/referencias.json", "data/malha.json", "mapa/indice.json",
                             "mapa/base.json", "fonts/noto-regular.json", "fonts/noto-medium.json")
