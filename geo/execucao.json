@@ -1,4 +1,30 @@
 {
-  "ufs": [],
+  "ufs": [
+    "AC",
+    "AL",
+    "AM",
+    "BA",
+    "CE",
+    "DF",
+    "ES",
+    "GO",
+    "MA",
+    "MG",
+    "MS",
+    "MT",
+    "PA",
+    "PB",
+    "PE",
+    "PI",
+    "PR",
+    "RJ",
+    "RN",
+    "RO",
+    "RS",
+    "SC",
+    "SE",
+    "SP",
+    "TO"
+  ],
   "mapa": false
 }

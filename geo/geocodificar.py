@@ -80,6 +80,8 @@ APELIDOS = {
     ("RJ", "TRAJANO DE MORAIS"): "TRAJANO DE MORAES",
     ("RN", "ASSU"): "ACU",
     ("PA", "SANTA ISABEL DO PARA"): "SANTA IZABEL DO PARA",
+    # povoado que a Caixa lista como cidade; o bairro do anúncio (Rendeiras) é de Caruaru
+    ("PE", "TERRA VERMELHA"): "CARUARU",
 }
 BRASILIA = "5300108"     # no DF a Caixa lista regiões administrativas; o IBGE só tem Brasília
 

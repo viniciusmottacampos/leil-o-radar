@@ -49,7 +49,8 @@ SIGLAS = {"BL", "QD", "LT", "CS", "AP", "SL", "PAL", "KM", "BR", "II", "III", "I
           "SQN", "SQS", "SHIS", "SHIN", "CSB", "CNB", "QNM", "QNN", "SRTVN", "SRTVS"} | set(
     "AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO".split())
 APELIDOS = {("RJ", "PARATI"): "PARATY", ("RJ", "TRAJANO DE MORAIS"): "TRAJANO DE MORAES",
-            ("RN", "ASSU"): "ACU", ("PA", "SANTA ISABEL DO PARA"): "SANTA IZABEL DO PARA"}
+            ("RN", "ASSU"): "ACU", ("PA", "SANTA ISABEL DO PARA"): "SANTA IZABEL DO PARA",
+            ("PE", "TERRA VERMELHA"): "CARUARU"}     # povoado listado como cidade; o bairro (Rendeiras) é de Caruaru
 MINIMO_PARECIDOS = 3      # no mesmo endereço ou na mesma rua
 MINIMO_BAIRRO = 8         # para mostrar a mediana do bairro (só contexto)
 VIZINHANCA_NUMEROS = 300  # diferença máxima de numeração na mesma rua
