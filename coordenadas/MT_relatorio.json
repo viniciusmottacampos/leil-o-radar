@@ -1,0 +1,25 @@
+{
+  "uf": "MT",
+  "imoveis": 146,
+  "precisao": {
+    "logradouro": 61,
+    "quadra": 20,
+    "bairro": 22,
+    "numero_proximo": 17,
+    "municipio": 10,
+    "numero": 16
+  },
+  "como": {
+    "trecho_no_bairro": 33,
+    "trecho_perto_do_bairro": 17,
+    "quadra_no_bairro": 7,
+    "quadra_na_rua": 13,
+    "numero_proximo": 17,
+    "rua_inteira": 11,
+    "numero": 16
+  },
+  "enderecos_cnefe": 1141209,
+  "ruas_cnefe": 23907,
+  "ruas_repetidas": 23,
+  "cidades_sem_codigo": {}
+}

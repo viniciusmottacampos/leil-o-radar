@@ -1,0 +1,27 @@
+{
+  "uf": "BA",
+  "imoveis": 699,
+  "precisao": {
+    "logradouro": 177,
+    "municipio": 31,
+    "numero": 129,
+    "numero_proximo": 124,
+    "bairro": 223,
+    "quadra": 14,
+    "lote": 1
+  },
+  "como": {
+    "trecho_no_bairro": 140,
+    "numero": 129,
+    "numero_proximo": 124,
+    "trecho_perto_do_bairro": 26,
+    "quadra_na_rua": 2,
+    "rua_inteira": 11,
+    "quadra_no_bairro": 12,
+    "lote_na_rua": 1
+  },
+  "enderecos_cnefe": 4309067,
+  "ruas_cnefe": 88358,
+  "ruas_repetidas": 47,
+  "cidades_sem_codigo": {}
+}

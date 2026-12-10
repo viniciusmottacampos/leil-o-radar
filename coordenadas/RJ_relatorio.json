@@ -1,0 +1,28 @@
+{
+  "uf": "RJ",
+  "imoveis": 7883,
+  "precisao": {
+    "numero_proximo": 1878,
+    "numero": 3761,
+    "bairro": 651,
+    "logradouro": 965,
+    "quadra": 206,
+    "municipio": 131,
+    "lote": 291
+  },
+  "como": {
+    "numero_proximo": 1878,
+    "numero": 3761,
+    "trecho_no_bairro": 777,
+    "quadra_na_rua": 175,
+    "lote_na_rua": 180,
+    "trecho_perto_do_bairro": 110,
+    "quadra_no_bairro": 31,
+    "lote_no_bairro": 111,
+    "rua_inteira": 78
+  },
+  "enderecos_cnefe": 8123720,
+  "ruas_cnefe": 100808,
+  "ruas_repetidas": 103,
+  "cidades_sem_codigo": {}
+}

@@ -1,0 +1,27 @@
+{
+  "uf": "CE",
+  "imoveis": 414,
+  "precisao": {
+    "numero": 139,
+    "bairro": 142,
+    "municipio": 20,
+    "logradouro": 35,
+    "numero_proximo": 76,
+    "quadra": 1,
+    "nao_localizado": 1
+  },
+  "como": {
+    "numero": 139,
+    "trecho_no_bairro": 17,
+    "numero_proximo": 76,
+    "trecho_perto_do_bairro": 13,
+    "rua_inteira": 5,
+    "quadra_no_bairro": 1
+  },
+  "enderecos_cnefe": 2687402,
+  "ruas_cnefe": 42628,
+  "ruas_repetidas": 15,
+  "cidades_sem_codigo": {
+    "QUEIMADAS": 1
+  }
+}

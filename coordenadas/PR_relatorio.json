@@ -1,0 +1,26 @@
+{
+  "uf": "PR",
+  "imoveis": 406,
+  "precisao": {
+    "numero_proximo": 89,
+    "numero": 215,
+    "municipio": 14,
+    "bairro": 28,
+    "logradouro": 57,
+    "quadra": 2,
+    "lote": 1
+  },
+  "como": {
+    "numero_proximo": 89,
+    "numero": 215,
+    "rua_inteira": 14,
+    "trecho_no_bairro": 37,
+    "quadra_no_bairro": 2,
+    "trecho_perto_do_bairro": 6,
+    "lote_no_bairro": 1
+  },
+  "enderecos_cnefe": 3629467,
+  "ruas_cnefe": 68253,
+  "ruas_repetidas": 1,
+  "cidades_sem_codigo": {}
+}

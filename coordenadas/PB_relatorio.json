@@ -1,0 +1,24 @@
+{
+  "uf": "PB",
+  "imoveis": 452,
+  "precisao": {
+    "logradouro": 30,
+    "quadra": 3,
+    "numero": 161,
+    "bairro": 59,
+    "numero_proximo": 160,
+    "municipio": 39
+  },
+  "como": {
+    "rua_inteira": 5,
+    "quadra_no_bairro": 3,
+    "trecho_perto_do_bairro": 2,
+    "numero": 161,
+    "trecho_no_bairro": 23,
+    "numero_proximo": 160
+  },
+  "enderecos_cnefe": 1076429,
+  "ruas_cnefe": 22238,
+  "ruas_repetidas": 0,
+  "cidades_sem_codigo": {}
+}

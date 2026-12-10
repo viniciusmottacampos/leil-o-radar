@@ -1,0 +1,25 @@
+{
+  "uf": "MA",
+  "imoveis": 154,
+  "precisao": {
+    "numero": 32,
+    "logradouro": 50,
+    "bairro": 24,
+    "municipio": 25,
+    "numero_proximo": 15,
+    "quadra": 8
+  },
+  "como": {
+    "numero": 32,
+    "trecho_no_bairro": 10,
+    "rua_inteira": 16,
+    "numero_proximo": 15,
+    "quadra_na_rua": 6,
+    "trecho_perto_do_bairro": 24,
+    "quadra_no_bairro": 2
+  },
+  "enderecos_cnefe": 1360095,
+  "ruas_cnefe": 23554,
+  "ruas_repetidas": 29,
+  "cidades_sem_codigo": {}
+}

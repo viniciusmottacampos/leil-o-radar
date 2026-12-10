@@ -1,0 +1,27 @@
+{
+  "uf": "MS",
+  "imoveis": 196,
+  "precisao": {
+    "numero_proximo": 36,
+    "logradouro": 24,
+    "bairro": 6,
+    "quadra": 7,
+    "numero": 120,
+    "municipio": 2,
+    "lote": 1
+  },
+  "como": {
+    "numero_proximo": 36,
+    "trecho_perto_do_bairro": 5,
+    "quadra_no_bairro": 2,
+    "numero": 120,
+    "quadra_na_rua": 5,
+    "rua_inteira": 7,
+    "trecho_no_bairro": 12,
+    "lote_no_bairro": 1
+  },
+  "enderecos_cnefe": 927473,
+  "ruas_cnefe": 19209,
+  "ruas_repetidas": 3,
+  "cidades_sem_codigo": {}
+}

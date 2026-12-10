@@ -1,0 +1,12 @@
+[AC] imóveis: 16; municípios: 6; cidades sem código: {}; com número: 5; com quadra: 5; com lote: 8
+[AC] endereços do CNEFE nos municípios da lista: 274624; com quadra: 2504; com lote: 521
+[AC] complementos mais comuns: [('CASA', 25613), ('APARTAMENTO', 20120), ('FUNDOS', 14333), ('FRENTE', 9886), ('LADO', 6541), ('BLOCO', 4129), ('QUADRA', 2174), ('TERREO', 1810), ('LOTE', 1457), ('ANDAR', 1447), ('SOBRADO', 1342), ('CHACARA', 716)]
+[AC] ruas distintas: 5824; bairros distintos: 1669
+[AC] ruas casadas: 14
+[AC] ruas de nome repetido na mesma cidade: 0 de 14
+[AC] quadra e lote: 1 lotes e 2 quadras nas ruas casadas; 0 lotes e 0 quadras nos bairros
+{"uf": "AC", "imoveis": 16, "precisao": {"logradouro": 11, "numero_proximo": 4, "numero": 1}, "como": {"rua_inteira": 4, "trecho_no_bairro": 5, "numero_proximo": 4, "numero": 1, "trecho_perto_do_bairro": 2}, "enderecos_cnefe": 274624, "ruas_cnefe": 5824, "ruas_repetidas": 0, "cidades_sem_codigo": {}}
+[AC] --- amostra de imóveis que ficaram no bairro, na cidade ou sem lugar:
+[AC] --- amostra de ruas casadas por aproximação:
+   97.14285714285714 | RUA RAUL ARANTES MEIRA => AVENIDA RAUL ARANTE MEIRA
+[AC] --- amostra de quadra e lote:

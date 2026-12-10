@@ -1,0 +1,24 @@
+{
+  "uf": "RS",
+  "imoveis": 1131,
+  "precisao": {
+    "bairro": 120,
+    "numero": 577,
+    "logradouro": 149,
+    "numero_proximo": 270,
+    "municipio": 13,
+    "quadra": 2
+  },
+  "como": {
+    "numero": 577,
+    "trecho_no_bairro": 107,
+    "trecho_perto_do_bairro": 27,
+    "numero_proximo": 270,
+    "rua_inteira": 15,
+    "quadra_no_bairro": 2
+  },
+  "enderecos_cnefe": 4522055,
+  "ruas_cnefe": 85037,
+  "ruas_repetidas": 6,
+  "cidades_sem_codigo": {}
+}

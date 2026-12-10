@@ -1,0 +1,16 @@
+[ES] imóveis: 32; municípios: 9; cidades sem código: {}; com número: 23; com quadra: 6; com lote: 10
+[ES] endereços do CNEFE nos municípios da lista: 1198200; com quadra: 5085; com lote: 2783
+[ES] complementos mais comuns: [('CASA', 264843), ('APARTAMENTO', 204227), ('TERREO', 170073), ('ANDAR', 162445), ('FUNDOS', 88051), ('SOBRADO', 83523), ('BLOCO', 60879), ('FRENTE', 57095), ('LOJA', 23042), ('SUBSOLO', 16601), ('EDIFICIO', 15849), ('LADO', 12312)]
+[ES] ruas distintas: 17989; bairros distintos: 1461
+[ES] ruas casadas: 24
+[ES] ruas de nome repetido na mesma cidade: 5 de 24
+[ES] quadra e lote: 6 lotes e 8 quadras nas ruas casadas; 7 lotes e 7 quadras nos bairros
+{"uf": "ES", "imoveis": 32, "precisao": {"logradouro": 7, "numero_proximo": 7, "numero": 14, "municipio": 1, "bairro": 2, "lote": 1}, "como": {"trecho_no_bairro": 7, "numero_proximo": 7, "numero": 14, "lote_na_rua": 1}, "enderecos_cnefe": 1198200, "ruas_cnefe": 17989, "ruas_repetidas": 5, "cidades_sem_codigo": {}}
+[ES] --- amostra de imóveis que ficaram no bairro, na cidade ou sem lugar:
+   municipio | VILA VELHA | DO CONGO | RUA DARCI VIEIRA DOS SANTOS, N. SN, 153 | rua: -
+   bairro | ANCHIETA | ANCHIETA | PROJETADA 04, N. SN, LT 43 QD 06 | rua: -
+   bairro | SERRA | PRAIA DA BALEIA | AVENIDA DES. A. JOSE M. FEU ROSA, N. 395, Apto 503, BL 20 | rua: -
+[ES] --- amostra de ruas casadas por aproximação:
+   90.9090909090909 | RUA REI DARIO L => RUA REI DARIO I
+[ES] --- amostra de quadra e lote:
+   lote | VIANA | BAIRRO VERONA | RUA 02, N. SN, LT 16 QD E => RUA 02 | CENTRO | -20.387523 -40.497013

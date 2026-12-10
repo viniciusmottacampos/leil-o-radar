@@ -1,0 +1,49 @@
+[AL] imóveis: 91; municípios: 21; cidades sem código: {}; com número: 72; com quadra: 33; com lote: 36
+[AL] endereços do CNEFE nos municípios da lista: 856324; com quadra: 22722; com lote: 5504
+[AL] complementos mais comuns: [('CASA', 89837), ('BLOCO', 45273), ('APARTAMENTO', 42134), ('QUADRA', 27074), ('TERREO', 18340), ('ANDAR', 17158), ('FUNDOS', 16485), ('SOBRADO', 16294), ('EDIFICIO', 13935), ('FRENTE', 6552), ('LADO', 4962), ('LOTE', 3719)]
+[AL] ruas distintas: 14957; bairros distintos: 1583
+[AL] ruas casadas: 39
+[AL] ruas de nome repetido na mesma cidade: 6 de 39
+[AL] quadra e lote: 31 lotes e 15 quadras nas ruas casadas; 180 lotes e 159 quadras nos bairros
+{"uf": "AL", "imoveis": 91, "precisao": {"numero_proximo": 18, "numero": 20, "bairro": 37, "logradouro": 7, "municipio": 8, "quadra": 1}, "como": {"numero_proximo": 18, "numero": 20, "rua_inteira": 2, "trecho_perto_do_bairro": 2, "trecho_no_bairro": 3, "quadra_no_bairro": 1}, "enderecos_cnefe": 856324, "ruas_cnefe": 14957, "ruas_repetidas": 6, "cidades_sem_codigo": {}}
+[AL] --- amostra de imóveis que ficaram no bairro, na cidade ou sem lugar:
+   bairro | ARAPIRACA | BOA VISTA | RUA JOÃO DURVAL DO NASCIMENTO ANTIGA RUA PROJ B, N. 22, LT01 QDC | rua: -
+   bairro | ARAPIRACA | JARDIM TROPICAL | PRACA TERTULIANO BARBOSA ANTIGA RUA PROJ 01, N. 63, LT21 QD01 | rua: -
+   bairro | MACEIO | PONTA VERDE | AVENIDA SANDOVAL ARROXELAS, N. 552, Apto 302, | rua: -
+   municipio | PIACABUCU | DIS PONTAL DO PEBA | ALAMEDA 101 SUL, N. SN, LT 10 QD 05 | rua: -
+   bairro | CRAIBAS | CENTRO | RODOVIA AL 486, N. SN, 0 | rua: -
+   municipio | MARECHAL DEODORO | Povoado Porto Grande | RODOVIA EDVAL LEMOS SANTOS, N. SN, AL215 CS 76 QD B | rua: -
+   bairro | OLHO D'AGUA DAS FLORES | CONJ SANTO ANTONIO | RUA 15 DE ABRIL, N. 07, | rua: -
+   bairro | TEOTONIO VILELA | DEPUTADO BENEDITO DE LIRA | RUA EM PROJETO, N. 22, QD 05 LT 21 | rua: -
+   bairro | TEOTONIO VILELA | ALTO DA ROSA | RUA JOSE FRANCISCO DOS SANTOS, N. 69, | rua: -
+   bairro | PILAR | CHÃ DE PILAR | BR 101 - SUL, N. 50, KM 36 | rua: -
+   bairro | FEIRA GRANDE | CENTRO | RUA PROJETADA 02, N. 37, QD A LT 04 | rua: -
+   bairro | MESSIAS | CENTRO | RUA LAURA VITALINA, N. SN, CASA 13 QD 13 | rua: -
+   bairro | SATUBA | CENTRO | RUA PROJETADA J, N. SN, LT 4 QD G | rua: -
+   bairro | FEIRA GRANDE | CENTRO | RUA PROJETADA 10, N. 305, LT 13 QD C | rua: -
+   municipio | SATUBA | PORTAL DO RENASCER | RUA EM PROJETO N, N. SN, Apto 102, 1 PAV | rua: -
+   bairro | MESSIAS | CENTRO | RUA COMPLEMENTAR A MARIO BENTO, N. 13, | rua: -
+   bairro | MESSIAS | CENTRO | RUA CARTEIRO JOSÉ EDIGAR OLIVEIRA LIMA, N. 13, ANTIGA RUA PROJETADA B | rua: -
+   municipio | RIO LARGO | TABULEIRO MATA ROLO | ESTRADA VICINAL, N. 0102, QD D | rua: -
+   municipio | MESSIAS | LOT ARES CENTRAL | RUA PROJETADA 13, N. SN, QD P LT 04 | rua: -
+   bairro | MESSIAS | CENTRO | RUA MARGARIDA DOS SANTOS, N. 06, LT06 | rua: -
+   bairro | ATALAIA | JOSE PAULINO | LOTEAMENTO SANTIAGO DE COMPOSTELA, N. 51, CS 232 QD 110 LT51 | rua: -
+   municipio | JARAMATAIA | POVOADO CAMPO ALEGRE | RUA PROJETADA 05, N. 05, | rua: -
+   bairro | SAO JOSE DA TAPERA | CENTRO | RUA NOBERTO BARRETO MUNIZ, N. 166, LOTE 11 QUADRA C1 | rua: -
+   bairro | ATALAIA | JOSE PAULINO | RUA EM PROJETO, N. SN, LT 01 QD C LOT BITTENCOURT | rua: -
+   municipio | RIO LARGO | LOT VALE DO SOL | RUA EM PROJETO 04, N. SN, LT 04 QD 04 | rua: -
+[AL] --- amostra de ruas casadas por aproximação:
+   92.06349206349206 | RUA DOUTOR JOSE VANIO DE BARROS MORAES => RUA DOUTOR JOSE VANIO BARBOSA MORAIS
+   86.95652173913044 | CONJUNTO JOSE RODRIGUES CALHEIROS => CONJUNTO ANTONIO RODRIGUES CALHEIROS
+   92.06349206349206 | PROLONGAMENTO RUA DOUTOR JOSE VANIO DE BARROS MORAES => RUA DOUTOR JOSE VANIO BARBOSA MORAIS
+   92.06349206349206 | PLG DA RUA DOUTOR JOSE VANIO DE BARROS MORAES => RUA DOUTOR JOSE VANIO BARBOSA MORAIS
+   92.06349206349206 | RUA DOUTOR JOSE VANIO DE BARROS MORAES => RUA DOUTOR JOSE VANIO BARBOSA MORAIS
+   92.3076923076923 | ACESSO AO POVOADO TUQUANDUBA => POVOADO TUQUANDUBA
+   90.0 | PROLONGAMENTO DA RUA DOUTOR JOSE VANIO DE BARROS MOR => RUA DOUTOR JOSE VANIO BARBOSA MORAIS
+   92.3076923076923 | RUA PROJETADA 946 => RUA PROJETADA 426
+   95.65217391304348 | AVENIDA JOSE MANHAS => AVENIDA JOSE MANHAES
+   95.65217391304348 | AVENIDA JOSE MANHAS => AVENIDA JOSE MANHAES
+   95.65217391304348 | AVENIDA JOSE MANHAS => AVENIDA JOSE MANHAES
+   95.65217391304348 | AVENIDA JOSE MANHAS => AVENIDA JOSE MANHAES
+[AL] --- amostra de quadra e lote:
+   quadra | RIO LARGO | TABULEIRO DO PINTO | RUA DO PINTO, N. 31, LT 31 QD B => - | TABULEIRO DO PINTO | -9.526903 -35.798132

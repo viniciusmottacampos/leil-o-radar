@@ -1,0 +1,53 @@
+[RS] imóveis: 1131; municípios: 106; cidades sem código: {}; com número: 1044; com quadra: 261; com lote: 299
+[RS] endereços do CNEFE nos municípios da lista: 4522055; com quadra: 17943; com lote: 4235
+[RS] complementos mais comuns: [('APARTAMENTO', 742435), ('CASA', 680345), ('FUNDOS', 247813), ('BLOCO', 241871), ('FRENTE', 190430), ('TERREO', 86321), ('SOBRADO', 82409), ('ANDAR', 54571), ('LADO', 52129), ('SALA', 38583), ('LOJA', 28445), ('TORRE', 17880)]
+[RS] ruas distintas: 85037; bairros distintos: 6679
+[RS] ruas casadas: 591
+[RS] ruas de nome repetido na mesma cidade: 6 de 589
+[RS] quadra e lote: 4 lotes e 48 quadras nas ruas casadas; 46 lotes e 138 quadras nos bairros
+{"uf": "RS", "imoveis": 1131, "precisao": {"bairro": 120, "numero": 577, "logradouro": 149, "numero_proximo": 270, "municipio": 13, "quadra": 2}, "como": {"numero": 577, "trecho_no_bairro": 107, "trecho_perto_do_bairro": 27, "numero_proximo": 270, "rua_inteira": 15, "quadra_no_bairro": 2}, "enderecos_cnefe": 4522055, "ruas_cnefe": 85037, "ruas_repetidas": 6, "cidades_sem_codigo": {}}
+[RS] --- amostra de imóveis que ficaram no bairro, na cidade ou sem lugar:
+   bairro | PORTO ALEGRE | BELEM VELHO | Av. Professor Oscar Pereira - lado ímpar, (em frente ao nº 8300) | rua: -
+   bairro | JULIO DE CASTILHOS | CENTRO | BR 158 DISTANDO 38420M ESQ RUA DR ERICO VERÍSSIMO, N. S/N | rua: -
+   bairro | PORTO ALEGRE | ABERTA DOS MORROS | RUA CICERO VIANA, N. SN, QD E, LT 05 | rua: RUA CICERO VIANA
+   bairro | PORTO ALEGRE | VILA NOVA | 5080, N. S/N, QD D, LT 34 | rua: -
+   municipio | XANGRI-LA | CENTRO | ACESSO01, N. S/N, QD13, LT 37 | rua: -
+   municipio | ITAQUI | SESMARIA TUPARAI | FAZENDA SOCIEDADE, N. 00, PARTE 11 | rua: -
+   bairro | CANGUCU | Vila Fonseca | R RUA PROF NEUZA P DO AMAR, N. 167, Apto 201, | rua: -
+   municipio | GRAVATAI | PORTEIRA DO IPIRANGA (IPIRANGA) | RUA 09, N. S/N, QD C, LT 23 | rua: -
+   bairro | NOVO HAMBURGO | CANUDOS | RUA ADONAI NUNES DOS SANTOS, N. 64, LT 19 QD 16 | rua: -
+   bairro | NOVO HAMBURGO | ALPES DO VALE | RUA DOS BAMBUS ANTIGA RUA M, N. 415, LT02 QD12 | rua: RUA M
+   bairro | TAPEJARA | CENTRO | RUA SD 02, N. 56, LT02 QD04 | rua: -
+   municipio | CAPAO DA CANOA | POSTO 9 (CAPAO NOVO) | RUA DAS CAMELIAS ANTIGA RUA 111, N. 362, | rua: -
+   bairro | SAO LEOPOLDO | CAMPINA | RUA OITO, N. SN, LT 06 QD 2453 | rua: RUA OITO
+   municipio | SAO BORJA | PASSO DE SAO BORJA | RUA GENERAL VARGAS, N. 813, | rua: -
+   bairro | URUGUAIANA | SAO JOAO | RUA FELICIANO RIBEIRO, N. 2681, Apto AP 10, | rua: -
+   bairro | TRAMANDAI | Centro | AVENIDA CAPITAO MILITÃO DE ALMEIDA, N. 695, Apto 106, | rua: -
+   bairro | LAJEADO | CONVENTOS | RUA ARAY MELLO CHRIST, N. SN, LT 01 QD 13 | rua: -
+   municipio | ELDORADO DO SUL | LOT RURAL ELDORADO | ESTRADA 12, N. SN, LT 205 QD 11 | rua: -
+   bairro | GRAVATAI | SITIO GAUCHO | ESTRADA A, N. SN, CHÁCARAS 08 E 09, QD H | rua: ESTRADA A
+   municipio | PASSO FUNDO | Jaboticabal | RUA L, N. SN, CH 03, QD 25 | rua: -
+   bairro | BUTIA | CENTRO | RUA CEL AFONSO EMILIO MASSOT, N. 36, | rua: -
+   bairro | PELOTAS | FRAGATA | RUA MARILDA ZAIDEM MESQUITA, N. 62, | rua: -
+   bairro | URUGUAIANA | ITAPITOCAI | RODOVIA BR 472 KM 583 MAIS 900, N. SN, QD 04 LT 31 | rua: -
+   municipio | SAO FRANCISCO DE PAULA | INDUSTRIAL ALTMAYER | RUA ERS 020, N. SN, LT 07 | rua: -
+   bairro | CAPAO DA CANOA | Capao da Canoa | RUA FENIX, N. S/N, LT 05 QD 216 ST 319 | rua: -
+[RS] --- amostra de ruas casadas por aproximação:
+   92.3076923076923 | RUA NAPOLEO MASSA => RUA NAPOLES MASSA
+   92.3076923076923 | ACESSO GRASSEL => ACESSO GRASEL
+   96.7741935483871 | RUA SATURNINO DE BRITTO => RUA SATURNINO DE BRITO
+   94.44444444444444 | RUA ELISEU BORTOLO ZAN => RUA ELIZEU BORTOLO ZAN
+   86.79245283018868 | RUA DOUTOR ANTONIO JUNQUEIRA DA ROCHA => RUA ANTONIO JUNQUEIRA DA ROCHA
+   95.23809523809523 | RUA CORONEL ERNESTO BECKER => RUA CORONEL ERNESTO BECK
+   94.11764705882352 | RUA TABAJARA => RUA TABAJARAS
+   91.89189189189189 | RUA RISSIERE SCARDOELI => RUA RISSIERI SCARDOELLI
+   90.0 | RUA DOS GUAMIRINS => RUA DOS GUARAMIRINS
+   98.0392156862745 | RUA MANOEL RANCISCO GUERREIRO => RUA MANOEL FRANCISCO GUERREIRO
+   93 | AVENIDA PRESIDENTE JUSCELINO KUBITSCHEK => AVENIDA PRESIDENTE JUSCELINO KUBITSCHEK DE OLIVEIRA
+   98.0392156862745 | RUA FPRESIDENTE GETULIO VARGAS => RUA PRESIDENTE GETULIO VARGAS
+   94.11764705882352 | TRAVESSA WALTER KURT BALLE => TRAVESSA VALTER KURT BALLE
+   94.44444444444444 | RUA VALDOMIRO WILHELMS => RUA WALDOMIRO WILHELMS
+   98.11320754716981 | RUA PEDRO RODRIGUES BITENCOURT => RUA PEDRO RODRIGUES BITTENCOURT
+[RS] --- amostra de quadra e lote:
+   quadra | PORTO ALEGRE | RESTINGA | RUA SETE MIL E OITO, N. 300, Apto 401, BL 06 LT 01 02 E 03 QD C PAV 04 => - | RESTINGA | -30.164532 -51.136921
+   quadra | PORTO ALEGRE | RESTINGA | RUA SETE MIL E OITO, N. 300, Apto 201, BL 08 LTS 1 2 E 3 QD C => - | RESTINGA | -30.164532 -51.136921

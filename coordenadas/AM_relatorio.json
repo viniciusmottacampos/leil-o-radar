@@ -1,0 +1,25 @@
+{
+  "uf": "AM",
+  "imoveis": 169,
+  "precisao": {
+    "numero": 41,
+    "logradouro": 68,
+    "municipio": 19,
+    "quadra": 2,
+    "numero_proximo": 25,
+    "bairro": 14
+  },
+  "como": {
+    "numero": 41,
+    "trecho_perto_do_bairro": 1,
+    "trecho_no_bairro": 53,
+    "quadra_na_rua": 1,
+    "numero_proximo": 25,
+    "quadra_no_bairro": 1,
+    "rua_inteira": 14
+  },
+  "enderecos_cnefe": 1081489,
+  "ruas_cnefe": 14676,
+  "ruas_repetidas": 5,
+  "cidades_sem_codigo": {}
+}

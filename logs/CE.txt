@@ -1,0 +1,50 @@
+[CE] imóveis: 414; municípios: 36; cidades sem código: {'QUEIMADAS': 1}; com número: 380; com quadra: 145; com lote: 168
+[CE] endereços do CNEFE nos municípios da lista: 2687402; com quadra: 23739; com lote: 11146
+[CE] complementos mais comuns: [('CASA', 396039), ('APARTAMENTO', 198345), ('BLOCO', 142371), ('SOBRADO', 68930), ('TERREO', 63096), ('ANDAR', 39802), ('FUNDOS', 36065), ('QUADRA', 21673), ('LOJA', 14545), ('LADO', 12844), ('FRENTE', 12380), ('ANEXO', 8293)]
+[CE] ruas distintas: 42628; bairros distintos: 6449
+[CE] ruas casadas: 185
+[CE] ruas de nome repetido na mesma cidade: 15 de 182
+[CE] quadra e lote: 206 lotes e 33 quadras nas ruas casadas; 71 lotes e 72 quadras nos bairros
+{"uf": "CE", "imoveis": 414, "precisao": {"numero": 139, "bairro": 142, "municipio": 20, "logradouro": 35, "numero_proximo": 76, "quadra": 1, "nao_localizado": 1}, "como": {"numero": 139, "trecho_no_bairro": 17, "numero_proximo": 76, "trecho_perto_do_bairro": 13, "rua_inteira": 5, "quadra_no_bairro": 1}, "enderecos_cnefe": 2687402, "ruas_cnefe": 42628, "ruas_repetidas": 15, "cidades_sem_codigo": {"QUEIMADAS": 1}}
+[CE] --- amostra de imóveis que ficaram no bairro, na cidade ou sem lugar:
+   bairro | HORIZONTE | DOURADO | RUA M, N. 00, QD 13, LT 05 AO 12 e 33 AO 40 | rua: -
+   municipio | HORIZONTE | CENTRO DIST. DOURADO | RUA G, N. 00, QD 12, LTS 1, 2 E 3 | rua: -
+   bairro | PINDORETAMA | CAPONGA FUNDA | RUA FRANCISCO WANDEBERG, N. SN | rua: -
+   bairro | TABULEIRO DO NORTE | BOM FUTURO | RUA ODELI FILHO (BR 437), N. 00, QD 18/19 | rua: -
+   bairro | ASSARE | CENTRO | RODVIA CE 176(EST QUE LIGA ARATAMA A ASSARE), N. SN, VILA ARATAMA | rua: -
+   bairro | CANINDE | CENTRO | RUA FREI COSMO, N. S/N, Unidade SN | rua: RUA FREI COSMOS
+   municipio | PARAIPABA | NOSSA SRA DA SAUDE | RUA B, N. 00, QD C, LTS 38 A 48 | rua: -
+   municipio | PARAIPABA | NOSSA SRA DA SAUDE | RUA B, N. 0, LTS 02 A 17, QD B,LOT PORTAL PARAIPABA | rua: -
+   bairro | HORIZONTE | CENTRO | AVENIDA JOSE EUCLIDES FERREIRA GOMES FILHO, N. 0 | rua: -
+   bairro | PARACURU | BOI MORTO | RUA 1, N. SN, LTS 39 40 QD 12 | rua: RUA 1
+   bairro | AQUIRAZ | PAU POMBO | RUA A, N. SN, LT 12 13 28 E 29 QD 02 | rua: RUA A
+   municipio | CARIRIACU | SITIO CEDRON | RUA RAIMUNDO DE SOUSA FREITAS, N. SN, LT 16, QD E | rua: -
+   municipio | ACARAU | TRAV MONGUBAS-SEDE | RUA SDO, N. 324, QUADRA 03 LOTE 15 | rua: -
+   bairro | MAURITI | BELA VISTA | LSL JOAO AGOSTINHO, N. SN, | rua: -
+   bairro | HORIZONTE | DIADEMA | RUA GILBERTO GOMES PEREIRA, N. 469, CS B | rua: -
+   municipio | PACAJUS | BARRO BURITI | RUA TALES PIRES, N. 108, | rua: -
+   bairro | HORIZONTE | VERTENTE | RUA SDO 01, N. 221-B, | rua: -
+   bairro | HORIZONTE | VERTENTE | RUA SDO 01, N. 149, CS B | rua: -
+   bairro | HORIZONTE | DIADEMA | RUA ZULEIDE BEZERRA DE CARVALHO, N. 1080, LT 215-A, QD 112 | rua: -
+   bairro | ITAITINGA | GERERAU | RUA PROJETADA, N. 130, LOTEAMENTO MENINO JESUS I | rua: -
+   bairro | ITAITINGA | GERERAU | RUA PROJETADA, N. 158, QD 2 LT 49 50 | rua: -
+   bairro | MARANGUAPE | NOVO MARANGUAPE I | RUA JOSE ORIA SERPA, N. 37, TR 01 LT 08 A 10 QD 205 | rua: -
+   bairro | HORIZONTE | PLANALTO HORIZONTE | RUA MARIA MARTINS SOARES, N. 139, LT 35 | rua: -
+   bairro | PACAJUS | PEDRA BRANCA | RUA VINTE E TRES, N. 75, LOTEAMENTO ESPLANADA DA CIDADE | rua: -
+   bairro | ITAITINGA | GERERAU | RUA IDELZUITE SILVEIRA, N. 52, LOTEAMENTO CAMPO BELO I | rua: -
+[CE] --- amostra de ruas casadas por aproximação:
+   95.23809523809523 | RUA FREI COSMO => RUA FREI COSMOS
+   88.0 | RUA FRANCISCA LEILA FONTES BOA VENTURA PAULINO => RUA FRANCISCA LEILA FONTES BOAVENTURA
+   96.0 | RUA RAIMUNDO CAVALCANTE DE SOUSA => RUA RAIMUNDO CAVALCANTE DE SOUZA
+   94.73684210526316 | ESTRADA VACA MOTA => ESTRADA VACA MORTA
+   93.33333333333333 | RUA B ATUALMENTE CONHECIDA COMO RUA VILA DIVINEA => RUA VILA DIVINEIA
+   90.9090909090909 | RUA LIZETE WANDERLEY => RUA ELIZETE VANDERLEY
+   93 | RUA PROFESSORA ZULEIDE BEZERRA DE CARVAL => RUA PROFESSORA ZULEIDE BEZERRA DE CARVALHO
+   91.66666666666666 | RUA CAMPOS VERDES => RUA CAMPO VERDE
+   95.83333333333334 | RUA JOAO PEREIRA DE MORAES NETO => RUA JOAO PEREIRA DE MORAIS NETO
+   93 | RUA PROFESSORA ZULEIDE BEZERRA DE CARVAL => RUA PROFESSORA ZULEIDE BEZERRA DE CARVALHO
+   97.67441860465115 | RUA LEONILIA GOMES DE FREITAS => RUA LEONILA GOMES DE FREITAS
+   89.47368421052632 | RUA JOAO FERREIRA DA COSTA => RUA JOSE FERREIRA DA COSTA
+   97.67441860465115 | RUA GEORG FREDERIC HANDEL => RUA GEORGE FREDERIC HANDEL
+[CE] --- amostra de quadra e lote:
+   quadra | CAUCAIA | ALTO DO GARROTE | RUA PEDRO PAULO GASPAR DOS SANTOS (ANT RUA A), N. S/N, QD 04 LT 05 => RUA PEDRO PAULO GASPAR DOS SANTOS | ALTO DO GARROTE | -3.690244 -38.707251

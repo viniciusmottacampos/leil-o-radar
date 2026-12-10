@@ -1,0 +1,54 @@
+[PR] imóveis: 406; municípios: 75; cidades sem código: {}; com número: 369; com quadra: 114; com lote: 124
+[PR] endereços do CNEFE nos municípios da lista: 3629467; com quadra: 8180; com lote: 12448
+[PR] complementos mais comuns: [('CASA', 859495), ('APARTAMENTO', 389161), ('FUNDOS', 297252), ('BLOCO', 244016), ('FRENTE', 220413), ('SOBRADO', 117649), ('LOJA', 44764), ('LADO', 40766), ('TERREO', 38651), ('ANDAR', 34242), ('SITIO', 33699), ('CHACARA', 31366)]
+[PR] ruas distintas: 68253; bairros distintos: 8859
+[PR] ruas casadas: 237
+[PR] ruas de nome repetido na mesma cidade: 1 de 234
+[PR] quadra e lote: 11 lotes e 3 quadras nas ruas casadas; 422 lotes e 67 quadras nos bairros
+{"uf": "PR", "imoveis": 406, "precisao": {"numero_proximo": 89, "numero": 215, "municipio": 14, "bairro": 28, "logradouro": 57, "quadra": 2, "lote": 1}, "como": {"numero_proximo": 89, "numero": 215, "rua_inteira": 14, "trecho_no_bairro": 37, "quadra_no_bairro": 2, "trecho_perto_do_bairro": 6, "lote_no_bairro": 1}, "enderecos_cnefe": 3629467, "ruas_cnefe": 68253, "ruas_repetidas": 1, "cidades_sem_codigo": {}}
+[PR] --- amostra de imóveis que ficaram no bairro, na cidade ou sem lugar:
+   municipio | PRIMEIRO DE MAIO | MARINA 2000 | EST EST MUN AGUA SÃO XAVIER, N. S/N, Apto 02, BL 01 | rua: -
+   bairro | ASTORGA | VILA FRANCISCO SILVA | AVENIDA GETULIO VARGAS, QD 02, LT 1A/1 | rua: -
+   bairro | IRATI | NHAPINDAZAL | RUA MIECESLAU LEONARDO DUSZCZAK(ANTIGA RUA C), N. SN, LT13 | rua: ESTRADA LINHA C
+   bairro | CAMPO LARGO | MORADIAS BOM JESUS | RUA JOÃO TIGRINHO DE FREITAS/ ANTIGA UA 16, N. CS 16, CASA | rua: -
+   bairro | ATALAIA | Centro | RUA PAPA FRANCISCO, N. 216, LT 96-1-2 - GLEBA ATALAIA | rua: -
+   municipio | ASSAI | PARQUE RESID. IKEDA | RUA BENONE FELIX PESSOA, N. 00, QD 10, LT 17 | rua: -
+   municipio | ASSAI | PARQUE RESID. IKEDA | RUA LOURENÇO MONTEIRO, N. 00, QD 11, LT 18 | rua: -
+   municipio | ASSAI | PARQUE RESID. IKEDA | BENONE FELIX PESSOA, N. 00, QD 10, LT 18 | rua: -
+   municipio | ASSAI | PARQUE RESID. IKEDA | BENONE FELIX PESSOA, N. 00, QD 10 , LT 20 | rua: -
+   municipio | ATALAIA | GLEBA ATALAIA | RUA PAPA FRANCISCO, N. 118, LT 96-1-1 | rua: -
+   bairro | UMUARAMA | PARQUE FIRENZE | RUA PROJETADA F, N. 00, QD 24, LT 1 | rua: -
+   bairro | PORECATU | PORTO DAS ÁGUAS | RUA DO LAGO, N. 306 | rua: -
+   bairro | SAO JOSE DOS PINHAIS | BONECA DO IGUACU | RUA ACRE ANTIGA RUA 03, N. 1005, SOBRADO 02 QD 11 LT 12 | rua: RUA 3
+   bairro | BANDEIRANTES | VILA SANTA MARIA | CHACARA 11A, N. SN, | rua: -
+   bairro | CAMPINA GRANDE DO SUL | TIMBU VELHO | RUA VILI TONETTI ANTIGA RUA A, N. 50, Apto 13, BLA VG07 | rua: -
+   bairro | FAZENDA RIO GRANDE | VENEZA | AVENIDA PORTUGAL, N. 6785, CASA 189 TP A | rua: AVENIDA PORTUGAL
+   bairro | TIBAGI | Centro | RUA DO CONDOMÍNIO, N. SN, QD 128 LT 303 | rua: -
+   bairro | SERTANEJA | SERTANEJA | ESTANCIA RECANTO DOURADO, N. SN, LOTE 35D QUADRA 04 | rua: -
+   bairro | COLOMBO | EMBU | RUA DA CANAFISTULA ANTIGA RUA DA MANGUEIRA LT 12 Q, N. SN, LT 12QD 27 | rua: -
+   bairro | PEROBAL | CENTRO | RUA PROJETADA C, N. 1369, 0204 | rua: -
+   bairro | SAO JOSE DOS PINHAIS | ITALIA | RUA CLEMENTINO NEGOSEKE, N. 62, Apto 101, TÉRREO | rua: -
+   bairro | GUARAPUAVA | Dos Estados | RUA EUGENIO BRANCO, N. 0, 0, | rua: RUA EUGENIO BRANCO
+   municipio | SANTA ISABEL DO IVAI | CIDADE DE SANTA ISAB | RUA ENÍ PAIVA SCHELL, N. 129, LOTE 10, QD 196-B | rua: -
+   municipio | SARANDI | JARDIM DOS IPES | RUA ONOFRE RODOLFO, N. 846, D 474 A 9LOTE 04 05 06 07 08 09 | rua: -
+   bairro | CASCAVEL | FLORESTA | RUA CAETANO FERLA, N. 49, CS 02 LT 12A1 QD 02 | rua: -
+[PR] --- amostra de ruas casadas por aproximação:
+   96.2962962962963 | LINHA FAXINAL DOS SANTOS => ESTRADA SANTO FAXINAL
+   95.0 | RUA PADRE PHELIPPE LEDET => RUA PADRE PHELLIPE LEDET
+   93.75 | RUA AFONSO FAVORETO => RUA AFFONSO FAVORETTO
+   90.9090909090909 | RUA NOVA IORQUE => RUA NOVA YORQUE
+   94.73684210526316 | RUA RIO DA GARCA => RUA RIO DAS GARCAS
+   90.0 | PROJETADA E => RUA PROJETADA B
+   96.7741935483871 | RUA ARMANDO MARANGON => RUA ARMANDO MARAGON
+   90.9090909090909 | RODOVIA BR116 => RODOVIA BR 116
+   88.88888888888889 | RUA IBIRAPORA => RUA IBERAPORA
+   97.5609756097561 | RUA PEDRO DE OLIVEIRA CAMPOS => RUA PEDRO OLIVEIRA CAMPO
+   97.2972972972973 | RUA FRANCISCO DALNEGRO => RUA FRANCISCO DAL NEGRO
+   91.66666666666666 | RUA YONEKO SHIME => RUA YONECO SHIME
+   91.66666666666666 | RUA YONEKO SHIME => RUA YONECO SHIME
+   91.66666666666666 | RUA YONEKO SHIME => RUA YONECO SHIME
+   91.66666666666666 | RUA YONEKO SHIME => RUA YONECO SHIME
+[PR] --- amostra de quadra e lote:
+   quadra | PONTA GROSSA | CARA-CARA | RUA PROFESSORA VERA LUCIA DE ANTONI, N. 195, CS 02 LT 208 QD 10 JD DON => - | CARA CARA | -25.114189 -50.126838
+   quadra | PONTA GROSSA | COLONIA DONA LUIZA | RUA HELENA SPINARDI DE MARIO, N. 144, CS 34 LT 23 QD 07 => - | COLONIA DONA LUIZA | -25.14227 -50.172935
+   lote | PONTA GROSSA | COLONIA DONA LUIZA | RUA PEDRO VICENTE, N. 69, CS02 LT05 QD02 => - | COLONIA DONA LUIZA | -25.151459 -50.16348

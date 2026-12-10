@@ -1,0 +1,28 @@
+{
+  "uf": "PI",
+  "imoveis": 461,
+  "precisao": {
+    "municipio": 35,
+    "logradouro": 70,
+    "bairro": 134,
+    "numero": 118,
+    "quadra": 26,
+    "numero_proximo": 73,
+    "lote": 5
+  },
+  "como": {
+    "trecho_no_bairro": 38,
+    "trecho_perto_do_bairro": 24,
+    "numero": 118,
+    "quadra_na_rua": 11,
+    "numero_proximo": 73,
+    "quadra_no_bairro": 15,
+    "rua_inteira": 8,
+    "lote_na_rua": 3,
+    "lote_no_bairro": 2
+  },
+  "enderecos_cnefe": 950964,
+  "ruas_cnefe": 25597,
+  "ruas_repetidas": 15,
+  "cidades_sem_codigo": {}
+}

@@ -1,0 +1,40 @@
+[DF] imóveis: 85; municípios: 1; cidades sem código: {}; com número: 5; com quadra: 37; com lote: 71
+[DF] endereços do CNEFE nos municípios da lista: 1318887; com quadra: 11487; com lote: 822683
+[DF] complementos mais comuns: [('LOTE', 785225), ('CASA', 142699), ('APARTAMENTO', 130453), ('BLOCO', 68383), ('CHACARA', 51806), ('ENTRADA', 45929), ('QUADRA', 10664), ('LOJA', 8581), ('CONJUNTO', 7103), ('TERREO', 4948), ('RUA INTERNA', 4741), ('QUITINETE', 4135)]
+[DF] ruas distintas: 34175; bairros distintos: 663
+[DF] ruas casadas: 2
+[DF] ruas de nome repetido na mesma cidade: 0 de 0
+[DF] quadra e lote: 0 lotes e 0 quadras nas ruas casadas; 257 lotes e 90 quadras nos bairros
+{"uf": "DF", "imoveis": 85, "precisao": {"bairro": 68, "municipio": 14, "quadra": 3}, "como": {"quadra_no_bairro": 3}, "enderecos_cnefe": 1318887, "ruas_cnefe": 34175, "ruas_repetidas": 0, "cidades_sem_codigo": {}}
+[DF] --- amostra de imóveis que ficaram no bairro, na cidade ou sem lugar:
+   bairro | BRASILIA | TAGUATINGA SUL | CSB 2, N. 00, LTS 1 A 4, TR B, SL 327 | rua: -
+   bairro | BRASILIA | TAGUATINGA SUL | CSB 2, N. 00, LTS 1 A 4, TR B, SL 333 | rua: -
+   bairro | BRASILIA | TAGUATINGA SUL | CSB 2, N. 00, LTS 1 A 4, TR B, SL 325 | rua: -
+   bairro | BRASILIA | TAGUATINGA SUL | CSB 2, N. 00, LTS 1 A 4, TR B, SL 329 | rua: -
+   bairro | BRASILIA | TAGUATINGA SUL | CSB 2, N. 00, LTS 1 A 4, TR B, SL 323 | rua: -
+   bairro | BRASILIA | TAGUATINGA SUL | CSB 2, N. 00, LTS 1 A 4, TR B, SL 331 | rua: -
+   bairro | BRASILIA | ASA NORTE | SRTVN - LOTE P, N. 00, LJ SS-35, 1 SS, CJ P | rua: -
+   bairro | BRASILIA | ASA NORTE | SRTVN - LOTE P, N. 00, LJ SS-34, 1 SS, CJ P | rua: -
+   bairro | BRASILIA | ASA NORTE | SRTVN - LOTE P, N. 00, LJ SS-36, 1 SS, CJ P | rua: -
+   bairro | BRASILIA | ASA NORTE | S SRTVN CONJ P, N. 0, UN 2131 | rua: -
+   bairro | LAGO SUL | SETOR HABITACIONAL JARDIM BOTANICO | COND. MORADA DE DEUS RUA CAMINHO DO RIO JORDÃO, N. 0, LT 105 | rua: -
+   bairro | LAGO SUL | SETOR HABITACIONAL JARDIM BOTANICO | CONDOMÍNIO MORADA DE DEUS RUA CANAÃ, N. 0, LT 05 | rua: -
+   bairro | LAGO SUL | SETOR HABITACIONAL JARDIM BOTANICO | CONDOMÍNIO MORADA DE DEUS RUA ASAFE, N. 0, LT 14 | rua: -
+   bairro | LAGO SUL | SETOR HABITACIONAL JARDIM BOTANICO | CONDOMÍNIO MORADA DE DEUS RUA SAMARIA, N. 0, LT 09 | rua: -
+   bairro | LAGO SUL | SETOR HABITACIONAL JARDIM BOTANICO | COND. MORADA DE DEUS RUA CAMINHO DO RIO JORDÃO, N. 0, LT 97 | rua: -
+   bairro | LAGO SUL | SETOR HABITACIONAL JARDIM BOTANICO | COND. MORADA DE DEUS RUA CAMINHO DO RIO JORDÃO, N. 0, LT 99 | rua: -
+   bairro | LAGO SUL | SETOR HABITACIONAL JARDIM BOTANICO | COND. MORADA DE DEUS RUA CAMINHO DO RIO JORDÃO, N. 0, LT 103 | rua: -
+   bairro | LAGO SUL | SETOR HABITACIONAL JARDIM BOTANICO | COND. MORADA DE DEUS RUA CAMINHO DO RIO JORDÃO, N. 0, LT 96 | rua: -
+   bairro | LAGO SUL | SETOR HABITACIONAL JARDIM BOTANICO | COND. MORADA DE DEUS RUA CAMINHO DO RIO JORDÃO, N. 0, LT 107 | rua: -
+   bairro | LAGO SUL | SETOR HABITACIONAL JARDIM BOTANICO | CONDOMÍNIO MORADA DE DEUS RUA ASAFE, N. 0, LT 16 | rua: -
+   bairro | LAGO SUL | SETOR HABITACIONAL JARDIM BOTANICO | CONDOMÍNIO MORADA DE DEUS RUA ASAFE, N. 0, LT 18 | rua: -
+   bairro | LAGO SUL | SETOR HABITACIONAL JARDIM BOTANICO | CONDOMÍNIO MORADA DE DEUS RUA ASAFE, N. 0, LT 26 | rua: -
+   municipio | BRASILIA | SETOR HABITACIONAL JARDIM BOTANICO | COND. MORADA DE DEUS RUA CAMINHO DO RIO JORDÃO, N. 0, LT 35 | rua: -
+   bairro | LAGO SUL | SETOR HABITACIONAL JARDIM BOTANICO | COND. MORADA DE DEUS RUA CAMINHO DO RIO JORDÃO, N. 0, LT 37 | rua: -
+   bairro | LAGO SUL | SETOR HABITACIONAL JARDIM BOTANICO | COND. MORADA DE DEUS RUA CAMINHO DO RIO JORDÃO, N. 0, LT 44 | rua: -
+[DF] --- amostra de ruas casadas por aproximação:
+   92.3076923076923 | QUADRA QS 423 => QUADRA QSC 23
+[DF] --- amostra de quadra e lote:
+   quadra | BRASILIA | AGUAS CLARAS | AVENIDA PARQUE AGUAS CLARAS QUADRA 301 A, N. SN, Apto 602, TORRE A LT  => - | AGUAS CLARAS | -15.831307 -48.0168
+   quadra | BRASILIA | SAMAMBAIA SUL | QUADRA 301, N. SN, Apto 104, TORRE C LT 1 CJ 8 VAGA 322 => - | SAMAMBAIA SUL | -15.881997 -48.087066
+   quadra | BRASILIA | SAMAMBAIA SUL | QUADRA 301 CONJUNTO 1, N. SN, Apto 902, BL B LT 03 04 E 05 VG 332 => - | SAMAMBAIA SUL | -15.881997 -48.087066

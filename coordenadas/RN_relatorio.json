@@ -1,0 +1,22 @@
+{
+  "uf": "RN",
+  "imoveis": 389,
+  "precisao": {
+    "numero": 172,
+    "logradouro": 40,
+    "numero_proximo": 72,
+    "bairro": 60,
+    "municipio": 45
+  },
+  "como": {
+    "numero": 172,
+    "trecho_no_bairro": 24,
+    "numero_proximo": 72,
+    "trecho_perto_do_bairro": 13,
+    "rua_inteira": 3
+  },
+  "enderecos_cnefe": 1113185,
+  "ruas_cnefe": 23052,
+  "ruas_repetidas": 10,
+  "cidades_sem_codigo": {}
+}

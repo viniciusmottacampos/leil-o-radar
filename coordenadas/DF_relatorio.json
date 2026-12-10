@@ -1,0 +1,16 @@
+{
+  "uf": "DF",
+  "imoveis": 85,
+  "precisao": {
+    "bairro": 68,
+    "municipio": 14,
+    "quadra": 3
+  },
+  "como": {
+    "quadra_no_bairro": 3
+  },
+  "enderecos_cnefe": 1318887,
+  "ruas_cnefe": 34175,
+  "ruas_repetidas": 0,
+  "cidades_sem_codigo": {}
+}

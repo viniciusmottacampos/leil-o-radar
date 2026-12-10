@@ -1,0 +1,24 @@
+{
+  "uf": "AL",
+  "imoveis": 91,
+  "precisao": {
+    "numero_proximo": 18,
+    "numero": 20,
+    "bairro": 37,
+    "logradouro": 7,
+    "municipio": 8,
+    "quadra": 1
+  },
+  "como": {
+    "numero_proximo": 18,
+    "numero": 20,
+    "rua_inteira": 2,
+    "trecho_perto_do_bairro": 2,
+    "trecho_no_bairro": 3,
+    "quadra_no_bairro": 1
+  },
+  "enderecos_cnefe": 856324,
+  "ruas_cnefe": 14957,
+  "ruas_repetidas": 6,
+  "cidades_sem_codigo": {}
+}
