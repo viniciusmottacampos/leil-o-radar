@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCF On The Road Curitiba</title>
+<meta name="description" content="MCF On The Road: um jantar para 30 pessoas sobre o futuro da construção em 2027. Primeira parada: Curitiba, 15 de março, com Diego Carielo, fundador da MCF.">
+<meta name="theme-color" content="#000000">
+<meta property="og:type" content="website">
+<meta property="og:title" content="MCF On The Road. Primeira parada: Curitiba, 15 de março">
+<meta property="og:description" content="Um jantar para 30 pessoas sobre o futuro da construção em 2027, com Diego Carielo, fundador da MCF.">
+<meta property="og:image" content="https://mcfcapital.com.br/otr/assets/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<link rel="stylesheet" href="/otr/assets/otr.css">
+<script>document.documentElement.className += ' js';</script>
+<script>
+  /* ======================================================================
+     COMO EDITAR ESTA PÁGINA
+     Preço, data, quantidade de vagas e o aviso de "esgotado" vêm sozinhos do
+     evento cadastrado no app (Admin > Experiências & Eventos). Mude lá.
+     Textos e fotos ficam neste arquivo (public/otr/index.html) e em
+     public/otr/assets/img. A cena em 3D fica em public/otr/assets/cena.js.
+
+     CONFIGURAÇÃO
+     slug:      o "slug" do evento no admin. É por ele que a página acha o evento.
+     reservar:  para onde os botões de reserva levam (a tela de reserva do app).
+     data:      dia do jantar (AAAA-MM-DD). Só é usada se o app não responder.
+     api/chave: endereço e chave pública do app. Não precisa mexer.
+     ====================================================================== */
+  window.OTR_CONFIG = {
+    slug: "mcf-on-the-road-curitiba",
+    reservar: "/evento/mcf-on-the-road-curitiba/reservar",
+    data: "2027-03-15",
+    api: "https://nwqukdfcvlrmwwhlghqp.supabase.co",
+    chave: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im53cXVrZGZjdmxybXd3aGxnaHFwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjYwNjk2MTEsImV4cCI6MjA4MTY0NTYxMX0.nL2E_99Aohz90hs4bRU6k_yuPhhoc62nbukQP9hOFvc"
+  };
+</script>
+</head>
+<body id="inicio">
+<a class="pular" href="#jantar">Pular para os detalhes do jantar</a>
+
+<header class="nav dark" id="nav">
+  <div class="nav-in">
+    <a class="nav-name" href="#inicio"><i aria-hidden="true"></i>MCF On The Road</a>
+    <nav class="nav-links" aria-label="Seções">
+      <a href="#jantar">O jantar</a>
+      <a href="#anfitriao">Anfitrião</a>
+      <a href="#fotos">Fotos</a>
+    </nav>
+    <a class="btn small" href="#reserva" data-checkout>Reservar</a>
+  </div>
+</header>
+
+<main>
+  <section class="stage stage-hero" id="historia" data-nav="dark" aria-label="O caminho até o jantar">
+    <div class="pin" id="h-pin">
+      <canvas id="gl" aria-hidden="true"></canvas>
+      <div class="scrim" aria-hidden="true"></div>
+      <p class="aviso-cena"><b>O mapa em 3D não abriu neste navegador.</b> A história segue em texto logo abaixo.</p>
+
+      <div class="copy edge" data-cena="abertura">
+        <h1><span class="pname">MCF On The Road</span>A MCF pega a estrada.</h1>
+        <p>Um jantar para <span data-n="total">30</span> pessoas sobre o futuro da construção em 2027. Primeira parada: <b>Curitiba, <span data-quando="curto">15 de março</span></b>, com Diego Carielo.</p>
+        <p class="cta"><a class="btn" href="#reserva" data-checkout>Reservar por <span data-preco>R$ 497</span></a><a class="more" href="#historia" data-go="curitiba">Ver o caminho</a></p>
+      </div>
+
+      <div class="copy edge" data-cena="brasil">
+        <h2>15 mil parceiros. Um país inteiro.</h2>
+        <p>A MCF já intermediou mais de <b>R$ 15 bilhões</b> em construção financiada e investimentos imobiliários. Agora ela vai até onde os parceiros estão.</p>
+      </div>
+
+      <div class="copy edge" data-cena="parana">
+        <h2>A primeira parada é no Paraná.</h2>
+        <p>O MCF On The Road é um jantar que roda o Brasil. Começa por <b>Curitiba</b>.</p>
+      </div>
+
+      <div class="copy edge" data-cena="curitiba">
+        <h2><span data-quando="longo">Segunda-feira, 15 de março de 2027</span>.</h2>
+        <p><b data-faltam>Marque na agenda.</b> Uma noite só, em Curitiba, para quem quer construir no ano que vem.</p>
+      </div>
+
+      <div class="copy edge" data-cena="estrada">
+        <h2>Pé na estrada.</h2>
+        <p>O caminho é de verdade. As ruas são as de <b>Curitiba</b>.</p>
+      </div>
+
+      <div class="copy edge" data-cena="chegando">
+        <h2>Quase lá.</h2>
+        <p>O endereço certo vai só para quem <b>confirmar presença</b>.</p>
+      </div>
+
+      <div class="copy edge" data-cena="chegada">
+        <h2>Você chegou.</h2>
+        <p>Um restaurante em Curitiba. Uma noite. <b>Uma mesa.</b></p>
+      </div>
+
+      <div class="copy edge" data-cena="teto">
+        <h2>Uma mesa só.<br><span data-n="total">30</span> lugares.</h2>
+        <p>Sem palco e sem plateia. Todo mundo janta junto, e a conversa acontece <b>de perto</b>.</p>
+      </div>
+
+      <div class="copy edge" data-cena="parceiros">
+        <h2><span data-n="parceiros">15</span> lugares são de parceiros MCF.</h2>
+        <p>Gente que já tira obra do papel com crédito e <b>constrói com a MCF</b>.</p>
+      </div>
+
+      <div class="copy edge" data-cena="novatos">
+        <h2><span data-n="novatos">15</span> são de quem está chegando.</h2>
+        <p>Novatos que querem construir em 2027 e jantam <b>ao lado de quem já fez</b>.</p>
+      </div>
+
+      <div class="copy edge" data-cena="tema">
+        <h2>No telão, 2027.</h2>
+        <p>O futuro da construção: crédito, Minha Casa, Minha Vida e os produtos que <b>fecham a conta</b> no ano que vem.</p>
+      </div>
+
+      <div class="copy edge" data-cena="anfitriao">
+        <h2><img class="rosto" src="/otr/assets/img/diego-rosto.jpg" alt="" width="64" height="64">Na cabeceira, Diego Carielo.</h2>
+        <p>Fundador da MCF. Ele abre a conversa e depois <b>a palavra é da mesa</b>.</p>
+      </div>
+
+      <div class="copy edge" data-cena="cadeira">
+        <h2>Esta cadeira pode ser a sua.</h2>
+        <p><b data-preco>R$ 497</b> garantem o seu lugar em Curitiba. São <span data-n="total">30</span> cadeiras, e a lista fecha quando elas acabarem.</p>
+        <p class="cta"><a class="btn" href="#reserva" data-checkout>Reservar minha cadeira</a></p>
+      </div>
+
+      <div class="copy edge" data-cena="paradas">
+        <h2>Curitiba é só a primeira.</h2>
+        <p>As próximas cidades já estão escolhidas. <b>Quais, ainda é segredo.</b></p>
+        <p class="cta"><a class="btn" href="#reserva" data-checkout>Reservar em Curitiba</a><a class="more" href="#jantar">Ver os detalhes</a></p>
+      </div>
+
+      <div id="h-estados" aria-hidden="true"></div>
+      <div id="h-cidades" aria-hidden="true"></div>
+      <div id="h-bairros" aria-hidden="true"></div>
+      <div id="h-misterio" aria-hidden="true"></div>
+      <div class="marca-3d alfinete" id="h-pino" aria-hidden="true"><i></i><span>Curitiba</span></div>
+      <div class="marca-3d x-label" id="h-porta" aria-hidden="true"><i></i><span>Curitiba, <b data-quando="curto">15 de março</b></span></div>
+      <div class="marca-3d x-label" id="h-mesa" aria-hidden="true"><i></i><span><b data-n="total">30</b> lugares</span></div>
+      <div class="marca-3d x-label" id="h-parc" aria-hidden="true"><i></i><span><b data-n="parceiros">15</b> parceiros MCF</span></div>
+      <div class="marca-3d x-label" id="h-nov" aria-hidden="true"><i></i><span><b data-n="novatos">15</b> novatos</span></div>
+      <div class="marca-3d x-label" id="h-tampo" aria-hidden="true"><i></i><span>Uma mesa só</span></div>
+      <div class="marca-3d x-label nav3d" id="h-nav" aria-hidden="true"><i></i><span><b>3,1 km</b></span></div>
+      <div class="marca-3d x-label" id="h-host" aria-hidden="true"><i></i><span>Diego Carielo</span></div>
+      <div class="marca-3d x-label" id="h-sua" aria-hidden="true"><i></i><span>A sua</span></div>
+      <div class="trilha" id="h-trilha" role="group" aria-label="Cenas da história"></div>
+      <div class="hint edge" aria-hidden="true">Role para pegar a estrada</div>
+      <div class="load edge" aria-hidden="true">Carregando o mapa em 3D…</div>
+      <p class="fine" aria-hidden="true">Mapa e ruas: reais. Restaurante, quarteirões e pontos: ilustrativos.</p>
+    </div>
+  </section>
+
+  <section class="sec gray" id="jantar">
+    <div class="wrap">
+      <h2>O jantar, em resumo.</h2>
+      <div class="bento">
+        <article class="tile verde c2">
+          <h3 data-quando="curto">15 de março</h3>
+          <p><span data-quando="sem-ano">Segunda-feira, 2027.</span><br><span data-faltam></span></p>
+          <p class="pe">Curitiba, PR</p>
+        </article>
+        <article class="tile foto c4">
+          <img src="/otr/assets/img/chegada-h.jpg" alt="Salão de restaurante com uma mesa comprida, convidados sentados dos dois lados e um telão ao fundo." loading="lazy" width="1920" height="1440">
+          <div class="leg"><h3>Uma mesa só.</h3><p>O endereço do restaurante vai para quem confirmar.</p></div>
+        </article>
+        <article class="tile c2">
+          <h3><span data-n="total">30</span> lugares</h3>
+          <p><span data-n="parceiros">15</span> para parceiros MCF e <span data-n="novatos">15</span> para novatos, na mesma mesa.</p>
+          <div class="lugares" data-lugares aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </article>
+        <article class="tile ink c2">
+          <h3>2027</h3>
+          <p>O futuro da construção: crédito, Minha Casa, Minha Vida e os produtos que fecham a conta.</p>
+          <p class="pe">Com Diego Carielo</p>
+        </article>
+        <article class="tile c2">
+          <h3 data-preco>R$ 497</h3>
+          <p>por cadeira. PIX ou cartão, pelo Asaas.</p>
+          <p class="pe"><a class="btn" href="#reserva" data-checkout>Reservar</a></p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="anfitriao">
+    <div class="wrap duo">
+      <figure class="retrato"><img src="/otr/assets/img/diego.jpg" alt="Diego Carielo, de camisa polo branca, falando durante um jantar da MCF." loading="lazy" width="810" height="1080"></figure>
+      <div>
+        <h2>Diego Carielo recebe você à mesa.</h2>
+        <p class="lead">Diego é fundador da MCF, grupo de construção financiada e investimentos imobiliários. No On The Road ele troca o palco pela cabeceira e fala de perto com quem constrói.</p>
+        <dl class="fatos">
+          <div><dt>+R$ 15 bi</dt><dd>intermediados pela MCF</dd></div>
+          <div><dt>15 mil</dt><dd>parceiros por todo o Brasil</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec gray" id="fotos">
+    <div class="wrap">
+      <h2>Como é um jantar da MCF.</h2>
+      <p class="lead sub">Mesa única, telão ligado e conversa de perto.</p>
+      <div class="galeria">
+        <img class="ga" src="/otr/assets/img/galeria-1.jpg" alt="Salão visto do fundo, com os convidados à mesa e o telão ligado." loading="lazy">
+        <img class="gb" src="/otr/assets/img/conversa.jpg" alt="Apresentação com um slide sobre o que muda no Minha Casa, Minha Vida em 2027." loading="lazy">
+        <img class="gc" src="/otr/assets/img/galeria-2.jpg" alt="Convidados sentados à mesa durante a conversa." loading="lazy">
+        <img class="gd" src="/otr/assets/img/lugar.jpg" alt="Lugar posto à mesa, com prato, talheres e copo." loading="lazy">
+        <img class="ge" src="/otr/assets/img/galeria-4.jpg" alt="Diego Carielo conversando com um convidado sentado à mesa." loading="lazy">
+      </div>
+      <p class="nota">Fotos de um jantar da MCF.</p>
+    </div>
+  </section>
+
+  <section class="fim" id="reserva" data-nav="dark">
+    <div class="wrap">
+      <h2>Sua cadeira em Curitiba.</h2>
+      <p>Um jantar, <span data-n="total">30</span> lugares e um assunto: o que vai dar certo na construção em 2027.</p>
+      <dl class="ficha">
+        <div><dt>Data</dt><dd data-quando="longo">Segunda-feira, 15 de março de 2027</dd></div>
+        <div><dt>Cidade</dt><dd>Curitiba, PR. O endereço vai para os confirmados.</dd></div>
+        <div><dt>Anfitrião</dt><dd>Diego Carielo, fundador da MCF</dd></div>
+        <div><dt>Mesa</dt><dd><span data-n="total">30</span> lugares: <span data-n="parceiros">15</span> parceiros MCF e <span data-n="novatos">15</span> novatos</dd></div>
+        <div><dt>Assunto</dt><dd>O futuro da construção em 2027</dd></div>
+      </dl>
+      <div class="pagar">
+        <p class="preco"><b data-preco>R$ 497</b><span>por cadeira</span></p>
+        <a class="btn grande" href="#reserva" data-checkout data-final>Reservar minha cadeira</a>
+      </div>
+      <p class="miudo">Pagamento por PIX ou cartão, pelo Asaas. A lista fecha quando as <span data-n="total">30</span> cadeiras acabarem.</p>
+      <p class="aviso-vagas" data-aviso-vagas hidden></p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p><b>MCF On The Road</b> é um encontro presencial da MCF. <a href="https://mcfcapital.com.br" rel="noopener">mcfcapital.com.br</a></p>
+    <p>O restaurante em 3D, os quarteirões e os pontos do mapa são ilustrativos. Ruas de Curitiba: © colaboradores do OpenStreetMap. As fotos são de um jantar da MCF.</p>
+  </div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+<script src="/otr/assets/geo.js" defer></script>
+<script src="/otr/assets/ruas.js" defer></script>
+<script src="/otr/assets/cena.js" defer></script>
+<script src="/otr/assets/pagina.js" defer></script>
+</body>
+</html>
