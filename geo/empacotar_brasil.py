@@ -24,7 +24,7 @@ para devolver os acentos que a lista da Caixa não traz.
 
 Uso:
   empacotar_brasil.py PASTA_DO_MAPA PASTA_DAS_COORDENADAS PASTA_DE_SAIDA
-                      [--rua METROS] [--nomes geo/nomes-br.json]
+                      [--rua METROS] [--nomes geo/nomes-br.json] [--marca 1210]
 """
 
 import argparse
@@ -258,7 +258,10 @@ def main():
     ap.add_argument("saida")
     ap.add_argument("--rua", type=float, default=600, help="metros em volta de cada imóvel com nível de rua")
     ap.add_argument("--nomes", default="")
+    ap.add_argument("--marca", default="", help="sufixo no nome dos pacotes (por exemplo o dia do recorte, 1210): com nome "
+                                                "novo, os pacotes sobem ao lado dos antigos e o índice troca tudo de uma vez")
     args = ap.parse_args()
+    sufixo = f"-{args.marca}" if args.marca else ""
     entrada, saida = pathlib.Path(args.mapa), pathlib.Path(args.saida)
     saida.mkdir(parents=True, exist_ok=True)
     for velho in saida.glob("*.json"):
@@ -317,7 +320,7 @@ def main():
         pacotes, grupo, tam, numero = {}, {}, 0, 0
 
         def gravar(grupo, numero):
-            nome = f"{n['prefixo']}.json" if n["zchave"] == 0 else f"{n['prefixo']}-{numero:02d}.json"
+            nome = f"{n['prefixo']}.json" if n["zchave"] == 0 else f"{n['prefixo']}-{numero:02d}{sufixo}.json"
             itens = {}
             for chave, qs in grupo.items():
                 itens.update(qs)
@@ -359,8 +362,14 @@ def main():
           f"{(saida / 'indice.json').stat().st_size / 1e3:.0f} KB)")
     if nomes:
         r = nomes.resultado()
-        pathlib.Path(args.nomes).write_text(json.dumps(r, ensure_ascii=False, separators=(",", ":")) + "\n",
-                                            encoding="utf-8")
+        # O recorte muda a cada lista (sai o entorno dos imóveis que saíram). O que o arquivo já sabia e não
+        # apareceu desta vez fica, para um endereço não perder o acento de uma atualização para a outra.
+        arq_nomes = pathlib.Path(args.nomes)
+        if arq_nomes.exists():
+            antes = json.loads(arq_nomes.read_text(encoding="utf-8"))
+            for parte in ("palavras", "lugares"):
+                r[parte] = dict(sorted({**antes.get(parte, {}), **r[parte]}.items()))
+        arq_nomes.write_text(json.dumps(r, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
         print(f"nomes com acento: {len(r['palavras'])} palavras, {len(r['lugares'])} lugares")
 
 

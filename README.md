@@ -9,8 +9,8 @@ Este repositório guarda três coisas:
 
 1. **Os dados**: a lista oficial de imóveis da Caixa e a posição de cada um no mapa.
 2. **O motor**: os programas que validam, localizam e analisam esses dados.
-3. **A página**: o Radar em si, para o Brasil inteiro (a lista nacional de 02/12/2026
-   tem 22.349 imóveis em 1.150 cidades dos 27 estados).
+3. **A página**: o Radar em si, para o Brasil inteiro (a lista nacional de 09/12/2026
+   tem 21.401 imóveis em 1.188 cidades dos 27 estados).
 
 ## Estrutura
 
@@ -28,6 +28,7 @@ dados/geo/
 geo/
   execucao.json          o que a próxima rodada do geo.yml faz (estados a localizar, mapa sim ou não)
   geocodificar.py        acha cada endereço no cadastro do Censo 2022 (IBGE), em qualquer estado
+  juntar_coordenadas.py  junta a rodada nova do localizador com as posições que o repositório já tinha
   mapa_brasil.py         recorta o mapa-base do país (Protomaps, OpenStreetMap), só detalhado onde há imóveis
   empacotar_brasil.py    enxuga e reparte o mapa-base em pacotes JSON e recolhe os nomes com acento
   municipios-br.json     os 5.571 municípios do IBGE (código, nome, UF, centro)
@@ -49,6 +50,7 @@ app/
                            home:    home.css, home.js
                            cena.js: a cena 3D, uma só para a home e para a ficha
   montar.py              junta tudo num index.html pronto para publicar
+  publicar_em_etapas.py  planeja a troca do mapa publicado em etapas que cabem no limite da página
   letras.py              prepara as letras do mapa
   testes/                confere as contas (node) e a página (Chrome sem janela)
 .github/workflows/
@@ -68,7 +70,7 @@ Brasil num artefato próprio; as duas versões só do RJ continuam nos delas).
 São três vistas no mesmo arquivo, trocadas pelo endereço:
 
 - **Home** (sem nada depois do `#`): a apresentação, em três palcos de 3D.
-  - *A história*, presa à rolagem: abre no Brasil inteiro, com os 22 mil pontos
+  - *A história*, presa à rolagem: abre no Brasil inteiro, com os 21 mil pontos
     e os estados de mais imóveis marcados, desce para o Rio de Janeiro, mergulha num
     apartamento de verdade (hoje o da Rua Jornalista Moacir Padilha, 70, em
     Niterói), mostra os arredores (ruas, mar, praia e prédios do mapa, os
@@ -181,12 +183,18 @@ vai para a branch `geo-saida` (coordenadas, relatórios e o relato de cada
 estado em `logs/`). Depois, à mão:
 
 ```
-# coordenadas para o repositório
+# coordenadas para o repositório (na primeira carga; com lista nova, ver "Quando chega uma lista nova")
 cp geo-saida/coordenadas/* dados/geo/
 # mapa da página (só onde há imóveis; nível de rua a 600 m de cada um)
 python3 geo/empacotar_brasil.py geo-saida/mapa dados/geo PASTA/mapa --nomes geo/nomes-br.json
 python3 app/letras.py PASTA_COM_AS_FONTES PASTA/fonts
 ```
+
+`"posicoes": "repositorio"` em `geo/execucao.json` faz o recorte do mapa usar
+`dados/geo` (as posições que a página mostra) no lugar das da rodada. As
+posições conferidas à mão (`dados/correcoes-de-posicao.json`) entram no recorte.
+Os nomes com acento só crescem: o que `geo/nomes-br.json` já sabia e não apareceu
+no recorte novo fica.
 
 O mapa vem em níveis: o país inteiro até o zoom 7; zooms 8 a 12 só nos
 quadrados com imóveis; o nível de rua (zoom 14) em volta deles. Onde um
@@ -380,7 +388,8 @@ o repositório processa sozinho, em cerca de um minuto. O relato de cada
 processamento fica na aba Actions.
 
 Em 02/12/2026 a opção "Todos" voltou a funcionar: a lista nacional de
-22.349 imóveis entrou no repositório nesse dia.
+22.349 imóveis entrou no repositório nesse dia. A lista de 09/12/2026 (21.401
+imóveis) entrou em 10/12.
 
 O programa aceita a lista de um estado, a lista nacional ("Todos") ou várias
 de uma vez, com qualquer nome de arquivo. O estado de cada imóvel vem da
@@ -389,6 +398,59 @@ coluna UF da própria lista. Para rodar à mão:
 ```
 python3 coleta/processar_listas.py --brutas PASTA_OU_ARQUIVOS --repo .
 ```
+
+## Quando chega uma lista nova
+
+O que entrou aparece, o que saiu some e o que continua não é repetido: o número
+do imóvel é a chave. Foi assim que a lista de 09/12/2026 entrou (21.401 imóveis:
+2.685 novos, 3.633 a menos, 7.139 com preço, modalidade ou financiamento
+alterado). O passo a passo, do arquivo até a página:
+
+```
+# 0. guardar os dados como estavam (servem para comparar as posições)
+git archive HEAD dados | tar x -C /tmp/antes
+
+# 1. a lista: valida, troca dados/caixa/atual e registra o que mudou
+python3 coleta/processar_listas.py --brutas Lista_imoveis_geral.csv --repo .
+
+# 2. localizar os imóveis: em geo/execucao.json, "ufs" = estados que receberam
+#    imóveis e "mapa": false; o push dispara o geo.yml, que grava na branch geo-saida
+
+# 3. juntar com as posições que já existiam
+python3 geo/juntar_coordenadas.py --repo . --novas geo-saida/coordenadas --anterior /tmp/antes/dados
+
+# 4. contorno dos municípios que apareceram: acrescentar os códigos em
+#    geo/malha/codigos-com-imoveis.json e rodar geo/malha/malha_brasil.sh
+
+# 5. recortar o mapa em volta das posições do repositório: em geo/execucao.json,
+#    "ufs": [], "mapa": true, "posicoes": "repositorio"; push; ao terminar, voltar
+#    o arquivo para "mapa": false
+
+# 6. empacotar o mapa com nome novo (o dia do recorte)
+python3 geo/empacotar_brasil.py geo-saida/mapa dados/geo PASTA/mapa --nomes geo/nomes-br.json --marca 1210
+
+# 7. dados, página e testes (ver "Como refazer", acima)
+
+# 8. publicar: data/ e o mapa em etapas
+python3 app/publicar_em_etapas.py INDICE_PUBLICADO.json PASTA PLANO
+```
+
+Três cuidados deste caminho:
+
+- **O imóvel não muda de lugar à toa.** O localizador roda de novo para o estado
+  inteiro e, em endereço ambíguo (rua de nome repetido, quadra e lote que existem
+  em dois bairros), duas rodadas iguais podem desempatar de jeito diferente. O
+  `juntar_coordenadas.py` mantém a posição de quem continua na lista com o mesmo
+  endereço, e só troca quando a rodada nova chegou mais perto. Endereço que a
+  Caixa corrigiu vale como endereço novo (em 09/12 foram 217, quase todos em São
+  Gonçalo).
+- **O mapa acompanha a lista.** O nível de rua só existe a 600 m dos imóveis. Sem
+  recortar de novo, 300 dos imóveis que entraram em 09/12 ficariam sem as ruas em
+  volta, e 162 deles sem mapa nenhum da cidade.
+- **O mapa não cabe duas vezes na página.** Uma versão publicada guarda no máximo
+  256 MiB e o mapa passa de 180 MB. Por isso os pacotes novos levam outro nome e
+  o `publicar_em_etapas.py` troca um pedaço por vez, com um índice que aponta
+  para o pacote novo onde ele já subiu e para o antigo onde ainda não.
 
 ## Cuidados já tratados
 
