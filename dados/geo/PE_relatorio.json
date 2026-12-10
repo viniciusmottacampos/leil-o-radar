@@ -1,22 +1,22 @@
 {
   "uf": "PE",
-  "imoveis": 671,
+  "imoveis": 713,
   "precisao": {
-    "numero": 231,
-    "bairro": 89,
-    "logradouro": 123,
-    "municipio": 61,
-    "numero_proximo": 167
+    "bairro": 93,
+    "numero": 242,
+    "logradouro": 139,
+    "municipio": 60,
+    "numero_proximo": 179
   },
   "como": {
-    "numero": 231,
+    "numero": 242,
     "trecho_perto_do_bairro": 28,
-    "trecho_no_bairro": 62,
     "rua_inteira": 33,
-    "numero_proximo": 167
+    "trecho_no_bairro": 78,
+    "numero_proximo": 179
   },
-  "enderecos_cnefe": 3721343,
-  "ruas_cnefe": 71905,
-  "ruas_repetidas": 15,
+  "enderecos_cnefe": 3814859,
+  "ruas_cnefe": 74302,
+  "ruas_repetidas": 16,
   "cidades_sem_codigo": {}
 }

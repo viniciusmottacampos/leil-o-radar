@@ -1,25 +1,25 @@
 {
   "uf": "MA",
-  "imoveis": 155,
+  "imoveis": 154,
   "precisao": {
-    "numero": 38,
-    "bairro": 22,
-    "logradouro": 54,
-    "municipio": 23,
-    "numero_proximo": 12,
-    "quadra": 6
+    "numero": 32,
+    "logradouro": 50,
+    "bairro": 24,
+    "municipio": 25,
+    "numero_proximo": 15,
+    "quadra": 8
   },
   "como": {
-    "numero": 38,
-    "rua_inteira": 19,
-    "numero_proximo": 12,
+    "numero": 32,
     "trecho_no_bairro": 10,
-    "trecho_perto_do_bairro": 25,
-    "quadra_na_rua": 4,
+    "rua_inteira": 16,
+    "numero_proximo": 15,
+    "quadra_na_rua": 6,
+    "trecho_perto_do_bairro": 24,
     "quadra_no_bairro": 2
   },
-  "enderecos_cnefe": 1352113,
-  "ruas_cnefe": 23990,
-  "ruas_repetidas": 32,
+  "enderecos_cnefe": 1360095,
+  "ruas_cnefe": 23554,
+  "ruas_repetidas": 29,
   "cidades_sem_codigo": {}
 }

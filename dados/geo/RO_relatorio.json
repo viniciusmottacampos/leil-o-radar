@@ -1,24 +1,23 @@
 {
   "uf": "RO",
-  "imoveis": 28,
+  "imoveis": 31,
   "precisao": {
-    "logradouro": 10,
-    "numero": 9,
+    "logradouro": 12,
+    "numero": 10,
     "bairro": 1,
     "municipio": 1,
     "numero_proximo": 5,
     "quadra": 2
   },
   "como": {
+    "trecho_no_bairro": 8,
+    "numero": 10,
     "rua_inteira": 4,
-    "numero": 9,
-    "trecho_no_bairro": 5,
-    "trecho_perto_do_bairro": 1,
     "numero_proximo": 5,
     "quadra_na_rua": 2
   },
-  "enderecos_cnefe": 484287,
-  "ruas_cnefe": 7434,
+  "enderecos_cnefe": 497768,
+  "ruas_cnefe": 7791,
   "ruas_repetidas": 0,
   "cidades_sem_codigo": {}
 }

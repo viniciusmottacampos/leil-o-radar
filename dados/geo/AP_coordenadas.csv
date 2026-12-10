@@ -1,5 +1,4 @@
 numero_imovel,lat,lon,precisao,logradouro_cnefe,bairro_cnefe,numero_usado,diferenca_numero,cep,setor,enderecos_no_numero,domicilios_no_numero,nota_rua,como_casou
 1444423291974,-0.840702,-52.522103,logradouro,AVENIDA FLORIANO PEIXOTO,AGRESTE,,,68920000,,,,97,sem_tipo
-1555536450883,-0.832034,-52.518214,numero,RUA PRINCESA ISABEL,PROSPERIDADE,147,0,68920000,160027905000026P,1,1,100,exata
 8444412568501,0.047788,-51.126304,logradouro,AVENIDA CAMPESTRE,MARABAIXO PARQUE RESIDENCE,,,68906506,,,,100,exata
 8444423111443,0.08183,-51.094008,logradouro,RUA 10,CONJUNTO MACAPABA,,,68909000,,,,100,exata

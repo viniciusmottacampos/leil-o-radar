@@ -110,26 +110,35 @@ def main():
     # ---------- onde há imóveis
     rua, medio = set(), set()
     usados = collections.Counter()
+    pontos = []
     for arq in sorted(glob.glob(str(pasta_coord / "*_coordenadas.csv"))):
         with open(arq, encoding="utf-8", newline="") as f:
             for r in csv.DictReader(f):
                 if not r["lat"] or r["precisao"] == "nao_localizado":
                     continue
-                lat, lon = float(r["lat"]), float(r["lon"])
-                usados[r["precisao"]] += 1
-                fx, fy = quadrado(lat, lon, 12)
-                medio.add((int(fx), int(fy)))
-                alcance = ALCANCE.get(r["precisao"])
-                if alcance is None:
-                    continue
-                fx, fy = quadrado(lat, lon, Z_RUA)
-                x, y = int(fx), int(fy)
-                lado = 40075016.686 * math.cos(math.radians(lat)) / 2 ** Z_RUA
-                dxs = [0] + ([-1] if (fx - x) * lado < alcance else []) + ([1] if (x + 1 - fx) * lado < alcance else [])
-                dys = [0] + ([-1] if (fy - y) * lado < alcance else []) + ([1] if (y + 1 - fy) * lado < alcance else [])
-                for dx in dxs:
-                    for dy in dys:
-                        rua.add((x + dx, y + dy))
+                pontos.append((float(r["lat"]), float(r["lon"]), r["precisao"]))
+    # posições conferidas por gente (dados/correcoes-de-posicao.json): o mapa cobre o ponto certo também
+    conferidas = pasta_coord.parent / "correcoes-de-posicao.json"
+    if conferidas.exists():
+        for v in json.loads(conferidas.read_text(encoding="utf-8")).values():
+            if isinstance(v, dict) and "lat" in v and "lon" in v:
+                pontos.append((float(v["lat"]), float(v["lon"]), "numero"))
+                usados["conferido"] += 1
+    for lat, lon, precisao in pontos:
+        usados[precisao] += 1
+        fx, fy = quadrado(lat, lon, 12)
+        medio.add((int(fx), int(fy)))
+        alcance = ALCANCE.get(precisao)
+        if alcance is None:
+            continue
+        fx, fy = quadrado(lat, lon, Z_RUA)
+        x, y = int(fx), int(fy)
+        lado = 40075016.686 * math.cos(math.radians(lat)) / 2 ** Z_RUA
+        dxs = [0] + ([-1] if (fx - x) * lado < alcance else []) + ([1] if (x + 1 - fx) * lado < alcance else [])
+        dys = [0] + ([-1] if (fy - y) * lado < alcance else []) + ([1] if (y + 1 - fy) * lado < alcance else [])
+        for dx in dxs:
+            for dy in dys:
+                rua.add((x + dx, y + dy))
     medio |= {(x >> 2, y >> 2) for x, y in rua}
     regional = {(x >> 3, y >> 3) for x, y in medio}
     print(f"imóveis usados: {dict(usados)}", flush=True)

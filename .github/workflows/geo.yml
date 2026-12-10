@@ -37,9 +37,13 @@ jobs:
         run: |
           UFS=$(python3 -c "import json; p=json.load(open('geo/execucao.json')); print(' '.join(p.get('ufs') or []))")
           MAPA=$(python3 -c "import json; print('sim' if json.load(open('geo/execucao.json')).get('mapa') else 'nao')")
+          # De onde o recorte do mapa tira as posições: "rodada" (as desta rodada, na primeira carga) ou
+          # "repositorio" (dados/geo, que é o que a página usa depois de uma atualização da lista).
+          POSICOES=$(python3 -c "import json; print('dados/geo' if json.load(open('geo/execucao.json')).get('posicoes') == 'repositorio' else 'saida/coordenadas')")
           echo "UFS=$UFS" >> "$GITHUB_ENV"
           echo "MAPA=$MAPA" >> "$GITHUB_ENV"
-          echo "estados: ${UFS:-nenhum}; mapa: $MAPA"
+          echo "POSICOES=$POSICOES" >> "$GITHUB_ENV"
+          echo "estados: ${UFS:-nenhum}; mapa: $MAPA; posições do mapa: $POSICOES"
 
       - name: Ferramentas
         if: env.UFS != '' || env.MAPA == 'sim'
@@ -97,7 +101,7 @@ jobs:
         if: env.MAPA == 'sim'
         run: |
           set -uo pipefail
-          python3 geo/mapa_brasil.py saida/coordenadas saida 2>&1 | tee saida/logs/mapa.txt
+          python3 geo/mapa_brasil.py "$POSICOES" saida 2>&1 | tee saida/logs/mapa.txt
 
       - name: Publicar o resultado na branch geo-saida
         if: always() && (env.UFS != '' || env.MAPA == 'sim')

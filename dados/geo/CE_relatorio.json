@@ -1,26 +1,26 @@
 {
   "uf": "CE",
-  "imoveis": 404,
+  "imoveis": 414,
   "precisao": {
-    "numero": 161,
-    "bairro": 115,
-    "municipio": 19,
-    "logradouro": 32,
-    "numero_proximo": 75,
+    "numero": 139,
+    "bairro": 142,
+    "municipio": 20,
+    "logradouro": 35,
+    "numero_proximo": 76,
     "quadra": 1,
     "nao_localizado": 1
   },
   "como": {
-    "numero": 161,
-    "trecho_perto_do_bairro": 10,
-    "trecho_no_bairro": 16,
-    "numero_proximo": 75,
-    "rua_inteira": 6,
+    "numero": 139,
+    "trecho_no_bairro": 17,
+    "numero_proximo": 76,
+    "trecho_perto_do_bairro": 13,
+    "rua_inteira": 5,
     "quadra_no_bairro": 1
   },
-  "enderecos_cnefe": 2580572,
-  "ruas_cnefe": 39854,
-  "ruas_repetidas": 16,
+  "enderecos_cnefe": 2687402,
+  "ruas_cnefe": 42628,
+  "ruas_repetidas": 15,
   "cidades_sem_codigo": {
     "QUEIMADAS": 1
   }

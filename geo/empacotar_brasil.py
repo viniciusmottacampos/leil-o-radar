@@ -200,37 +200,47 @@ def quadrado_f(lat, lon, z):
     return (lon + 180.0) / 360.0 * n, (1.0 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2.0 * n
 
 
+def posicoes(pasta_coord):
+    """(lat, lon, precisão) de cada imóvel localizado, mais as posições conferidas por gente
+    (correcoes-de-posicao.json, ao lado da pasta das coordenadas): o mapa cobre o ponto certo também."""
+    pasta_coord = pathlib.Path(pasta_coord)
+    for arq in sorted(glob.glob(str(pasta_coord / "*_coordenadas.csv"))):
+        with open(arq, encoding="utf-8", newline="") as f:
+            for r in csv.DictReader(f):
+                if r["lat"] and r["precisao"] != "nao_localizado":
+                    yield float(r["lat"]), float(r["lon"]), r["precisao"]
+    conferidas = pasta_coord.parent / "correcoes-de-posicao.json"
+    if conferidas.exists():
+        for v in json.loads(conferidas.read_text(encoding="utf-8")).values():
+            if isinstance(v, dict) and "lat" in v and "lon" in v:
+                yield float(v["lat"]), float(v["lon"]), "numero"
+
+
 def rua_em_volta(pasta_coord, metros):
     """Quadrados z14 a até `metros` de algum imóvel localizado pelo menos no bairro."""
     quer = set()
-    for arq in sorted(glob.glob(str(pathlib.Path(pasta_coord) / "*_coordenadas.csv"))):
-        with open(arq, encoding="utf-8", newline="") as f:
-            for r in csv.DictReader(f):
-                if not r["lat"] or r["precisao"] in ("municipio", "nao_localizado"):
-                    continue
-                lat, lon = float(r["lat"]), float(r["lon"])
-                fx, fy = quadrado_f(lat, lon, 14)
-                lado = 40075016.686 * math.cos(math.radians(lat)) / 2 ** 14
-                alcance = metros if r["precisao"] != "bairro" else min(metros, 400)
-                m = alcance / lado
-                for x in range(int(math.floor(fx - m)), int(math.floor(fx + m)) + 1):
-                    for y in range(int(math.floor(fy - m)), int(math.floor(fy + m)) + 1):
-                        # distância do imóvel até o quadrado (zero se está dentro)
-                        dx = max(x - fx, 0, fx - (x + 1))
-                        dy = max(y - fy, 0, fy - (y + 1))
-                        if math.hypot(dx, dy) <= m:
-                            quer.add((x, y))
+    for lat, lon, precisao in posicoes(pasta_coord):
+        if precisao == "municipio":
+            continue
+        fx, fy = quadrado_f(lat, lon, 14)
+        lado = 40075016.686 * math.cos(math.radians(lat)) / 2 ** 14
+        alcance = metros if precisao != "bairro" else min(metros, 400)
+        m = alcance / lado
+        for x in range(int(math.floor(fx - m)), int(math.floor(fx + m)) + 1):
+            for y in range(int(math.floor(fy - m)), int(math.floor(fy + m)) + 1):
+                # distância do imóvel até o quadrado (zero se está dentro)
+                dx = max(x - fx, 0, fx - (x + 1))
+                dy = max(y - fy, 0, fy - (y + 1))
+                if math.hypot(dx, dy) <= m:
+                    quer.add((x, y))
     return quer
 
 
 def quadrados_dos_imoveis(pasta_coord, z):
     q = set()
-    for arq in sorted(glob.glob(str(pathlib.Path(pasta_coord) / "*_coordenadas.csv"))):
-        with open(arq, encoding="utf-8", newline="") as f:
-            for r in csv.DictReader(f):
-                if r["lat"] and r["precisao"] != "nao_localizado":
-                    fx, fy = quadrado_f(float(r["lat"]), float(r["lon"]), z)
-                    q.add((int(fx), int(fy)))
+    for lat, lon, _ in posicoes(pasta_coord):
+        fx, fy = quadrado_f(lat, lon, z)
+        q.add((int(fx), int(fy)))
     return q
 
 

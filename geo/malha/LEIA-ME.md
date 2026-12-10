@@ -7,8 +7,8 @@ Contornos usados pela página e pela cena 3D:
 | `brasil.geojson` | o contorno do país (placa da cena 3D e brilho do mapa) |
 | `brasil_folga.geojson` | o país com 4 km de folga: diz que nomes do mapa ficam do lado de dentro |
 | `estados-br.geojson` | os 27 estados (divisas e cor por quantidade de imóveis) |
-| `municipios-br.geojson` | os municípios que têm imóveis na lista, mais todos os do RJ |
-| `codigos-com-imoveis.json` | os códigos IBGE desses municípios |
+| `municipios-br.geojson` | os municípios que têm ou já tiveram imóveis na lista, mais todos os do RJ |
+| `codigos-com-imoveis.json` | os códigos IBGE desses municípios (a cada lista nova entram os que apareceram; nenhum sai) |
 | `estado.geojson`, `municipios.geojson`, `estado_folga.geojson` | o RJ da primeira versão (a placa do estado na história) |
 
 Origem: malha municipal do IBGE no projeto `tbrugz/geodata-br`

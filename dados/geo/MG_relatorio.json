@@ -1,22 +1,22 @@
 {
   "uf": "MG",
-  "imoveis": 942,
+  "imoveis": 886,
   "precisao": {
-    "numero": 525,
-    "logradouro": 106,
-    "municipio": 52,
-    "bairro": 65,
-    "numero_proximo": 194
+    "numero": 460,
+    "bairro": 69,
+    "logradouro": 117,
+    "municipio": 61,
+    "numero_proximo": 179
   },
   "como": {
-    "numero": 525,
-    "rua_inteira": 42,
-    "trecho_no_bairro": 51,
-    "trecho_perto_do_bairro": 13,
-    "numero_proximo": 194
+    "numero": 460,
+    "rua_inteira": 53,
+    "trecho_no_bairro": 50,
+    "trecho_perto_do_bairro": 14,
+    "numero_proximo": 179
   },
-  "enderecos_cnefe": 6744239,
-  "ruas_cnefe": 149492,
-  "ruas_repetidas": 32,
+  "enderecos_cnefe": 6877765,
+  "ruas_cnefe": 153383,
+  "ruas_repetidas": 28,
   "cidades_sem_codigo": {}
 }
