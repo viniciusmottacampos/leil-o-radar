@@ -167,6 +167,7 @@ def main():
     palavras, lugares = nomes.get("palavras", {}), nomes.get("lugares", {})
 
     cidades, cidades_uf, cidades_cod, tipos, modalidades = [], [], [], [], []
+    cidades_m = []                           # o município do IBGE de cada cidade (ou None)
     pos_cidade = {}
 
     def indice(tabela, valor):
@@ -189,9 +190,11 @@ def main():
             cidades.append(nome)
             cidades_uf.append(uf)
             cidades_cod.append(m["codigo"] if m else "")
+            cidades_m.append(m)
         return pos_cidade[chave_c]
 
     registros = []
+    sem_localizar = 0
     datas, coletas = [], []
     for uf in ufs:
         lista = ler_csv(pasta_lista / f"{uf}.csv")
@@ -207,8 +210,15 @@ def main():
             grupo = GRUPO_POR_TIPO.get(d["tipo"], 3)
             ar = area_de_referencia(grupo, d)
             preco, aval = num(r["preco"]), num(r["valor_avaliacao"])
-            c = coords.get(r["numero_imovel"], {})
+            c = coords.get(r["numero_imovel"])
             ci = cidade_de(uf, r["cidade"])
+            if c is None:
+                # ainda não passou pelo localizador (entrou numa lista em que o cadastro de endereços do IBGE
+                # não respondeu): aparece no centro do município, como posição aproximada, até a próxima rodada
+                mm = cidades_m[ci]
+                c = {"lat": mm["lat"], "lon": mm["lon"], "precisao": "municipio"} if mm else {}
+                if mm:
+                    sem_localizar += 1
             cid_chave = uf + "|" + chave(cidades[ci])
             m = re.match(r"^(.*?),\s*N[\.º°o]?\s*(?:([0-9]+)[A-Z]?|S\s*/?\s*N)\b", r["endereco"], re.I)
             rua = chave(m.group(1) if m else r["endereco"].split(",")[0])
@@ -335,6 +345,8 @@ def main():
         "precisao_nome": dict(collections.Counter(r["_precisao"] for r in registros)),
         "nivel_referencia": {str(k): v for k, v in sorted(niveis.items())},
     }
+    if sem_localizar:
+        meta["sem_localizar"] = sem_localizar         # entraram no centro do município, à espera do localizador
     (saida / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
     # ---------- contornos: o país, os estados, os municípios com imóveis e o estado da história (RJ)

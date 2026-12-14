@@ -428,8 +428,11 @@ ruas em volta, ou quando o recorte tem 7 dias e algum imóvel ficou de fora. At�
 num lugar ainda sem ruas aparece no ponto certo, sobre o mapa mais afastado.
 
 Lista mais antiga que a guardada é recusada, e também a que encolheu para menos da metade
-(arquivo incompleto). Se o cadastro de endereços do IBGE não responder para um estado, os imóveis
-novos dele entram com posição aproximada e são localizados na lista seguinte.
+(arquivo incompleto). O cadastro de endereços do IBGE (CNEFE), que não muda, fica guardado entre
+uma rodada e outra (cache do Actions): só é baixado de novo o estado que ainda não veio. Se o
+servidor do IBGE estiver fora do ar e faltar o cadastro de algum estado, os imóveis novos dele
+entram no centro do município, como posição aproximada (`sem_localizar` em `meta.json`), e são
+localizados na lista seguinte.
 
 Rodar à mão, em Actions > "Lista nova da Caixa" > Run workflow: `refazer` monta e publica de novo
 com o que está no repositório; `mapa` força o recorte; `ensaio` processa uma lista guardada neste

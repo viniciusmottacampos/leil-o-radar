@@ -190,35 +190,67 @@ jobs:
           echo "PASSO=instalar as ferramentas" >> "$GITHUB_ENV"
           python3 -m pip install -q --break-system-packages duckdb rapidfuzz pmtiles || python3 -m pip install -q duckdb rapidfuzz pmtiles
 
-      - name: Localizar os imóveis que entraram
+      - name: Que estados precisam do localizador
         if: env.SEGUE == 'sim'
+        run: |
+          set -euo pipefail
+          echo "PASSO=ver o que mudou" >> "$GITHUB_ENV"
+          python3 -I geo/o_que_mudou.py --repo . --anterior "$RUNNER_TEMP/antes/dados" | tee "$RUNNER_TEMP/mudou.json"
+          echo "UFS=$(python3 -c "import json,sys; print(' '.join(json.load(open(sys.argv[1]))['ufs']))" "$RUNNER_TEMP/mudou.json")" >> "$GITHUB_ENV"
+
+      # O cadastro de endereços do IBGE (CNEFE, Censo 2022) não muda: o que já foi baixado fica guardado,
+      # e uma rodada não depende de o servidor do IBGE estar no ar.
+      - name: Cadastro de endereços guardado de outras rodadas
+        if: env.SEGUE == 'sim' && env.UFS != ''
+        uses: actions/cache/restore@v4
+        with:
+          path: cnefe-zips
+          key: cnefe-2022-${{ github.run_id }}
+          restore-keys: cnefe-2022-
+
+      - name: Localizar os imóveis que entraram
+        if: env.SEGUE == 'sim' && env.UFS != ''
         run: |
           set -uo pipefail
           echo "PASSO=localizar os imóveis" >> "$GITHUB_ENV"
-          python3 -I geo/o_que_mudou.py --repo . --anterior "$RUNNER_TEMP/antes/dados" | tee "$RUNNER_TEMP/mudou.json"
-          UFS=$(python3 -c "import json,sys; print(' '.join(json.load(open(sys.argv[1]))['ufs']))" "$RUNNER_TEMP/mudou.json")
-          [ -n "$UFS" ] || { echo "nenhum estado precisa passar pelo localizador"; exit 0; }
-          R="$RUNNER_TEMP/rodada"; mkdir -p "$R/coordenadas" "$R/logs"
-          : > "$RUNNER_TEMP/sem-ibge.txt"
+          R="$RUNNER_TEMP/rodada"; mkdir -p "$R/coordenadas" "$R/logs" cnefe-zips
+          IBGE="https://ftp.ibge.gov.br/Cadastro_Nacional_de_Enderecos_para_Fins_Estatisticos/Censo_Demografico_2022/Arquivos_CNEFE/CSV/UF"
+          baixa=(curl -fsSL --connect-timeout 25 --retry 2 --retry-delay 8 --speed-time 120 --speed-limit 30000 --max-time 2700)
+          IBGE_FORA=nao; SEM=""
           for UF in $UFS; do
             COD=$(python3 -c "import json,sys; print(json.load(open('geo/estados-br.json'))[sys.argv[1]]['codigo'])" "$UF")
-            U="https://ftp.ibge.gov.br/Cadastro_Nacional_de_Enderecos_para_Fins_Estatisticos/Censo_Demografico_2022/Arquivos_CNEFE/CSV/UF/${COD}_${UF}.zip"
+            ZIP="cnefe-zips/${COD}_${UF}.zip"
             echo "::group::$UF"
-            rm -rf cnefe cnefe.zip
-            if curl -fsSL --retry 4 --retry-delay 10 -o cnefe.zip "$U" \
-               || curl -fsSL --retry 4 --retry-delay 10 --ciphers 'DEFAULT:@SECLEVEL=1' -o cnefe.zip "$U"; then
-              mkdir -p cnefe && unzip -o -q cnefe.zip -d cnefe && rm -f cnefe.zip
+            if [ ! -s "$ZIP" ] && [ "$IBGE_FORA" = nao ]; then
+              if "${baixa[@]}" -o "$ZIP.parte" "$IBGE/${COD}_${UF}.zip" || "${baixa[@]}" --ciphers 'DEFAULT:@SECLEVEL=1' -o "$ZIP.parte" "$IBGE/${COD}_${UF}.zip"; then
+                mv "$ZIP.parte" "$ZIP"; echo "CNEFE_NOVOS=sim" >> "$GITHUB_ENV"
+              else
+                rm -f "$ZIP.parte"
+                # um estado que falha pode ser só ele; o servidor inteiro fora do ar não vale insistir 27 vezes
+                curl -sI --connect-timeout 20 -o /dev/null "https://ftp.ibge.gov.br/" || { IBGE_FORA=sim; echo "o servidor do IBGE não respondeu: sigo só com o que está guardado"; }
+              fi
+            fi
+            if [ -s "$ZIP" ] && rm -rf cnefe && mkdir -p cnefe && unzip -o -q "$ZIP" -d cnefe; then
               python3 geo/geocodificar.py --uf "$UF" --lista "dados/caixa/atual/$UF.csv" \
                 --cnefe "$(ls cnefe/*.csv | head -1)" --municipios geo/municipios-br.json \
                 --saida "$R/coordenadas" 2>&1 | tee "$R/logs/$UF.txt" | tail -4
             else
-              echo "[$UF] o cadastro de endereços do IBGE não veio"; echo "$UF" >> "$RUNNER_TEMP/sem-ibge.txt"
+              echo "[$UF] sem o cadastro de endereços: os imóveis novos ficam no centro do município até a próxima rodada"; SEM="$SEM $UF"
             fi
-            rm -rf cnefe cnefe.zip
+            rm -rf cnefe
             echo "::endgroup::"
           done
+          echo "SEM_CADASTRO=$(echo $SEM)" >> "$GITHUB_ENV"
           set -e
           python3 -I geo/juntar_coordenadas.py --repo . --novas "$R/coordenadas" --anterior "$RUNNER_TEMP/antes/dados" | tail -1
+          du -sh cnefe-zips | cut -f1
+
+      - name: Guardar o cadastro de endereços para as próximas rodadas
+        if: env.SEGUE == 'sim' && env.CNEFE_NOVOS == 'sim'
+        uses: actions/cache/save@v4
+        with:
+          path: cnefe-zips
+          key: cnefe-2022-${{ github.run_id }}
 
       - name: Dados e contornos dos municípios
         if: env.SEGUE == 'sim'
@@ -319,7 +351,8 @@ jobs:
           echo "VERSAO=$VERSAO" >> "$GITHUB_ENV"
           echo "RESUMO=$RUNNER_TEMP/resumo.json" >> "$GITHUB_ENV"
           NOTA=""; [ -f "$RUNNER_TEMP/decisao.json" ] && NOTA=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['nota'])" "$RUNNER_TEMP/decisao.json")
-          SEM_IBGE=""; [ -s "$RUNNER_TEMP/sem-ibge.txt" ] && SEM_IBGE="O cadastro de endereços do IBGE não respondeu para $(tr '\n' ' ' < "$RUNNER_TEMP/sem-ibge.txt"): os imóveis novos desses estados entram com posição aproximada e são localizados na próxima lista."
+          N_SEM=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('sem_localizar', 0))" "$PAG/data/meta.json")
+          SEM_IBGE=""; [ "$N_SEM" != 0 ] && SEM_IBGE="O cadastro de endereços do IBGE não respondeu (${SEM_CADASTRO:-}): $N_SEM imóveis novos entraram no centro do município, como posição aproximada, e são localizados na próxima lista."
           DETALHE=$(echo "${NOTA_MAPA:-} $NOTA $SEM_IBGE" | tr -s ' ')
           if [ "$VERSAO" = "$ANTES" ] && [ -z "$P" ]; then
             echo "nada mudou em relação ao que já está publicado ($VERSAO)" | tee -a "$GITHUB_STEP_SUMMARY"
