@@ -2,7 +2,6 @@ import type {} from "../_shared/ai-gateway/models.d.ts";
 import { streamMessage, GatewayError } from "npm:@lovable.dev/ai-gateway";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
-import { encodeBase64 } from "jsr:@std/encoding@1/base64";
 import { z } from "npm:zod@3.23.8";
 
 /**
@@ -33,6 +32,12 @@ const Corpo = z.union([
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+}
+
+function base64(bytes: Uint8Array) {
+  let binario = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) binario += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binario);
 }
 
 function extrairJson(texto: string): unknown {
@@ -66,7 +71,7 @@ async function ler(admin: SupabaseClient, texto: string, imagens: string[], nive
     if (error || !data) throw new Error("image_rejected");
     const bytes = new Uint8Array(await data.arrayBuffer());
     const tipo = /\.png$/i.test(caminho) ? "image/png" : /\.webp$/i.test(caminho) ? "image/webp" : "image/jpeg";
-    content.push({ type: "image", source: { type: "base64", media_type: tipo, data: encodeBase64(bytes) } });
+    content.push({ type: "image", source: { type: "base64", media_type: tipo, data: base64(bytes) } });
   }
   content.push({ type: "text", text: texto });
   const stream = await streamMessage({
