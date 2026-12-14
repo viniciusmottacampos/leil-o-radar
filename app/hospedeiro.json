@@ -1,0 +1,5 @@
+{
+  "aplicativo": "MCF Capital App (mcfcapital.com.br)",
+  "fila": "https://nwqukdfcvlrmwwhlghqp.supabase.co/functions/v1/radar-fila",
+  "sincronizar": "https://nwqukdfcvlrmwwhlghqp.supabase.co/functions/v1/radar-sincronizar"
+}

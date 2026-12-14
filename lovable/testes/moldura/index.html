@@ -1,0 +1,15 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>App de ensaio</title></head>
+<body><div id="root"></div>
+<script>
+  // quem está logado no aplicativo de ensaio: ?usuario=admin|comum (fica valendo nas páginas seguintes); sem nada, visitante
+  var q = new URLSearchParams(location.search).get('usuario');
+  if (q !== null) sessionStorage.setItem('eu', JSON.stringify(({ admin: { id: 'u-admin', admin: true }, comum: { id: 'u-1', admin: false } })[q] || null));
+  window.__eu = JSON.parse(sessionStorage.getItem('eu') || 'null');
+</script>
+<script src="/supabase-falso.js"></script>
+<script>
+  var semDados = new URLSearchParams(location.search).get('dados') === 'nao';
+  window.__sb_estado.tabelas().radar_config.push({ id: true, versao_atual: semDados ? null : '20261209-d5adfa8680', publicado_em: '2026-12-14T17:00:00Z', conferido_em: '2026-12-14T17:30:00Z', copia_estado: null,
+    manifesto: semDados ? null : { versao: '20261209-d5adfa8680', gz: ['data/imoveis.json', 'data/malha.json'], lista: { data_geracao: '2026-12-09', imoveis: 21400 }, pastas: { data: 'pub/20261209-d5adfa8680/data/', mapa: 'mapa/1210-5c9e5ff8/' } } });
+</script>
+<script type="module" src="/src/main.tsx"></script></body></html>

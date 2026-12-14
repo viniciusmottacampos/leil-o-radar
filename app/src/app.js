@@ -26,6 +26,9 @@
   var GRUPO_SINGULAR = ['apartamento', 'casa', 'terreno', 'imóvel comercial'];
   var TOM_COR = { farol: 'var(--verde)', agua: '#7ab800', neutro: '#86868b', apagado: '#c7c7cc', risco: 'var(--risco)', atencao: 'var(--atencao)', bom: '#7ab800' };
   var BRASIL_LIMITES = [[-73.99, -33.75], [-34.79, 5.27]];
+  /* Dentro de outro aplicativo (hospede.js), os dados e o mapa moram em outro endereço e a home e o sistema
+     são duas páginas. Sem RADAR_CFG, tudo fica como na página solta. */
+  var CFG = window.RADAR_CFG || {};
   var CHAVE_PREMISSAS = 'radar-premissas-v1';
   var movimentoCurto = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -89,14 +92,24 @@
   });
 
   /* ---------- carga */
+  function onde(url) {
+    var m = /^(data|mapa)\//.exec(url);
+    return m && CFG[m[1]] ? CFG[m[1]] + url.slice(m[0].length) : url;
+  }
   function json(url) {
     // Com prazo: sem resposta em 45 s conta como falha, e a mensagem diz qual arquivo foi.
     var controle = typeof AbortController === 'function' ? new AbortController() : null;
     var prazo = controle ? setTimeout(function () { controle.abort(); }, 45000) : null;
-    return fetch(url, controle ? { signal: controle.signal } : undefined).then(function (r) {
-      if (!r.ok) throw new Error('resposta ' + r.status);
-      return r.json();
-    }).then(function (dados) { clearTimeout(prazo); return dados; }, function (e) {
+    // arquivo grande que o hospedeiro guarda compactado: o navegador abre na chegada
+    var compactado = !!(CFG.gz && CFG.gz.indexOf(url) >= 0 && typeof DecompressionStream === 'function');
+    var pedir = function (gz) {
+      return fetch(onde(url) + (gz ? '.gz' : ''), controle ? { signal: controle.signal } : undefined).then(function (r) {
+        if (!r.ok) throw new Error('resposta ' + r.status);
+        return gz ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json() : r.json();
+      });
+    };
+    // se o compactado não abrir (um servidor no caminho que já entrega aberto, por exemplo), vale o arquivo inteiro
+    return (compactado ? pedir(true).catch(function (e) { if (e && e.name === 'AbortError') throw e; return pedir(false); }) : pedir(false)).then(function (dados) { clearTimeout(prazo); return dados; }, function (e) {
       clearTimeout(prazo);
       throw new Error(url + ' (' + (e && e.name === 'AbortError' ? 'demorou demais' : (e && e.message) || 'falha de rede') + ')');
     });
@@ -158,6 +171,8 @@
   function vistaDoEndereco() { return /^#(radar|imovel-\d+|meus-imoveis)$/.test(location.hash || '') ? 'radar' : 'inicio'; }
   function mostrarVista(v) {
     if (E.vista === v) return;
+    // hospedada, cada vista é uma página do aplicativo: quem troca é ele
+    if (CFG.vista && v !== CFG.vista) { if (typeof CFG.trocar === 'function') CFG.trocar(v, location.hash || ''); return; }
     E.vista = v;
     document.documentElement.classList.toggle('v-radar', v === 'radar');
     if (v === 'radar') {
@@ -181,6 +196,9 @@
 
   function iniciar() {
     anotar('página aberta, ' + window.innerWidth + ' x ' + window.innerHeight + ', ' + (document.visibilityState || ''));
+    if (CFG.vista === 'radar' && vistaDoEndereco() !== 'radar') {
+      try { history.replaceState(null, '', '#radar'); } catch (e) { location.hash = 'radar'; }
+    }
     mostrarVista(vistaDoEndereco());
     anotar('vista: ' + E.vista + ', WebGL: ' + (temWebGL() ? 'sim' : 'não'));
     window.addEventListener('hashchange', function () { if (!E.pronto) mostrarVista(vistaDoEndereco()); });
@@ -218,6 +236,7 @@
           setTimeout(function () { carregarBiblioteca().catch(function () { /* tenta de novo ao abrir o sistema */ }); }, 7000);
         }
         esperando.splice(0).forEach(function (par) { try { par[0](API); } catch (e) { anotar('home: ' + (e && e.message)); } });
+        try { trazer(); } catch (e) { anotar('pedido da home: ' + (e && e.message)); }
       })
       .catch(function (e) {
         var motivo = e && e.message ? e.message : 'desconhecido';
@@ -1382,13 +1401,30 @@
   }
 
   /* ---------- o que a home usa do sistema: os mesmos dados, as mesmas contas e os mesmos componentes */
+  /* Hospedada, a home e o sistema são duas páginas: o que a pessoa pediu na home viaja até o sistema. */
+  function levar(o) {
+    if (CFG.vista !== 'inicio') return;
+    try { sessionStorage.setItem('radar-entrada', JSON.stringify(o)); } catch (e) { /* vai sem o pedido */ }
+  }
+  function trazer() {
+    if (CFG.vista !== 'radar') return;
+    var o = null;
+    try { o = JSON.parse(sessionStorage.getItem('radar-entrada') || 'null'); sessionStorage.removeItem('radar-entrada'); } catch (e) { o = null; }
+    if (!o || typeof o !== 'object') return;
+    if (typeof o.b === 'string') buscarDaHome(o.b);
+    else if (o.f && typeof o.f === 'object') filtrarDaHome(o.f);
+    else if (o.r && typeof o.r === 'object') { limparTudo(); escolherRegiao(o.r); }
+    else if (o.s) abrirSobre();
+  }
   function buscarDaHome(texto) {
     texto = String(texto || '').trim();
+    levar({ b: texto });
     limparTudo();
     if (texto) { $('#busca').value = texto; montarSugestoes(texto); usarSugestao(sugestoes[0]); }
     location.hash = 'radar';
   }
   function filtrarDaHome(op) {
+    levar({ f: op });
     limparTudo();
     var b;
     if (op.g != null && (b = $('#chips-tipo .chip[data-g="' + op.g + '"]'))) b.click();
@@ -1417,8 +1453,8 @@
     },
     abrir: function (id) { location.hash = 'imovel-' + id; },
     buscar: buscarDaHome, filtrar: filtrarDaHome,
-    regiao: function (s) { limparTudo(); escolherRegiao(s); location.hash = 'radar'; },
-    sobre: function () { location.hash = 'radar'; abrirSobre(); },
+    regiao: function (s) { levar({ r: s }); limparTudo(); escolherRegiao(s); location.hash = 'radar'; },
+    sobre: function () { levar({ s: 1 }); location.hash = 'radar'; abrirSobre(); },
     premDe: premDe,
     /* Para a ficha e o quadro, que moram em outros arquivos. */
     i: {

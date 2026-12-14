@@ -100,9 +100,11 @@
 
   /* ---------- fotos: os arquivos ficam com a página; a lista de cada imóvel, num documento que todos leem */
   var ID_FOTO = /^[A-Za-z0-9][A-Za-z0-9_~.-]{7,79}$/;       // o identificador vira um pedaço de endereço: só letras, números e - _ . ~
+  /* Onde a foto mora: na página solta, com ela; hospedada, no endereço que o aplicativo informa. */
+  function urlDaFoto(id) { var c = raiz.RADAR_CFG; return c && typeof c.foto === 'function' ? c.foto(id) : '/_blob/' + id; }
   function limpar(lista) {
     return (Array.isArray(lista) ? lista : []).filter(function (f) { return f && typeof f.id === 'string' && ID_FOTO.test(f.id) && f.id.indexOf('..') < 0; })
-      .map(function (f) { return { id: f.id, url: '/_blob/' + f.id, em: +f.em || 0 }; });
+      .map(function (f) { return { id: f.id, url: urlDaFoto(f.id), em: +f.em || 0 }; });
   }
   /* ---------- preço de mercado: a pesquisa que um agente gravou para o imóvel. Lida uma vez por imóvel, quando a ficha abre. */
   var mercados = new Map();                       // id -> { em, busca, obs, itens } | null (não há); sem a chave: ainda não lido
@@ -181,7 +183,7 @@
     return encolher(arquivo).then(function (b) {
       return fora.assets.upload(b, b.type ? undefined : { type: 'image/jpeg' });
     }).then(function (r) {
-      return fotos(id).then(function (lista) { return gravarFotos(id, lista.concat([{ id: r.id, url: r.url || '/_blob/' + r.id, em: Date.now() }])); });
+      return fotos(id).then(function (lista) { return gravarFotos(id, lista.concat([{ id: r.id, url: r.url || urlDaFoto(r.id), em: Date.now() }])); });
     });
   }
   function tirarFoto(id, fotoId) {

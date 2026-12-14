@@ -1,0 +1,1 @@
+module.exports = { content: ["./index.html", "./src/**/*.{ts,tsx}"], theme: { extend: { colors: { background: "#0b0f0c", foreground: "#f3f5f2", primary: "#b6f000", "muted-foreground": "#9aa39b", border: "#243028", card: "#121814" } } } };

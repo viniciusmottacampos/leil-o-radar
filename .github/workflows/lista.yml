@@ -1,0 +1,372 @@
+name: Lista nova da Caixa
+
+# Quem administra o aplicativo (MCF Capital App) envia a lista da Caixa pela tela do Admin. Esta
+# rotina pergunta ao aplicativo se há lista esperando e faz o caminho inteiro:
+#   lista -> posições dos imóveis -> contornos -> mapa (quando precisa) -> dados -> conferência
+#   -> ramos "publicado" e "mapa-<marca>"; o aplicativo copia de lá sozinho (radar-sincronizar).
+# O que foi feito com cada lista vai para estado.json, no ramo "estado", que o aplicativo lê.
+
+on:
+  schedule:
+    - cron: "4,19,34,49 * * * *"
+  repository_dispatch:
+    types: [lista-nova]
+  workflow_dispatch:
+    inputs:
+      refazer:
+        description: "Sem lista nova: montar e publicar de novo com o que está no repositório"
+        type: boolean
+        default: false
+      mapa:
+        description: "Recortar o mapa de novo mesmo que a regra não peça"
+        type: boolean
+        default: false
+      ensaio:
+        description: "Ensaio: endereço de uma lista neste repositório; publica em ramos ensaio-* e não mexe no main nem no aplicativo"
+        type: string
+        default: ""
+      base:
+        description: "Ensaio: revisão de onde tirar os dados de partida (vazio = os de agora)"
+        type: string
+        default: ""
+      limpar_ensaio:
+        description: "Só apagar os ramos ensaio-*"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: lista
+  cancel-in-progress: false
+
+jobs:
+  lista:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      TOKEN: ${{ github.token }}
+      ORIGEM: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      REFAZER: ${{ inputs.refazer && 'sim' || 'nao' }}
+      FORCAR_MAPA: ${{ inputs.mapa && 'sim' || 'nao' }}
+      LIMPAR_ENSAIO: ${{ inputs.limpar_ensaio && 'sim' || 'nao' }}
+      ENSAIO_URL: ${{ inputs.ensaio }}
+      ENSAIO_BASE: ${{ inputs.base }}
+      # contornos dos municípios: malha do IBGE no projeto tbrugz/geodata-br, numa revisão fixa
+      MALHA_URL: https://raw.githubusercontent.com/tbrugz/geodata-br/56dca53e56a8082a2d388c9b7f0464c708f6e5d9/geojson/geojs-100-mun.json
+      MALHA_SHA: 8dff9ec76216198929c5a8a30d1576df0cd66d572d914c2376528c3849ec8d72
+      AUTOR_NOME: radar-leiloes
+      AUTOR_EMAIL: radar-leiloes@users.noreply.github.com
+    steps:
+      - name: Baixar o repositório
+        run: |
+          git init -q .
+          git remote add origin "$ORIGEM"
+          git fetch -q --depth 1 origin main
+          git checkout -q -B trabalho FETCH_HEAD
+
+      - name: Apagar os ramos de ensaio
+        if: env.LIMPAR_ENSAIO == 'sim'
+        run: |
+          for r in $(git ls-remote --heads origin 'ensaio-*' | sed 's#.*refs/heads/##'); do
+            echo "apagando $r"; git push -q origin --delete "$r" || true
+          done
+
+      - name: Há lista esperando?
+        id: fila
+        if: env.LIMPAR_ENSAIO != 'sim'
+        run: |
+          set -uo pipefail
+          E="$RUNNER_TEMP/estado"; mkdir -p "$E"; git -C "$E" init -q
+          if git -C "$E" fetch -q --depth 1 "$ORIGEM" estado 2>/dev/null; then
+            git -C "$E" checkout -q FETCH_HEAD -- estado.json 2>/dev/null || true
+          fi
+          modo=nada
+          if [ -n "$ENSAIO_URL" ]; then
+            case "$ENSAIO_URL" in
+              "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/"*) modo=ensaio ;;
+              *) echo "::error::o ensaio só aceita lista guardada neste repositório"; exit 1 ;;
+            esac
+            echo "PREFIXO=ensaio-" >> "$GITHUB_ENV"
+          elif [ "$REFAZER" = sim ]; then
+            modo=refazer
+          else
+            FILA=$(python3 -c "import json; print(json.load(open('app/hospedeiro.json'))['fila'])")
+            if python3 -I coleta/fila.py ver --fila "$FILA" --estado "$E/estado.json" --saida "$RUNNER_TEMP/fila.json"; then
+              if [ "$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['tem'])" "$RUNNER_TEMP/fila.json")" = True ]; then
+                modo=lista
+                URL=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['url'])" "$RUNNER_TEMP/fila.json")
+                echo "::add-mask::$URL"
+                echo "LISTA_ID=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['id'])" "$RUNNER_TEMP/fila.json")" >> "$GITHUB_ENV"
+                echo "OUTRAS=$(python3 -c "import json,sys; print(' '.join(json.load(open(sys.argv[1]))['outras']))" "$RUNNER_TEMP/fila.json")" >> "$GITHUB_ENV"
+              fi
+            else
+              echo "a fila do aplicativo não respondeu; fica para a próxima rodada"
+            fi
+          fi
+          echo "modo: $modo"
+          echo "MODO=$modo" >> "$GITHUB_ENV"
+          [ "$modo" = nada ] || echo "SEGUE=sim" >> "$GITHUB_ENV"
+
+      - name: Avisar o aplicativo de que começou
+        if: env.MODO == 'lista'
+        run: |
+          echo "PASSO=avisar o início" >> "$GITHUB_ENV"
+          bash coleta/relatar.sh processando "Em processamento desde $(TZ=America/Sao_Paulo date +%H:%M) (rodada ${GITHUB_RUN_NUMBER})."
+          # as que foram substituídas já receberam baixa
+          echo "OUTRAS=" >> "$GITHUB_ENV"
+
+      - name: Dados de partida
+        if: env.SEGUE == 'sim'
+        run: |
+          set -euo pipefail
+          echo "PASSO=preparar os dados de partida" >> "$GITHUB_ENV"
+          if [ "$MODO" = ensaio ] && [ -n "$ENSAIO_BASE" ]; then
+            git fetch -q --depth 1 origin "$ENSAIO_BASE"
+            rm -rf dados geo/malha geo/nomes-br.json
+            git checkout -q FETCH_HEAD -- dados geo/malha geo/nomes-br.json
+            echo "ensaio a partir de $ENSAIO_BASE"
+          fi
+          mkdir -p "$RUNNER_TEMP/antes" && cp -r dados "$RUNNER_TEMP/antes/"
+          # o que está publicado hoje (manifesto e dados): serve para reaproveitar o mapa e contar o que mudou
+          mkdir -p "$RUNNER_TEMP/publicado" && cd "$RUNNER_TEMP/publicado" && git init -q .
+          if git fetch -q --depth 1 "$ORIGEM" publicado 2>/dev/null; then
+            git checkout -q FETCH_HEAD -- manifesto.json data/imoveis.json data/meta.json
+            echo "TEM_PUBLICADO=sim" >> "$GITHUB_ENV"
+            python3 -c "import json; m=json.load(open('manifesto.json')); print('publicado:', m['versao'], m.get('mapa'))"
+          fi
+
+      - name: Trazer e validar a lista
+        if: env.SEGUE == 'sim' && (env.MODO == 'lista' || env.MODO == 'ensaio')
+        run: |
+          set -uo pipefail
+          echo "PASSO=ler a lista enviada" >> "$GITHUB_ENV"
+          if [ "$MODO" = ensaio ]; then URL="$ENSAIO_URL"; else
+            URL=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['url'])" "$RUNNER_TEMP/fila.json")
+          fi
+          curl -fsSL --retry 3 --retry-delay 5 --max-filesize 41943040 -o "$RUNNER_TEMP/lista.csv" "$URL" || { echo "::error::a lista não pôde ser baixada"; exit 1; }
+          ls -la "$RUNNER_TEMP/lista.csv"
+          recusa=""
+          if python3 -I coleta/processar_listas.py --brutas "$RUNNER_TEMP/lista.csv" --repo . \
+               --titulo "$RUNNER_TEMP/titulo.txt" --markdown "$RUNNER_TEMP/relato.md" > "$RUNNER_TEMP/coleta.json" 2> "$RUNNER_TEMP/coleta-erro.txt"; then
+            cat "$RUNNER_TEMP/relato.md" >> "$GITHUB_STEP_SUMMARY"
+            python3 - "$RUNNER_TEMP/coleta.json" > "$RUNNER_TEMP/decisao.json" <<'PY'
+          import json, sys
+          r = json.load(open(sys.argv[1]))
+          t, ufs = r["totais"], r["ufs"]
+          aceitos = [u for u, d in ufs.items() if d["situacao"] in ("ok", "carga_inicial", "sem_mudanca")]
+          recusa, nota = "", ""
+          if not aceitos:
+              antigas = [d for d in ufs.values() if d["situacao"] == "antiga"]
+              if antigas:
+                  recusa = (f"A lista enviada foi gerada em {antigas[0].get('data_geracao')} e a que está no ar é mais nova "
+                            f"({antigas[0].get('data_guardada')}). Nada foi alterado.")
+              elif t.get("suspeitas"):
+                  recusa = "A lista veio com menos da metade dos imóveis da anterior, o que parece arquivo incompleto. Nada foi alterado."
+              else:
+                  recusa = "Não encontrei imóveis no arquivo. Confira se é a lista de imóveis baixada do site da Caixa, em CSV."
+          else:
+              fora = [u for u, d in ufs.items() if d["situacao"] in ("suspeita", "antiga", "vazia")]
+              if fora:
+                  nota = f"{len(fora)} estado(s) ficaram como estavam ({', '.join(fora)}): vieram vazios, mais antigos ou com menos da metade dos imóveis."
+          print(json.dumps({"recusa": recusa, "nota": nota, "aceitos": " ".join(aceitos)}, ensure_ascii=False))
+          PY
+            recusa=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['recusa'])" "$RUNNER_TEMP/decisao.json")
+            echo "ACEITOS=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['aceitos'])" "$RUNNER_TEMP/decisao.json")" >> "$GITHUB_ENV"
+          else
+            tail -5 "$RUNNER_TEMP/coleta-erro.txt"
+            recusa="O arquivo não foi reconhecido como a lista de imóveis da Caixa (CSV). Nada foi alterado."
+          fi
+          if [ -n "$recusa" ]; then
+            echo "recusada: $recusa" | tee -a "$GITHUB_STEP_SUMMARY"
+            bash coleta/relatar.sh recusada "$recusa"
+            echo "SEGUE=nao" >> "$GITHUB_ENV"
+          fi
+
+      - name: Ferramentas
+        if: env.SEGUE == 'sim'
+        run: |
+          echo "PASSO=instalar as ferramentas" >> "$GITHUB_ENV"
+          python3 -m pip install -q --break-system-packages duckdb rapidfuzz pmtiles || python3 -m pip install -q duckdb rapidfuzz pmtiles
+
+      - name: Localizar os imóveis que entraram
+        if: env.SEGUE == 'sim'
+        run: |
+          set -uo pipefail
+          echo "PASSO=localizar os imóveis" >> "$GITHUB_ENV"
+          python3 -I geo/o_que_mudou.py --repo . --anterior "$RUNNER_TEMP/antes/dados" | tee "$RUNNER_TEMP/mudou.json"
+          UFS=$(python3 -c "import json,sys; print(' '.join(json.load(open(sys.argv[1]))['ufs']))" "$RUNNER_TEMP/mudou.json")
+          [ -n "$UFS" ] || { echo "nenhum estado precisa passar pelo localizador"; exit 0; }
+          R="$RUNNER_TEMP/rodada"; mkdir -p "$R/coordenadas" "$R/logs"
+          : > "$RUNNER_TEMP/sem-ibge.txt"
+          for UF in $UFS; do
+            COD=$(python3 -c "import json,sys; print(json.load(open('geo/estados-br.json'))[sys.argv[1]]['codigo'])" "$UF")
+            U="https://ftp.ibge.gov.br/Cadastro_Nacional_de_Enderecos_para_Fins_Estatisticos/Censo_Demografico_2022/Arquivos_CNEFE/CSV/UF/${COD}_${UF}.zip"
+            echo "::group::$UF"
+            rm -rf cnefe cnefe.zip
+            if curl -fsSL --retry 4 --retry-delay 10 -o cnefe.zip "$U" \
+               || curl -fsSL --retry 4 --retry-delay 10 --ciphers 'DEFAULT:@SECLEVEL=1' -o cnefe.zip "$U"; then
+              mkdir -p cnefe && unzip -o -q cnefe.zip -d cnefe && rm -f cnefe.zip
+              python3 geo/geocodificar.py --uf "$UF" --lista "dados/caixa/atual/$UF.csv" \
+                --cnefe "$(ls cnefe/*.csv | head -1)" --municipios geo/municipios-br.json \
+                --saida "$R/coordenadas" 2>&1 | tee "$R/logs/$UF.txt" | tail -4
+            else
+              echo "[$UF] o cadastro de endereços do IBGE não veio"; echo "$UF" >> "$RUNNER_TEMP/sem-ibge.txt"
+            fi
+            rm -rf cnefe cnefe.zip
+            echo "::endgroup::"
+          done
+          set -e
+          python3 -I geo/juntar_coordenadas.py --repo . --novas "$R/coordenadas" --anterior "$RUNNER_TEMP/antes/dados" | tail -1
+
+      - name: Dados e contornos dos municípios
+        if: env.SEGUE == 'sim'
+        run: |
+          set -euo pipefail
+          echo "PASSO=montar os dados" >> "$GITHUB_ENV"
+          PAG="$RUNNER_TEMP/pagina"; mkdir -p "$PAG/data"
+          python3 motor/montar_dados.py --uf BR --repo . --saida "$PAG/data" | tail -2
+          NOVOS=$(python3 - "$PAG/data/meta.json" geo/malha/codigos-com-imoveis.json <<'PY'
+          import json, sys
+          meta, arq = json.load(open(sys.argv[1])), sys.argv[2]
+          tem = set(json.load(open(arq)))
+          novos = {c for c in meta["cidades_cod"] if c} - tem
+          if novos:
+              open(arq, "w").write(json.dumps(sorted(tem | novos), separators=(",", ":")) + "\n")
+          print(len(novos))
+          PY
+          )
+          echo "municípios que apareceram: $NOVOS"
+          if [ "$NOVOS" != 0 ]; then
+            (cd geo && npm install --no-audit --no-fund --silent)
+            curl -fsSL --retry 4 --retry-delay 5 -o "$RUNNER_TEMP/br-mun.json" "$MALHA_URL"
+            echo "$MALHA_SHA  $RUNNER_TEMP/br-mun.json" | sha256sum -c -
+            bash geo/malha/malha_brasil.sh "$RUNNER_TEMP/br-mun.json" "$PWD/geo/malha/codigos-com-imoveis.json" "$PWD/geo" | tail -3
+            python3 motor/montar_dados.py --uf BR --repo . --saida "$PAG/data" | tail -2
+          fi
+
+      - name: Mapa
+        if: env.SEGUE == 'sim'
+        run: |
+          set -uo pipefail
+          echo "PASSO=recortar o mapa" >> "$GITHUB_ENV"
+          PAG="$RUNNER_TEMP/pagina"
+          python3 geo/cobertura.py faltam --coordenadas dados/geo --cobertura dados/geo/mapa-cobertura.json | tee "$RUNNER_TEMP/cobertura.json"
+          RECORTAR=$(python3 -c "import json,sys; print('sim' if json.load(open(sys.argv[1]))['recortar'] else 'nao')" "$RUNNER_TEMP/cobertura.json")
+          NOTA_MAPA=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['motivo'])" "$RUNNER_TEMP/cobertura.json")
+          [ "$FORCAR_MAPA" = sim ] && RECORTAR=sim
+          [ "${TEM_PUBLICADO:-}" = sim ] || RECORTAR=sim
+          if [ "$RECORTAR" = sim ]; then
+            url=$(curl -s -H "Authorization: Bearer ${TOKEN}" https://api.github.com/repos/protomaps/go-pmtiles/releases/latest \
+              | python3 -c "import json,sys; r=json.load(sys.stdin); print([a['browser_download_url'] for a in r['assets'] if 'Linux_x86_64' in a['name'] and a['name'].endswith('.tar.gz')][0])")
+            mkdir -p "$HOME/bin" && curl -sL "$url" | tar xz -C "$HOME/bin" pmtiles && export PATH="$HOME/bin:$PATH"
+            MARCA=$(date -u +%m%d)
+            R="$RUNNER_TEMP/rodada"; mkdir -p "$R/logs"
+            if python3 geo/mapa_brasil.py dados/geo "$R" > "$R/logs/mapa.txt" 2>&1 \
+               && python3 geo/empacotar_brasil.py "$R/mapa" dados/geo "$PAG/mapa" --rua 600 --nomes geo/nomes-br.json --marca "$MARCA" > "$R/logs/pacotes.txt" 2>&1 \
+               && [ -f "$PAG/mapa/indice.json" ]; then
+              tail -3 "$R/logs/pacotes.txt"
+              python3 geo/cobertura.py gravar --coordenadas dados/geo --saida dados/geo/mapa-cobertura.json --marca "$MARCA"
+              echo "MARCA=$MARCA" >> "$GITHUB_ENV"
+              NOTA_MAPA="Mapa refeito ($NOTA_MAPA)."
+            else
+              tail -15 "$R/logs/mapa.txt" "$R/logs/pacotes.txt" 2>/dev/null
+              rm -rf "$PAG/mapa"
+              git checkout -q -- geo/nomes-br.json 2>/dev/null || true
+              [ "${TEM_PUBLICADO:-}" = sim ] || { echo "::error::o mapa não pôde ser recortado e ainda não há mapa publicado"; exit 1; }
+              NOTA_MAPA="O mapa não pôde ser refeito agora e ficou o anterior ($NOTA_MAPA); a próxima lista tenta de novo."
+            fi
+          else
+            NOTA_MAPA="Mapa mantido: $NOTA_MAPA."
+          fi
+          echo "$NOTA_MAPA"
+          echo "NOTA_MAPA=$NOTA_MAPA" >> "$GITHUB_ENV"
+
+      - name: Conferir antes de publicar
+        if: env.SEGUE == 'sim'
+        run: |
+          set -euo pipefail
+          echo "PASSO=conferir os dados contra o arquivo da Caixa" >> "$GITHUB_ENV"
+          PAG="$RUNNER_TEMP/pagina"
+          node app/testes/motor.test.js "$PAG/data" | tail -2
+          args=(--data "$PAG/data" --resumo "$RUNNER_TEMP/resumo.json")
+          [ -f "$RUNNER_TEMP/lista.csv" ] && args+=(--lista "$RUNNER_TEMP/lista.csv" --ufs "${ACEITOS:-}")
+          [ "${TEM_PUBLICADO:-}" = sim ] && args+=(--anterior "$RUNNER_TEMP/publicado/data")
+          python3 -I coleta/conferir_publicacao.py "${args[@]}" | cut -c1-600
+
+      - name: Publicar
+        if: env.SEGUE == 'sim'
+        run: |
+          set -euo pipefail
+          echo "PASSO=publicar" >> "$GITHUB_ENV"
+          PAG="$RUNNER_TEMP/pagina"; SAI="$RUNNER_TEMP/sai"; P="${PREFIXO:-}"
+          args=(--data "$PAG/data" --mercado dados/mercado.json --saida "$SAI")
+          [ -n "${LISTA_ID:-}" ] && args+=(--lista-id "$LISTA_ID")
+          if [ -f "$PAG/mapa/indice.json" ]; then
+            args+=(--mapa "$PAG/mapa" --ramo-mapa "${P}mapa-${MARCA}")
+          else
+            args+=(--manifesto-anterior "$RUNNER_TEMP/publicado/manifesto.json")
+          fi
+          python3 -I app/publicar.py "${args[@]}" | tee "$RUNNER_TEMP/publicacao.json"
+          VERSAO=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['versao'])" "$RUNNER_TEMP/publicacao.json")
+          RAMO_MAPA=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['mapa']['ramo'])" "$RUNNER_TEMP/publicacao.json")
+          ANTES=""; RAMO_MAPA_ANTES=""
+          if [ "${TEM_PUBLICADO:-}" = sim ]; then
+            ANTES=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['versao'])" "$RUNNER_TEMP/publicado/manifesto.json")
+            RAMO_MAPA_ANTES=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['mapa']['ramo'])" "$RUNNER_TEMP/publicado/manifesto.json")
+          fi
+          echo "VERSAO=$VERSAO" >> "$GITHUB_ENV"
+          echo "RESUMO=$RUNNER_TEMP/resumo.json" >> "$GITHUB_ENV"
+          NOTA=""; [ -f "$RUNNER_TEMP/decisao.json" ] && NOTA=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['nota'])" "$RUNNER_TEMP/decisao.json")
+          SEM_IBGE=""; [ -s "$RUNNER_TEMP/sem-ibge.txt" ] && SEM_IBGE="O cadastro de endereços do IBGE não respondeu para $(tr '\n' ' ' < "$RUNNER_TEMP/sem-ibge.txt"): os imóveis novos desses estados entram com posição aproximada e são localizados na próxima lista."
+          DETALHE=$(echo "${NOTA_MAPA:-} $NOTA $SEM_IBGE" | tr -s ' ')
+          if [ "$VERSAO" = "$ANTES" ] && [ -z "$P" ]; then
+            echo "nada mudou em relação ao que já está publicado ($VERSAO)" | tee -a "$GITHUB_STEP_SUMMARY"
+            VERSAO="$VERSAO" RESUMO="$RUNNER_TEMP/resumo.json" bash coleta/relatar.sh publicada "Igual à lista que já estava no ar. $DETALHE"
+            exit 0
+          fi
+
+          autor=(-c user.name="$AUTOR_NOME" -c user.email="$AUTOR_EMAIL")
+          # 1. o repositório guarda a lista, as posições e os contornos (é de onde a próxima atualização parte)
+          if [ -z "$P" ]; then
+            git add -A dados geo/malha geo/nomes-br.json
+            if ! git diff --cached --quiet; then
+              TITULO="Dados refeitos para publicação"; [ -s "$RUNNER_TEMP/titulo.txt" ] && TITULO=$(head -1 "$RUNNER_TEMP/titulo.txt")
+              git "${autor[@]}" commit -q -m "$TITULO" -m "Lista enviada pelo aplicativo; publicada na versão $VERSAO."
+              git push -q origin HEAD:main || { git fetch -q --depth 40 origin main && git "${autor[@]}" rebase -q FETCH_HEAD && git push -q origin HEAD:main; }
+            fi
+          fi
+          # 2. o mapa, quando foi recortado, num ramo só dele
+          if [ -d "$SAI/mapa" ]; then
+            cd "$SAI/mapa" && git init -q . && git checkout -q -b mapa && git add -A
+            git "${autor[@]}" commit -q -m "Mapa-base do Radar, recorte $MARCA"
+            git push -q -f "$ORIGEM" "HEAD:refs/heads/$RAMO_MAPA"
+            cd "$GITHUB_WORKSPACE"
+          fi
+          # 3. os dados e o manifesto
+          cd "$SAI/dados" && git init -q . && git checkout -q -b publicado && git add -A
+          git "${autor[@]}" commit -q -m "Radar publicado: versão $VERSAO"
+          git push -q -f "$ORIGEM" "HEAD:refs/heads/${P}publicado"
+          cd "$GITHUB_WORKSPACE"
+          echo "publicado: $VERSAO (mapa em $RAMO_MAPA). $DETALHE" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ -z "$P" ] || exit 0
+          echo "PUBLICOU=sim" >> "$GITHUB_ENV"
+          VERSAO="$VERSAO" RESUMO="$RUNNER_TEMP/resumo.json" bash coleta/relatar.sh publicada "$DETALHE"
+          # 4. ramos de mapa que nenhuma das duas últimas versões usa
+          for r in $(git ls-remote --heads origin 'mapa-*' | sed 's#.*refs/heads/##'); do
+            if [ "$r" != "$RAMO_MAPA" ] && [ "$r" != "$RAMO_MAPA_ANTES" ]; then echo "apagando $r"; git push -q origin --delete "$r" || true; fi
+          done
+
+      - name: Chamar o aplicativo para copiar
+        if: env.PUBLICOU == 'sim'
+        run: |
+          # o endereço público do GitHub leva alguns minutos para entregar o que acabou de ser publicado
+          sleep 330
+          S=$(python3 -c "import json; print(json.load(open('app/hospedeiro.json'))['sincronizar'])")
+          curl -sS -m 90 -X POST "$S" -H 'Content-Type: application/json' -d '{"origem":"processamento"}' | cut -c1-300 || true
+
+      - name: Avisar o aplicativo se parou no meio
+        if: failure() && env.LISTA_ID != ''
+        run: |
+          bash coleta/relatar.sh erro "O processamento parou ao ${PASSO:-começar} (rodada ${GITHUB_RUN_NUMBER} do GitHub Actions). Nada foi alterado no ar. Envie a lista de novo para tentar outra vez." || true

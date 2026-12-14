@@ -220,7 +220,7 @@ def titulo_da_coleta(resumo):
                       f"{t['alterados']} alterações")
     if not partes:
         partes.append("sem mudanças")
-    problemas = t["vazias"] + t["suspeitas"]
+    problemas = t["vazias"] + t["suspeitas"] + t.get("antigas", 0)
     if problemas:
         partes.append(f"{problemas} estado(s) com lista vazia ou suspeita")
     return f"Coleta {resumo['data_coleta']}: " + "; ".join(partes)
@@ -230,6 +230,7 @@ NOMES_SITUACAO = {
     "ok": "atualizado", "carga_inicial": "primeira carga",
     "sem_mudanca": "sem mudanças", "vazia": "lista vazia (mantida a anterior)",
     "suspeita": "lista suspeita (mantida a anterior)", "ausente": "não veio",
+    "antiga": "lista mais antiga que a guardada (mantida a guardada)",
 }
 
 
@@ -283,7 +284,7 @@ def main():
     todas_mudancas = []
     resumo = {"data_coleta": data_coleta, "arquivos": lidos, "ufs": {}, "totais": {
         "atualizadas": 0, "carga_inicial": 0, "sem_mudanca": 0, "vazias": 0,
-        "suspeitas": 0, "ausentes": 0, "novos": 0, "removidos": 0, "alterados": 0}}
+        "suspeitas": 0, "antigas": 0, "ausentes": 0, "novos": 0, "removidos": 0, "alterados": 0}}
 
     for uf in UFS:
         info = status["ufs"].setdefault(uf, {})
@@ -299,6 +300,15 @@ def main():
         linha = {"situacao": "ok", "data_geracao": data_geracao, "imoveis": len(registros)}
         destino = pasta_atual / f"{uf}.csv"
         anterior = ler_normalizada(destino)
+
+        # lista gerada antes da que já está guardada: não volta no tempo
+        if anterior is not None and data_geracao and info.get("data_geracao") and data_geracao < info["data_geracao"]:
+            linha["situacao"] = "antiga"
+            linha["data_guardada"] = info["data_geracao"]
+            resumo["totais"]["antigas"] += 1
+            info["ultima_tentativa"] = data_coleta
+            resumo["ufs"][uf] = linha
+            continue
 
         if (anterior is not None and len(anterior) >= MINIMO_PARA_SUSPEITAR
                 and len(registros) < FRACAO_MINIMA * len(anterior)):

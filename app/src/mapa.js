@@ -44,7 +44,7 @@ var Mapa = (function () {
       var self = this, p = this.abertos.get(nome);
       if (p) return p;
       self.baixando++; self.avisar();
-      p = baixarJson('mapa/' + nome).then(function (doc) { return doc.quadrados || {}; });
+      p = baixarJson(((window.RADAR_CFG || {}).mapa || 'mapa/') + nome).then(function (doc) { return doc.quadrados || {}; });
       p.then(function () { self.baixando--; self.avisar(); },
              function () { self.baixando--; self.abertos.delete(nome); self.avisar(); });
       this.abertos.set(nome, p);

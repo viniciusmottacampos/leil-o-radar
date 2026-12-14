@@ -399,7 +399,46 @@ coluna UF da própria lista. Para rodar à mão:
 python3 coleta/processar_listas.py --brutas PASTA_OU_ARQUIVOS --repo .
 ```
 
+## Dentro do MCF Capital App
+
+O Radar também roda dentro do aplicativo da MCF (projeto do Lovable, mcfcapital.com.br), em duas
+rotas: `/radar-leiloes` (o sistema, com login) e `/radar-leiloes-landing-page` (a apresentação,
+aberta). O cabeçalho e a barra de baixo do aplicativo continuam na tela; a página do Radar entra
+numa moldura servida pelo próprio aplicativo e usa o login e o banco dele. O que está instalado lá
+fica em [`lovable/`](lovable/LEIA-ME.md).
+
+A lista da Caixa é enviada pela tela do Admin do aplicativo (`/admin/radar-leiloes`), e o resto é
+sozinho:
+
+1. `.github/workflows/lista.yml` pergunta ao aplicativo, a cada 15 minutos, se há lista esperando
+   (`coleta/fila.py`), e faz o caminho da seção seguinte sem ninguém: valida e guarda a lista
+   (`coleta/processar_listas.py`), localiza só os estados que mudaram (`geo/o_que_mudou.py`,
+   `geo/geocodificar.py`, `geo/juntar_coordenadas.py`), refaz os contornos se apareceu município
+   novo, monta os dados e confere linha a linha contra o arquivo (`coleta/conferir_publicacao.py`).
+2. `app/publicar.py` grava o que o aplicativo copia: o ramo `publicado` (`manifesto.json` e `data/`)
+   e, quando o mapa foi recortado, um ramo `mapa-<marca>`. O manifesto traz tamanho e SHA-256 de
+   cada arquivo, e a versão sai do conteúdo.
+3. A função `radar-sincronizar` do aplicativo lê o manifesto, copia o que falta, confere cada
+   arquivo e só então troca a versão no ar. O relato de cada lista (processando, publicada,
+   recusada, erro) vai para `estado.json`, no ramo `estado`, e aparece na tela do Admin.
+
+O mapa não é refeito a cada lista (`geo/cobertura.py`): são quase 200 MB que o aplicativo copia e
+que cada pessoa volta a baixar. Ele é recortado de novo quando 120 imóveis ou mais ficaram sem as
+ruas em volta, ou quando o recorte tem 7 dias e algum imóvel ficou de fora. Até lá, o imóvel novo
+num lugar ainda sem ruas aparece no ponto certo, sobre o mapa mais afastado.
+
+Lista mais antiga que a guardada é recusada, e também a que encolheu para menos da metade
+(arquivo incompleto). Se o cadastro de endereços do IBGE não responder para um estado, os imóveis
+novos dele entram com posição aproximada e são localizados na lista seguinte.
+
+Rodar à mão, em Actions > "Lista nova da Caixa" > Run workflow: `refazer` monta e publica de novo
+com o que está no repositório; `mapa` força o recorte; `ensaio` processa uma lista guardada neste
+repositório e publica em ramos `ensaio-*`, sem mexer no `main` nem no aplicativo.
+
 ## Quando chega uma lista nova
+
+Com o aplicativo, este caminho roda sozinho (seção anterior). Fica aqui o passo a passo
+à mão, que é o mesmo, e a publicação no artefato.
 
 O que entrou aparece, o que saiu some e o que continua não é repetido: o número
 do imóvel é a chave. Foi assim que a lista de 09/12/2026 entrou (21.401 imóveis:

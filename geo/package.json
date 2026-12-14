@@ -1,0 +1,11 @@
+{
+  "name": "radar-leiloes-geo",
+  "private": true,
+  "description": "Ferramentas dos contornos dos municípios (geo/malha/malha_brasil.sh). Não entram na página.",
+  "dependencies": {
+    "@turf/boolean-point-in-polygon": "7.5.1",
+    "@turf/buffer": "7.5.1",
+    "@turf/simplify": "7.5.1",
+    "mapshaper": "0.6.121"
+  }
+}
