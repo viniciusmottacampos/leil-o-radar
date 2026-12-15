@@ -105,6 +105,20 @@ jobs:
               echo "a fila do aplicativo não respondeu; fica para a próxima rodada"
             fi
           fi
+          if [ "$modo" = nada ] && [ -z "$ENSAIO_URL" ]; then
+            # imóveis que entraram sem passar pelo localizador (o IBGE estava fora do ar) não esperam a próxima
+            # lista: quando o servidor do IBGE volta a responder, a publicação é refeita com eles localizados
+            PEND=$(curl -fsS -m 30 "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/publicado/data/meta.json?t=$(date +%s)" \
+              | python3 -c "import json,sys; print(int(json.load(sys.stdin).get('sem_localizar', 0)))" 2>/dev/null || echo 0)
+            if [ "${PEND:-0}" != 0 ]; then
+              if curl -sI --connect-timeout 15 -m 25 -o /dev/null "https://ftp.ibge.gov.br/"; then
+                echo "$PEND imóveis esperando o localizador e o IBGE respondeu: refaço a publicação"
+                modo=refazer
+              else
+                echo "$PEND imóveis esperando o localizador; o IBGE ainda não responde"
+              fi
+            fi
+          fi
           echo "modo: $modo"
           echo "MODO=$modo" >> "$GITHUB_ENV"
           [ "$modo" = nada ] || echo "SEGUE=sim" >> "$GITHUB_ENV"
@@ -134,6 +148,9 @@ jobs:
           if git fetch -q --depth 1 "$ORIGEM" publicado 2>/dev/null; then
             git checkout -q FETCH_HEAD -- manifesto.json data/imoveis.json data/meta.json
             echo "TEM_PUBLICADO=sim" >> "$GITHUB_ENV"
+            if [ "$MODO" = refazer ]; then
+              echo "LISTA_ID_NO_AR=$(python3 -c "import json; print(json.load(open('manifesto.json')).get('lista_id') or '')")" >> "$GITHUB_ENV"
+            fi
             python3 -c "import json; m=json.load(open('manifesto.json')); print('publicado:', m['versao'], m.get('mapa'))"
           fi
 
@@ -215,9 +232,11 @@ jobs:
           echo "PASSO=localizar os imóveis" >> "$GITHUB_ENV"
           R="$RUNNER_TEMP/rodada"; mkdir -p "$R/coordenadas" "$R/logs" cnefe-zips
           IBGE="https://ftp.ibge.gov.br/Cadastro_Nacional_de_Enderecos_para_Fins_Estatisticos/Censo_Demografico_2022/Arquivos_CNEFE/CSV/UF"
-          baixa=(curl -fsSL --connect-timeout 25 --retry 2 --retry-delay 8 --speed-time 120 --speed-limit 30000 --max-time 2700)
-          IBGE_FORA=nao; SEM=""
+          baixa=(curl -fsSL --connect-timeout 25 --retry 2 --retry-delay 8 --speed-time 120 --speed-limit 30000 --max-time 1500)
+          IBGE_FORA=nao; SEM=""; COMECO=$(date +%s)
           for UF in $UFS; do
+            # uma hora de downloads por rodada; o que faltar fica para a seguinte (o que veio fica guardado)
+            if [ "$IBGE_FORA" = nao ] && [ $(( $(date +%s) - COMECO )) -gt 3600 ]; then IBGE_FORA=sim; echo "uma hora de downloads: o resto fica para a próxima rodada"; fi
             COD=$(python3 -c "import json,sys; print(json.load(open('geo/estados-br.json'))[sys.argv[1]]['codigo'])" "$UF")
             ZIP="cnefe-zips/${COD}_${UF}.zip"
             echo "::group::$UF"
@@ -335,6 +354,7 @@ jobs:
           PAG="$RUNNER_TEMP/pagina"; SAI="$RUNNER_TEMP/sai"; P="${PREFIXO:-}"
           args=(--data "$PAG/data" --mercado dados/mercado.json --saida "$SAI")
           [ -n "${LISTA_ID:-}" ] && args+=(--lista-id "$LISTA_ID")
+          [ -z "${LISTA_ID:-}" ] && [ -n "${LISTA_ID_NO_AR:-}" ] && args+=(--lista-id "$LISTA_ID_NO_AR")
           if [ -f "$PAG/mapa/indice.json" ]; then
             args+=(--mapa "$PAG/mapa" --ramo-mapa "${P}mapa-${MARCA}")
           else
