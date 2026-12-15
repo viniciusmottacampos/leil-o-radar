@@ -1,24 +1,26 @@
 {
   "uf": "AL",
-  "imoveis": 91,
+  "imoveis": 110,
   "precisao": {
-    "numero_proximo": 18,
-    "numero": 20,
-    "bairro": 37,
-    "logradouro": 7,
-    "municipio": 8,
+    "numero_proximo": 24,
+    "numero": 26,
+    "lote": 1,
+    "bairro": 42,
+    "logradouro": 10,
+    "municipio": 6,
     "quadra": 1
   },
   "como": {
-    "numero_proximo": 18,
-    "numero": 20,
-    "rua_inteira": 2,
+    "numero_proximo": 24,
+    "numero": 26,
+    "lote_no_bairro": 1,
     "trecho_perto_do_bairro": 2,
-    "trecho_no_bairro": 3,
+    "trecho_no_bairro": 6,
+    "rua_inteira": 2,
     "quadra_no_bairro": 1
   },
-  "enderecos_cnefe": 856324,
-  "ruas_cnefe": 14957,
-  "ruas_repetidas": 6,
+  "enderecos_cnefe": 881678,
+  "ruas_cnefe": 15417,
+  "ruas_repetidas": 8,
   "cidades_sem_codigo": {}
 }

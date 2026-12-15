@@ -1,25 +1,25 @@
 {
   "uf": "SP",
-  "imoveis": 3213,
+  "imoveis": 3625,
   "precisao": {
-    "logradouro": 401,
-    "numero": 1414,
-    "bairro": 226,
-    "quadra": 6,
-    "municipio": 277,
-    "numero_proximo": 889
+    "logradouro": 443,
+    "numero": 1577,
+    "bairro": 281,
+    "quadra": 7,
+    "municipio": 304,
+    "numero_proximo": 1013
   },
   "como": {
-    "trecho_no_bairro": 250,
-    "numero": 1414,
-    "rua_inteira": 70,
-    "quadra_na_rua": 3,
-    "trecho_perto_do_bairro": 81,
-    "numero_proximo": 889,
+    "trecho_no_bairro": 268,
+    "numero": 1577,
+    "rua_inteira": 79,
+    "quadra_na_rua": 4,
+    "trecho_perto_do_bairro": 96,
+    "numero_proximo": 1013,
     "quadra_no_bairro": 3
   },
-  "enderecos_cnefe": 19716034,
-  "ruas_cnefe": 311424,
+  "enderecos_cnefe": 19823504,
+  "ruas_cnefe": 317905,
   "ruas_repetidas": 36,
   "cidades_sem_codigo": {}
 }

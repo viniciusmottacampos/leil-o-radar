@@ -1,27 +1,27 @@
 {
   "uf": "MS",
-  "imoveis": 196,
+  "imoveis": 215,
   "precisao": {
-    "numero_proximo": 36,
+    "municipio": 3,
+    "numero_proximo": 49,
+    "bairro": 10,
     "logradouro": 24,
-    "bairro": 6,
-    "quadra": 7,
-    "numero": 120,
-    "municipio": 2,
+    "numero": 123,
+    "quadra": 5,
     "lote": 1
   },
   "como": {
-    "numero_proximo": 36,
+    "numero_proximo": 49,
     "trecho_perto_do_bairro": 5,
+    "numero": 123,
     "quadra_no_bairro": 2,
-    "numero": 120,
-    "quadra_na_rua": 5,
-    "rua_inteira": 7,
-    "trecho_no_bairro": 12,
+    "quadra_na_rua": 3,
+    "rua_inteira": 8,
+    "trecho_no_bairro": 11,
     "lote_no_bairro": 1
   },
-  "enderecos_cnefe": 927473,
-  "ruas_cnefe": 19209,
+  "enderecos_cnefe": 916493,
+  "ruas_cnefe": 18818,
   "ruas_repetidas": 3,
   "cidades_sem_codigo": {}
 }

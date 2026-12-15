@@ -1,24 +1,24 @@
 {
   "uf": "RS",
-  "imoveis": 1131,
+  "imoveis": 1291,
   "precisao": {
-    "bairro": 120,
-    "numero": 577,
-    "logradouro": 149,
-    "numero_proximo": 270,
-    "municipio": 13,
-    "quadra": 2
+    "bairro": 154,
+    "numero": 653,
+    "logradouro": 175,
+    "numero_proximo": 287,
+    "municipio": 17,
+    "quadra": 5
   },
   "como": {
-    "numero": 577,
-    "trecho_no_bairro": 107,
-    "trecho_perto_do_bairro": 27,
-    "numero_proximo": 270,
-    "rua_inteira": 15,
-    "quadra_no_bairro": 2
+    "numero": 653,
+    "trecho_no_bairro": 126,
+    "trecho_perto_do_bairro": 31,
+    "numero_proximo": 287,
+    "rua_inteira": 18,
+    "quadra_no_bairro": 5
   },
-  "enderecos_cnefe": 4522055,
-  "ruas_cnefe": 85037,
+  "enderecos_cnefe": 4580669,
+  "ruas_cnefe": 86753,
   "ruas_repetidas": 6,
   "cidades_sem_codigo": {}
 }

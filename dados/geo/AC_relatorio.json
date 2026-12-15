@@ -1,20 +1,20 @@
 {
   "uf": "AC",
-  "imoveis": 16,
+  "imoveis": 19,
   "precisao": {
     "logradouro": 11,
-    "numero_proximo": 4,
-    "numero": 1
+    "numero": 4,
+    "numero_proximo": 4
   },
   "como": {
     "rua_inteira": 4,
     "trecho_no_bairro": 5,
+    "numero": 4,
     "numero_proximo": 4,
-    "numero": 1,
     "trecho_perto_do_bairro": 2
   },
-  "enderecos_cnefe": 274624,
-  "ruas_cnefe": 5824,
+  "enderecos_cnefe": 285543,
+  "ruas_cnefe": 6155,
   "ruas_repetidas": 0,
   "cidades_sem_codigo": {}
 }
