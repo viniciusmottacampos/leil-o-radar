@@ -1,6 +1,5 @@
 numero_imovel,lat,lon,precisao,logradouro_cnefe,bairro_cnefe,numero_usado,diferenca_numero,cep,setor,enderecos_no_numero,domicilios_no_numero,nota_rua,como_casou
 10203822,-10.254407,-48.368318,bairro,ALAMEDA 12,PLANO DIRETOR SUL,,,77003310,,,,100,exata
-10281979,-9.621304,-49.156143,municipio,,,,,,,,,,
 10309339,-7.713524,-47.31854,logradouro,AVENIDA SOUSA PORTO,CENTRO,,,77770000,,,,100,exata
 1444412757578,-10.170203,-48.89385,logradouro,RUA PRINCESA ISABEL,JARDIM PAULISTA,,,77600000,,,,100,exata
 1444416071956,-10.15285,-48.311487,numero,ALAMEDA 10,LAGO NORTE,19,0,77003310,172100005000534P,2,2,100,exata
