@@ -111,6 +111,23 @@ a página lê a linha a cada 3 s; se nada muda por minutos, manda "continuar"
   de cada parte fica em `radar_estudos.<parte>.uso` e o total em `radar_estudos.uso`.
 - `GET` na função responde `{ ok, servico, versao }`, sem login: serve para conferir a instalação.
 
+### "Quero que a MCF resolva pra mim" (serviço pago)
+
+No quadro de Meus imóveis há uma coluna com esse nome, marcada como serviço pago, com a tabela de
+preços e as regras do ecossistema (o texto completo está em `docs/ecossistema-radar-mcf.md`). Soltar
+um imóvel nela abre uma confirmação; confirmado, o pedido fica gravado na linha da pessoa em
+`radar_meus_imoveis`:
+
+```
+dados.etapa = "mcf"
+dados.mcf   = { status: "pedido", pedido_em: "<ISO>", etapa_antes: "olho" | ... }
+```
+
+Tirar o imóvel da coluna grava `status: "retirado"` e `retirado_em`. Na mesma hora a página chama
+`window.__RADAR_HOSPEDE__.pedidoMcf({ imovel, titulo, onde, preco_minimo, teto, pedido_em })`, se o
+aplicativo entregar essa função: é ali (ou num gatilho do banco sobre `radar_meus_imoveis`) que o
+aplicativo manda o webhook para o CRM.
+
 ### Um estudo e uma matrícula por imóvel, para todos, a cada 90 dias
 
 - **Estudo de mercado:** `radar_config.avaliador.validade_dias = 90` (gravado em 21/12/2026). Quem abre um

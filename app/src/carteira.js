@@ -45,6 +45,7 @@
     var pago = realizado(c.it), dono = ['arrematei', 'posse', 'reforma', 'fim'].indexOf(c.it.etapa) >= 0;   // depois de arrematar, o cartão mostra o que já saiu do bolso
     var h = '<article class="q-cartao' + (c.im ? '' : ' fora') + '" draggable="true" data-id="' + f.esc(c.id) + '" data-g="' + (+c.g || 0) + '" tabindex="0" aria-label="' + f.esc(c.titulo + ', ' + c.onde) + '">';
     h += '<div class="q-capa">' + (capa ? '<img src="' + f.esc(capa.url) + '" alt="" loading="lazy">' : DESENHO[c.g] || DESENHO[0]) + '</div>';
+    if (c.it.etapa === 'mcf' && c.it.mcf && c.it.mcf.pedido_em) h += '<p class="q-mcf-status">Pedido enviado em ' + new Date(c.it.mcf.pedido_em).toLocaleDateString('pt-BR') + '. O time da MCF entra em contato.</p>';
     var vm = Ficha.vereditoDaMatricula(c.it.mat);
     h += '<div class="q-txt"><b>' + f.esc(c.titulo) + '</b><span>' + f.esc(c.onde) + '</span>' +
       (vm ? '<span class="q-mat v-' + vm + '">Matrícula: ' + Ficha.VEREDITO[vm].curto + '</span>' : '') + '</div>';
@@ -60,12 +61,40 @@
     return h + '</article>';
   }
 
+  /* "Quero que a MCF resolva pra mim": serviço pago. As regras completas estão em docs/ecossistema-radar-mcf.md. */
+  var TABELA_MCF = [
+    ['Parecer do imóvel', 'R$ 990', 'Matrícula, edital, ocupação, dívidas e lance máximo validado, em 3 dias úteis. Abatido se contratar a assessoria.'],
+    ['Arremate assistido', '4% do arremate, mínimo R$ 5.500', 'Cadastro, proposta ou lance, boletos, ITBI, contrato e registro. Só paga se arrematar.'],
+    ['Retomada amigável', 'R$ 2.900', 'Notificação e acordo de saída com o ocupante, em 30 dias.'],
+    ['Retomada judicial', 'R$ 5.900, custas à parte', 'Ação de imissão na posse até a troca da fechadura. Os R$ 2.900 da amigável são abatidos.'],
+    ['Chave na mão', '6% do arremate, mínimo R$ 9.500', 'Parecer, arremate e retomada com um só responsável. Nunca passa do arremate assistido mais R$ 4.900.'],
+    ['Reforma', '15% sobre a obra', 'Orçamento, compra, equipe e medições com fotos.'],
+    ['Venda ou locação', 'Corretagem da praça', 'Só no fechamento.']
+  ];
+  var REGRAS_MCF = [
+    'Você nunca paga duas vezes pela mesma etapa e só paga percentual se arrematar.',
+    'O lance nunca passa do teto do parecer sem a sua autorização por escrito.',
+    'A base do percentual é o valor do arremate, nunca o da avaliação.',
+    'A retomada começa sempre pela via amigável.',
+    'Fora dos preços: comissão do leiloeiro, ITBI, cartório, custas, o que for pago ao ocupante e as dívidas do imóvel.',
+    'A parte jurídica é feita por escritório de advocacia parceiro, contratado direto por você.',
+    'A assessoria é de meio: não há garantia de arremate, de prazo judicial nem de valor de venda.'
+  ];
+  function htmlServicoMcf() {
+    return '<div class="q-mcf-box"><p class="q-mcf-pago">Serviço pago</p><p>Solte aqui o imóvel e o time da MCF assume: parecer, lance, papelada, desocupação, reforma e venda ou aluguel. Você contrata só as etapas que quiser.</p>' +
+      '<details class="q-mcf-regras"><summary>Preços e regras</summary><dl>' + TABELA_MCF.map(function (t) { return '<div><dt>' + t[0] + '</dt><dd class="q-mcf-preco">' + t[1] + '</dd><dd>' + t[2] + '</dd></div>'; }).join('') + '</dl>' +
+      '<ul>' + REGRAS_MCF.map(function (r) { return '<li>' + r + '</li>'; }).join('') + '</ul><p class="q-mcf-pe">Tabela para parceiro MCF com assinatura ativa do Radar. Cada imóvel tem contrato próprio.</p></details></div>';
+  }
+
   function htmlQuadro(todos) {
     var cols = ETAPAS.filter(function (e) { return !e.arquivo || verArquivo; });
     return '<div class="q-colunas" id="q-colunas">' + cols.map(function (e) {
       var meus = todos.filter(function (c) { return c.it.etapa === e.k; });
       var soma = meus.reduce(function (a, c) { return a + (c.it.teto || c.p || 0); }, 0);
       // coluna sem imóvel fica estreita, para o quadro inteiro caber na tela; continua aceitando um cartão solto nela
+      if (e.mcf) return '<section class="q-coluna q-mcf" data-etapa="' + e.k + '" aria-label="' + e.nome + '">' +
+        '<header><h3><span>' + e.nome + '</span><small class="num">' + meus.length + '</small></h3></header>' + htmlServicoMcf() +
+        '<div class="q-pilha">' + (meus.map(htmlCartao).join('') || '<p class="q-vaga">Solte o imóvel aqui</p>') + '</div></section>';
       return '<section class="q-coluna' + (e.k === 'arrematei' ? ' virada' : '') + (meus.length ? '' : ' vazia') + '" data-etapa="' + e.k + '" aria-label="' + e.nome + '" title="' + f.esc(e.frase) + '">' +
         '<header><h3><span>' + e.nome + '</span><small class="num">' + meus.length + '</small></h3>' + (meus.length ? '<p>' + f.curto(soma) + ' em jogo</p>' : '') + '</header>' +
         '<div class="q-pilha">' + (meus.map(htmlCartao).join('') || '<p class="q-vaga">Solte aqui</p>') + '</div></section>';
@@ -118,11 +147,42 @@
   }
   function mostrar() { cancelAnimationFrame(pedido); pedido = requestAnimationFrame(desenhar); }
 
+  /* Pedir para a MCF resolver: confirma que é serviço pago, grava o pedido no imóvel (é o que o CRM lê) e avisa o aplicativo. */
+  function pedirMcf(id, depois) {
+    var it = Nuvem.item(id) || {}, c = cartoes().filter(function (x) { return x.id === id; })[0];
+    var fundo = document.createElement('div');
+    fundo.className = 'q-modal';
+    fundo.innerHTML = '<div class="q-modal-caixa" role="dialog" aria-modal="true" aria-labelledby="q-modal-t"><h3 id="q-modal-t">Quero que a MCF resolva pra mim</h3>' +
+      '<p>' + (c ? '<b>' + f.esc(c.titulo) + '</b>, ' + f.esc(c.onde) + '. ' : '') + 'Este é um serviço pago. O time da MCF recebe o pedido, entra em contato e monta com você o que entra: parecer, arremate, retomada, reforma e venda ou aluguel, cada um com o preço da tabela.</p>' +
+      '<p class="q-modal-pe">Nada é cobrado agora. O valor só é combinado no contrato do imóvel.</p>' +
+      '<div class="q-modal-botoes"><button type="button" class="botao" data-q="sim">Pedir para a MCF</button><button type="button" class="botao sec" data-q="nao">Agora não</button></div></div>';
+    document.body.appendChild(fundo);
+    var fechar = function () { fundo.remove(); document.removeEventListener('keydown', tecla); };
+    var tecla = function (e) { if (e.key === 'Escape') fechar(); };
+    document.addEventListener('keydown', tecla);
+    fundo.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('[data-q]');
+      if (e.target === fundo || (b && b.getAttribute('data-q') === 'nao')) { fechar(); mostrar(); return; }
+      if (!b) return;
+      var pedido = { pedido_em: new Date().toISOString(), etapa_antes: it.etapa || 'olho', status: 'pedido' };
+      chegou = id;
+      Nuvem.gravar(id, { etapa: 'mcf', mcf: pedido });
+      if (window.RADAR_CFG && RADAR_CFG.avisarMcf) RADAR_CFG.avisarMcf({ imovel: id, titulo: c ? c.titulo : '', onde: c ? c.onde : '', preco_minimo: c ? c.p : null, teto: it.teto || null, pedido_em: pedido.pedido_em });
+      fechar();
+      I.avisar('Pedido enviado. O time da MCF entra em contato.');
+      I.marcarSeguidos();
+      if (depois) depois();
+    });
+    setTimeout(function () { var b = fundo.querySelector('[data-q="sim"]'); if (b) b.focus(); }, 0);
+  }
+
   function mover(id, etapa) {
     var it = Nuvem.item(id);
     if (!it || it.etapa === etapa) return;
+    if (etapa === 'mcf') { pedirMcf(id); return; }
     chegou = id;
-    Nuvem.gravar(id, { etapa: etapa });
+    // saindo do pedido à MCF: fica registrado, para o time ver no CRM que a pessoa retirou
+    Nuvem.gravar(id, it.etapa === 'mcf' && it.mcf ? { etapa: etapa, mcf: Object.assign({}, it.mcf, { status: 'retirado', retirado_em: new Date().toISOString() }) } : { etapa: etapa });
     var e = ETAPAS.filter(function (x) { return x.k === etapa; })[0];
     I.avisar('Foi para ' + (e ? e.nome : etapa));
     I.marcarSeguidos();
@@ -209,6 +269,6 @@
     Nuvem.aoMudar(function () { if (E.tela === 'quadro') mostrar(); });
   }
 
-  window.Carteira = { mostrar: mostrar, cartoes: function () { return cartoes(); } };
+  window.Carteira = { mostrar: mostrar, cartoes: function () { return cartoes(); }, pedirMcf: function (id, depois) { pedirMcf(id, depois); } };
   Radar.quando(function (api) { I = api.i; E = I.E; f = I.fmt; ligar(); if (E.tela === 'quadro') mostrar(); });
 })();

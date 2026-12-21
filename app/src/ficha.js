@@ -28,6 +28,7 @@
   var ETAPAS = [
     { k: 'olho', nome: 'De olho', frase: 'Chamou a atenção. Falta olhar a fundo.' },
     { k: 'analise', nome: 'Analisando', frase: 'Lendo matrícula e regras, levantando dívidas.' },
+    { k: 'mcf', nome: 'Quero que a MCF resolva pra mim', frase: 'Serviço pago: a MCF e o escritório parceiro cuidam do imóvel, do parecer à chave na mão.', mcf: true },
     { k: 'lance', nome: 'Lance dado', frase: 'Proposta feita ou lance registrado.' },
     { k: 'arrematei', nome: 'Arrematei', frase: 'Venci. Falta pagar e assinar.' },
     { k: 'posse', nome: 'Papelada e posse', frase: 'ITBI, registro e desocupação.' },
@@ -2040,7 +2041,10 @@
       if (!im) return;
       if (alvo.id === 'ia-arquivo') { lerMatricula(alvo.files); alvo.value = ''; return; }
       if (alvo.id === 'foto-arquivo') { enviarFotos(alvo.files); alvo.value = ''; return; }
-      if (alvo.id === 'etapa') { guardar({ etapa: alvo.value }); I.marcarSeguidos(); pintar(false); return; }
+      if (alvo.id === 'etapa') {
+        if (alvo.value === 'mcf' && window.Carteira && Carteira.pedirMcf) { var antes = dados().etapa; alvo.value = antes || 'olho'; Carteira.pedirMcf(F.im.i, function () { pintar(false); }); return; }
+        guardar({ etapa: alvo.value }); I.marcarSeguidos(); pintar(false); return;
+      }
       if ((k = alvo.getAttribute('data-feito'))) {
         var lista = Object.assign({}, dados().lista || {}); if (alvo.checked) lista[k] = true; else delete lista[k];
         guardar({ lista: lista }); pintar(false); return;

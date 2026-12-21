@@ -28,7 +28,10 @@
     vista: H.vista === 'inicio' ? 'inicio' : 'radar',
     data: H.dados.data, mapa: H.dados.mapa, gz: Array.isArray(H.dados.gz) ? H.dados.gz : [],
     foto: function (id) { return H.dados.fotos + encodeURIComponent(id); },
-    trocar: function (vista, hash) { try { H.navegar(vista, hash || ''); } catch (e) { /* o aplicativo não respondeu */ } }
+    trocar: function (vista, hash) { try { H.navegar(vista, hash || ''); } catch (e) { /* o aplicativo não respondeu */ } },
+    // pedido "Quero que a MCF resolva pra mim": fica gravado em radar_meus_imoveis (dados.etapa = 'mcf', dados.mcf) e,
+    // se o aplicativo entregar H.pedidoMcf, ele é avisado na hora (é ali que o aplicativo dispara o webhook do CRM)
+    avisarMcf: function (pedido) { try { if (typeof H.pedidoMcf === 'function') H.pedidoMcf(pedido); } catch (e) { /* o aplicativo não respondeu */ } }
   };
 
   function copia(v) { return JSON.parse(JSON.stringify(v)); }

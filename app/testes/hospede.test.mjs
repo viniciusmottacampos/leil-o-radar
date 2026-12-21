@@ -25,7 +25,7 @@ const APP = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><titl
   window.__navegou = [];
   window.__RADAR_HOSPEDE__ = { versao: 1, vista: P.get('vista') || 'radar', supabase: window.__sb, usuario: window.__eu,
     dados: { data: '/fora/data/', mapa: '/fora/mapa/', fotos: '/fora/fotos/', gz: P.get('gz') === '0' ? [] : ['data/imoveis.json', 'data/malha.json'] },
-    navegar: function (v, h) { window.__navegou.push([v, h]); } };
+    navegar: function (v, h) { window.__navegou.push([v, h]); }, pedidoMcf: function (p) { (window.__mcf = window.__mcf || []).push(p); } };
   var f = document.createElement('iframe'); f.id = 'radar'; f.src = '/radar/index.html' + location.hash;
   document.getElementById('meio').appendChild(f);
 </script></body></html>`;
@@ -181,6 +181,34 @@ await espera(1700);
 r = await quadro.evaluate(id => ({ S: window.Nuvem.estado().onde, nota: window.Nuvem.item(id).nota }), ID);
 confere(r.S === 'navegador' && r.nota === 'sem permissão', 'se a gravação na conta é recusada, a anotação continua valendo neste navegador', r);
 await pg.close();
+// "Quero que a MCF resolva pra mim": a coluna mostra que é pago e as regras; soltar o imóvel pede confirmação, grava o pedido e avisa o aplicativo
+({ pg, quadro } = await abrir('?vista=radar&usuario=comum', '#meus-imoveis', { semente: `function (s) { s.tabelas().radar_meus_imoveis.push({ user_id: '${COMUM}', imovel_id: '${ID}', dados: { etapa: 'olho', em: 5 }, atualizado_em: 'x' }); }` }));
+await espera(2500);
+r = await quadro.evaluate(() => { const c = document.querySelector('.q-coluna.q-mcf'); return c ? c.textContent : ''; });
+confere(/Quero que a MCF resolva pra mim/.test(r) && /Serviço pago/.test(r) && /Arremate assistido4% do arremate, mínimo R\$ 5\.500|Arremate assistido.*4% do arremate, mínimo R\$ 5\.500/.test(r) && /só paga percentual se arrematar/.test(r) && /Solte o imóvel aqui/.test(r),
+  'o quadro tem a coluna "Quero que a MCF resolva pra mim", marcada como serviço pago, com preços e regras', r.slice(0, 300));
+await quadro.evaluate(() => { const d = document.querySelector('.q-mcf-regras'); if (d) d.open = true; }); await espera(300); await pg.screenshot({ path: '/tmp/est-20-mcf-coluna.png' });
+await quadro.evaluate(id => { const sel = document.querySelector('select[data-mover="' + id + '"]'); sel.value = 'mcf'; sel.dispatchEvent(new Event('change', { bubbles: true })); }, ID);
+await espera(300);
+r = await quadro.evaluate(() => ({ modal: (document.querySelector('.q-modal') || {}).textContent || '' }));
+await pg.screenshot({ path: '/tmp/est-21-mcf-confirma.png' });
+confere(/Este é um serviço pago/.test(r.modal) && /Nada é cobrado agora/.test(r.modal), 'antes de mandar, a página avisa que é serviço pago', r.modal);
+await quadro.evaluate(() => document.querySelector('.q-modal [data-q="sim"]').click());
+await espera(1800);
+e = await estado(pg);
+r = await quadro.evaluate(() => ({ col: (document.querySelector('.q-coluna.q-mcf') || {}).textContent || '' }));
+const avisos = await pg.evaluate(() => window.__mcf || []);
+const linhaMcf = e.meus.find(l => l.user_id === COMUM && l.imovel_id === ID);
+confere(linhaMcf && linhaMcf.dados.etapa === 'mcf' && linhaMcf.dados.mcf.status === 'pedido' && linhaMcf.dados.mcf.etapa_antes === 'olho' && /^\d{4}-/.test(linhaMcf.dados.mcf.pedido_em) &&
+  avisos.length === 1 && avisos[0].imovel === ID && /Pedido enviado em/.test(r.col),
+  'o pedido fica gravado no imóvel (etapa mcf, data e etapa de antes) e o aplicativo é avisado na hora', { linha: linhaMcf && linhaMcf.dados, avisos });
+await quadro.evaluate(id => { const sel = document.querySelector('select[data-mover="' + id + '"]'); sel.value = 'analise'; sel.dispatchEvent(new Event('change', { bubbles: true })); }, ID);
+await espera(1800);
+e = await estado(pg);
+const retirado = e.meus.find(l => l.user_id === COMUM && l.imovel_id === ID);
+confere(retirado.dados.etapa === 'analise' && retirado.dados.mcf.status === 'retirado' && retirado.dados.mcf.retirado_em, 'tirar o imóvel da coluna fica registrado como retirado', retirado.dados);
+await pg.close();
+
 // outra pessoa abre um imóvel com matrícula já analisada: vê a análise, não paga outra, e a pendência grave entra na nota
 ({ pg, quadro } = await abrir('?vista=radar&usuario=comum', '#imovel-' + ID, { semente: `function (s) { s.tabelas().radar_imovel_dados.push({ colecao: 'matricula', imovel_id: '${ID}', dados: { confere: true, veredito: 'grave', resumo: 'Análise de outra pessoa.', onus: [{ tipo: 'indisponibilidade de bens', situacao: 'ativo', quem: 'Justiça do Trabalho', ato: 'AV-9', valor: '', data: '', obs: '' }], legivel: 'boa', em: Date.now() - 864e5, compartilhada_em: new Date(Date.now() - 10 * 864e5).toISOString() } }); }` }));
 await espera(2500);

@@ -622,3 +622,30 @@ i.lucro { background: var(--verde); }
 
 /* análise de matrícula que vale para todos */
 .ia-comum { margin: 0 0 12px; padding: 9px 12px; border-radius: 10px; background: var(--papel-2); font-size: 13px; line-height: 1.38; color: var(--tinta-2); }
+
+/* "Quero que a MCF resolva pra mim": coluna de serviço pago no quadro */
+.q-coluna.q-mcf { flex: 1 0 268px; max-width: 320px; background: #000; color: #f5f5f7; }
+.q-coluna.q-mcf h3 small { color: #a1a1a6; }
+.q-coluna.q-mcf.alvo { box-shadow: inset 0 0 0 2px var(--verde); background: #111; }
+.q-mcf-box { margin: 0 4px 10px; font-size: 13px; line-height: 1.38; color: #d2d2d7; }
+.q-mcf-box p { margin: 0 0 8px; }
+.q-mcf-pago { display: inline-block; padding: 2px 9px 3px; border-radius: 980px; background: var(--verde); color: #000; font-weight: 600; font-size: 12px; }
+.q-mcf-regras summary { cursor: pointer; color: var(--verde); font-weight: 600; }
+.q-mcf-regras dl { margin: 8px 0; font-size: 12px; line-height: 1.33; }
+.q-mcf-regras dl > div { padding: 7px 0; border-top: 1px solid #333; }
+.q-mcf-regras dt { font-weight: 600; color: #f5f5f7; }
+.q-mcf-regras dd { margin: 2px 0 0; color: #a1a1a6; }
+.q-mcf-regras dd.q-mcf-preco { color: var(--verde); font-weight: 600; }
+.q-mcf-regras ul { margin: 6px 0 0; padding-left: 16px; font-size: 12px; }
+.q-mcf-regras li { margin-bottom: 4px; }
+.q-mcf-pe { font-size: 11px; color: #86868b; margin-top: 8px !important; }
+.q-coluna.q-mcf .q-vaga { color: #a1a1a6; border-color: #333; }
+.q-mcf-status { margin: 6px 10px 0; font-size: 12px; line-height: 1.33; color: var(--verde-tinta); font-weight: 600; }
+.q-modal { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, .55); }
+.q-modal-caixa { width: 100%; max-width: 440px; background: #fff; color: var(--tinta); border-radius: 18px; padding: 22px 22px 18px; box-shadow: 0 20px 60px rgba(0, 0, 0, .35); }
+.q-modal-caixa h3 { margin: 0 0 10px; font-size: 19px; line-height: 1.2; }
+.q-modal-caixa p { margin: 0 0 10px; font-size: 14px; line-height: 1.43; color: var(--tinta-2); }
+.q-modal-caixa p b { color: var(--tinta); }
+.q-modal-pe { font-size: 13px !important; }
+.q-modal-botoes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.q-coluna.q-mcf { max-height: 100%; overflow-y: auto; }
