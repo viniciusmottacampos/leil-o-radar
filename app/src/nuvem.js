@@ -73,7 +73,7 @@
       fora.user = r[0]; fora.db = r[1]; fora.assets = r[2]; fora.sample = r[3];
       if (r[4] && typeof r[4].pedir === 'function' && typeof r[4].ultimo === 'function') {
         fora.estudo = r[4];
-        Promise.resolve(r[4].regras()).then(function (g) { S.estudo = g || null; avisarEstudo(null); }, function () { S.estudo = null; });
+        Promise.resolve(r[4].regras()).then(function (g) { S.estudo = g || null; avisarEstudo(null); if (S.estudo) carregarIndiceDeEstudos(); }, function () { S.estudo = null; });
       }
       S.fotos = !!(r[1] && r[2]);
       S.ia = typeof r[3] === 'function';
@@ -136,6 +136,27 @@
   /* ---------- estudo de mercado: um por imóvel, feito por agentes do aplicativo e lido por todos. A página pede,
      acompanha enquanto roda (uma olhada a cada 3 s) e, se o estudo parar no meio, manda continuar. */
   var estudos = new Map();                        // id -> linha do estudo | null (não há); sem a chave: ainda não lido
+  var indiceEstudos = new Map();                  // id -> o estudo terminado mais novo, só com o resultado (para a lista e o mapa)
+  function terminado(l) { return !!l && (l.status === 'pronto' || l.status === 'parcial'); }
+  /* A lista dos estudos terminados chega uma vez, logo depois das regras. Avisa com '*'. */
+  function carregarIndiceDeEstudos() {
+    if (!fora.estudo || !fora.estudo.indice) return;
+    comPrazo(Promise.resolve(fora.estudo.indice()), 12000).then(function (linhas) {
+      (linhas || []).forEach(function (l) {                      // vêm do mais novo para o mais velho: fica o primeiro terminado de cada imóvel
+        var id = l && String(l.imovel_id || '');
+        if (id && !indiceEstudos.has(id) && terminado(l)) indiceEstudos.set(id, l);
+      });
+      anotar('estudos de mercado terminados: ' + indiceEstudos.size);
+      if (indiceEstudos.size) avisarEstudo('*');
+    }).catch(function () { /* sem a lista, o estudo de cada imóvel aparece quando a ficha dele abre */ });
+  }
+  /* O estudo terminado que vale para as contas: a linha inteira, se a ficha já leu; senão, o resumo da lista.
+     Enquanto um estudo novo roda, continua valendo o anterior. */
+  function estudoPronto(id) {
+    id = String(id);
+    var l = estudos.get(id);
+    return terminado(l) ? l : indiceEstudos.get(id) || null;
+  }
   var ouvintesDoEstudo = [], rondas = new Map();  // rondas: id -> { relogio, desde, empurrou }
   var PASSO_ESTUDO = 3000, RONDA_MAXIMA = 15 * 60 * 1000, SEM_NOVIDADE = 200 * 1000, SEM_COMECAR = 25 * 1000, ENTRE_EMPURROES = 45 * 1000;
   function avisarEstudo(id) { ouvintesDoEstudo.slice().forEach(function (f) { try { f(id); } catch (e) { /* um ouvinte com defeito não para os outros */ } }); }
@@ -159,6 +180,7 @@
           estudos.set(id, l || null);
           if (!l || l.status !== 'rodando') {
             pararRonda(id);
+            if (terminado(l)) indiceEstudos.set(id, l);
             if (l && l.venda && l.venda.st === 'ok') { mercados.delete(id); buscarMercado(id); }     // os anúncios do estudo entram no Preço de mercado
             return avisarEstudo(id);
           }
@@ -177,6 +199,7 @@
     if (estudos.has(id) && !deNovo) { if ((estudos.get(id) || {}).status === 'rodando') rondar(id); return Promise.resolve(estudos.get(id)); }
     return comPrazo(fora.estudo.ultimo(id), 12000).then(function (l) {
       estudos.set(id, l || null);
+      if (terminado(l)) indiceEstudos.set(id, l);
       if (l && l.status === 'rodando') rondar(id);
       avisarEstudo(id);
       return l || null;
@@ -272,7 +295,7 @@
     mercado: function (id) { return mercados.get(String(id)); },
     buscarMercado: buscarMercado, arrumarMercado: arrumarMercado,
     /* O estudo de mercado do imóvel: undefined enquanto não foi lido, null se não há, ou a linha do estudo. */
-    estudoDe: function (id) { return estudos.get(String(id)); },
+    estudoDe: function (id) { return estudos.get(String(id)); }, estudoPronto: estudoPronto,
     buscarEstudo: buscarEstudo, pedirEstudo: pedirEstudo,
     aoMudarEstudo: function (f) { ouvintesDoEstudo.push(f); },
     /* Grava (ou, com null, apaga) a posição que vale para todos. Só quem edita a página consegue. */

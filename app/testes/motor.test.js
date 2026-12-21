@@ -156,4 +156,62 @@ imoveis.forEach(im => { const v = Motor.detalhar(im, prem, ctx).vocacao[0]; voc[
 console.log('vocação principal', voc);
 const ex = imoveis.map(im => ({ im, d: Motor.detalhar(im, prem, ctx) })).sort((a, b) => b.d.resumo.nota - a.d.resumo.nota).slice(0, 3);
 for (const { im, d } of ex) console.log(im.i, meta.cidades[im.c], im.b, 'p', im.p, 'vr', im.vr, 'total', Math.round(d.noMinimo.total), 'nota', d.resumo.nota, 'eco', (100 * d.resumo.ecoPct).toFixed(1) + '%', 'tetoM', Math.round(d.tetoMorar), 'tetoI', Math.round(d.tetoInvestir), 'aluguel', Math.round(d.aluguel ? d.aluguel.valor : 0), d.aluguel && d.aluguel.metodo);
+// 9. Com estudo de mercado: o valor de comparação, o aluguel e a temporada passam a ser os do estudo, a nota vira
+//    a nota final (com a matrícula) e cada uso tem o seu teto de lance.
+{
+  const apto = imoveis.find(im => im.g === 0 && im.ar > 40 && im.ar < 90 && im.p > 60000 && im.p < 200000 && im.vr > im.p * 1.6 && !ctx.modLeiloeiro[im.m]);
+  assert(apto, 'não achei apartamento para o ensaio do estudo');
+  const antes = Motor.resumir(apto, prem, ctx), vr0 = apto.vr;
+  assert(antes.final === null, 'sem estudo não há nota final');
+  const valor = Math.round(apto.p * 1.8), mensal = Math.round(valor * 0.0065);
+  const es = { em: Date.UTC(2026, 11, 20), nota: 51, grau: 'C', leitura: 'cautela', venda: { min: valor * 0.85, provavel: valor, max: valor * 1.15 }, aluguel: { min: mensal * 0.85, provavel: mensal, max: mensal * 1.15 },
+    partes: { venda: 63, aluguel: 53, bairro: 42, mercado: 42, investimento: 49 }, temporada: { cabe: false, receita: 0, diaria: 0, ocupacao: 0 }, cond: 500, iptu: 600 };
+  const im = Object.assign(Object.create(apto), { es, vr: valor });
+  const r = Motor.resumir(im, prem, ctx), d = Motor.detalhar(im, prem, ctx);
+  assert(r.final && r.final.provisoria && r.final.itens.length === 7 && perto(r.final.pesos, 100), 'nota final com as sete partes e provisória sem a matrícula');
+  assert(r.nota >= 0 && r.nota <= 100 && d.final.nota === r.nota && d.veredito.texto, 'nota final de 0 a 100, igual na ficha e na lista');
+  // a mão: as sete partes pelos pesos
+  const preco = Math.max(0, Math.min(1, r.ecoPct / 0.4)), renda = Math.max(0, Math.min(1, mensal * 12 / r.total / 0.09));
+  const facil = antes.partes.facilidade, aMaoFinal = Math.round(35 * preco + 15 * renda + 15 * 0.42 + 10 * 0.63 + 5 * 0.42 + 15 * 0.5 + 5 * facil);
+  assert(r.final.travas.length ? r.nota <= aMaoFinal : r.nota === aMaoFinal, `nota final refeita à mão: ${r.nota} x ${aMaoFinal}`);
+  const limpa = Motor.resumir(im, prem, ctx, { mat: 'limpa' }), atencao = Motor.resumir(im, prem, ctx, { mat: 'atencao' }), grave = Motor.resumir(im, prem, ctx, { mat: 'grave' });
+  assert(limpa.nota >= r.nota && !limpa.final.provisoria && atencao.nota === r.nota && !atencao.final.provisoria, 'matrícula limpa sobe a nota; "atenção" pesa o mesmo que não analisada');
+  assert(grave.nota <= Motor.TRAVA_GRAVE && grave.final.travas.includes('matricula'), 'matrícula grave trava a nota final');
+  assert(Motor.resumir(apto, prem, ctx, { mat: 'grave' }).nota <= Motor.TRAVA_GRAVE && Motor.resumir(apto, prem, ctx, { mat: 'limpa' }).nota === antes.nota, 'sem estudo, só a pendência grave mexe na nota');
+  // valor de mercado acima do gasto total por pouco, ou abaixo: as travas de sempre
+  const caro = Object.assign(Object.create(apto), { es: Object.assign({}, es, { venda: { min: apto.p * 0.9, provavel: apto.p, max: apto.p * 1.1 } }), vr: apto.p });
+  assert(Motor.resumir(caro, prem, ctx).nota <= Motor.TRAVA_ACIMA && Motor.detalhar(caro, prem, ctx).veredito.texto === 'Acima do valor de mercado', 'gasto acima do valor de mercado trava a nota');
+  // aluguel e temporada do estudo
+  const al = Motor.aluguel(im, ctx);
+  assert(al.metodo === 'estudo' && al.valor === mensal && al.base.mes === 'dez/2026', 'o aluguel vem do estudo');
+  assert(Motor.temporada(im, prem, ctx).nivel === 0, 'o estudo diz que temporada não cabe');
+  const usos = Motor.usos(im, prem, ctx, {});
+  assert(usos.map(u => u.chave).join() === 'revender,alugar,morar', 'usos de um apartamento sem temporada: ' + usos.map(u => u.chave));
+  for (const u of usos) {
+    assert(u.teto >= 0 && u.bate === (u.teto >= im.p), 'teto e "fecha pelo mínimo" coerentes em ' + u.chave);
+    if (u.teto > 1) {
+      const noTeto = Motor.viabilidade(im, prem, ctx, { cenario: u.chave, lance: u.teto }), acima = Motor.viabilidade(im, prem, ctx, { cenario: u.chave, lance: u.teto * 1.02 });
+      if (u.chave === 'revender') assert(noTeto.roi >= prem.margem / 100 - 1e-4 && acima.roi < prem.margem / 100, 'teto de revender é o último lance que bate a margem');
+      if (u.chave === 'alugar') assert(noTeto.yieldOnCost >= prem.metaAluguel / 100 - 1e-4 && acima.yieldOnCost < prem.metaAluguel / 100, 'teto de alugar é o último lance que bate a meta');
+      if (u.chave === 'morar') assert(noTeto.aquisicao <= valor + 1 && acima.aquisicao > valor, 'teto de morar é o último lance sem pagar mais do que vale');
+    }
+  }
+  const comTemporada = Object.assign(Object.create(apto), { es: Object.assign({}, es, { temporada: { cabe: true, receita: 0, diaria: 200, ocupacao: 50 } }), vr: valor });
+  const tp = Motor.temporada(comTemporada, prem, ctx);
+  assert(tp.nivel === 2 && tp.doEstudo && perto(tp.brutoMes, 3000) && Motor.usos(comTemporada, prem, ctx, {}).some(u => u.chave === 'temporada'), 'temporada do estudo: diária vezes ocupação');
+  assert(apto.vr === vr0 && !apto.es, 'o ensaio não mexeu no imóvel da lista');
+  // o veredito da matrícula
+  assert(Motor.vereditoMatricula(null) === '' && Motor.vereditoMatricula({ confere: false, veredito: 'limpa' }) === '', 'sem análise, ou arquivo de outro imóvel: sem veredito');
+  assert(Motor.vereditoMatricula({ veredito: 'limpa', onus: [{ situacao: 'ativo' }] }) === 'atencao' && Motor.vereditoMatricula({ veredito: 'limpa', onus: [{ situacao: 'cancelado' }], legivel: 'boa' }) === 'limpa' &&
+    Motor.vereditoMatricula({ veredito: 'grave' }) === 'grave' && Motor.vereditoMatricula({ onus: [] }) === 'limpa', 'veredito da matrícula corrigido pelo que a leitura mostra');
+  // o caso real de 20/12: apartamento de 56,75 m² em São Gonçalo, lance de R$ 80.223, estudo em R$ 145 mil e R$ 950 de aluguel
+  const sg = imoveis.find(x => meta.cidades[x.c] === 'São Gonçalo' && x.g === 0 && !ctx.modLeiloeiro[x.m] && x.f);
+  if (sg) {
+    const real = Object.assign(Object.create(sg), { p: 80223.19, a: 208000, ar: 56.75, ap: 56.75, at: 0, vr: 145000,
+      es: { em: Date.UTC(2026, 11, 21), nota: 51, venda: { min: 120000, provavel: 145000, max: 170000 }, aluguel: { min: 800, provavel: 950, max: 1100 }, partes: { venda: 63, aluguel: 53, bairro: 42, mercado: 42, investimento: 49 } } });
+    const rr = Motor.resumir(real, prem, ctx), uu = Motor.usos(real, prem, ctx, {});
+    console.log('caso real: gasto', Math.round(rr.total), 'desconto real', (100 * rr.ecoPct).toFixed(1) + '%', 'nota final', rr.nota, '| tetos', uu.map(u => u.chave + ' ' + Math.round(u.teto) + (u.bate ? '' : ' (não fecha)')).join(', '));
+    assert(perto(rr.total, 80223.19 * 1.04 + 400 * 56.75 + 6000, 1) && rr.nota >= 55 && rr.nota <= 70, 'caso real fora do esperado: ' + rr.nota);
+  }
+}
 console.log('ok');

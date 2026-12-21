@@ -221,6 +221,7 @@
         // Daqui para baixo nada pode derrubar a lista, que já está funcionando.
         try { ligarExtras(); abrirPeloEndereco(); marcarSeguidos(); } catch (e) { anotar('extras: ' + (e && e.message)); }
         try {
+          if (window.Nuvem && Nuvem.aoMudarEstudo) { Nuvem.aoMudarEstudo(estudoMudou); if (aplicarEstudos()) aplicarFiltros(); }
           if (window.Nuvem) Nuvem.aoMudar(function (id) {
             var moveu = aplicarPosicoes();
             if (id !== null) { if (moveu) posicaoMudou(); return; }
@@ -323,22 +324,82 @@
 
   /* As premissas valem para todos. A dívida que a pessoa informou na ficha vale só para aquele imóvel. */
   function premDe(im) {
-    var it = window.Nuvem && Nuvem.item(im.i), dv = it && it.div;
-    if (!dv || (dv.iptu == null && dv.cond == null)) return E.prem;
+    var it = window.Nuvem && Nuvem.item(im.i), dv = it && it.div, temDivida = !!dv && (dv.iptu != null || dv.cond != null);
+    // o estudo de mercado traz o condomínio e o IPTU de um imóvel assim: valem como custo do mês parado,
+    // a não ser que a pessoa já tenha mudado essa premissa
+    var doEstudo = im.es && im.es.cond > 0 && E.prem.custoMensal === Motor.PADRAO.custoMensal ? Math.max(150, Math.round(im.es.cond + (im.es.iptu > 0 ? im.es.iptu / 12 : 0))) : 0;
+    if (!temDivida && !doEstudo) return E.prem;
     var p = Object.assign({}, E.prem);
-    p.dividas = Motor.dividas(im, E.ctx, dv).comprador;
+    if (temDivida) p.dividas = Motor.dividas(im, E.ctx, dv).comprador;
+    if (doEstudo) p.custoMensal = doEstudo;
     return p;
   }
+  /* O que entra na nota além da lista e das premissas: a matrícula que a pessoa analisou. */
+  function extraDe(im) {
+    var it = window.Nuvem && Nuvem.item(im.i);
+    return it && it.mat ? { mat: Motor.vereditoMatricula(it.mat) } : null;
+  }
   function recalcularUm(im) {
-    var r = Motor.resumir(im, premDe(im), E.ctx);
+    var r = Motor.resumir(im, premDe(im), E.ctx, extraDe(im));
     im.nota = r.nota; im.ecoPct = r.ecoPct; im.total = r.total;
   }
   function recalcular() {
     var ctx = E.ctx, comDados = window.Nuvem ? Nuvem.todos().length : 0;
     E.imoveis.forEach(function (im) {
-      var r = Motor.resumir(im, comDados ? premDe(im) : E.prem, ctx);
+      var meu = comDados || im.es;
+      var r = Motor.resumir(im, meu ? premDe(im) : E.prem, ctx, meu ? extraDe(im) : null);
       im.nota = r.nota; im.ecoPct = r.ecoPct; im.total = r.total;
     });
+  }
+
+  /* ---------- estudo de mercado. Quando o imóvel tem estudo terminado, o valor de comparação deixa de ser o da lista
+     da Caixa e passa a ser o que os agentes acharam: a nota, o desconto, os tetos e a conta inteira saem dele.
+     im.vr0 guarda o valor de referência da lista; im.es, o resumo do estudo que as contas usam. */
+  function faixaDoEstudo(v, minimo) {
+    if (!v || typeof v.provavel !== 'number' || !(v.provavel >= minimo) || !(v.provavel < 1e9)) return null;
+    return { min: v.min > 0 && v.min <= v.provavel ? v.min : v.provavel, provavel: v.provavel, max: v.max >= v.provavel && v.max < 1e9 ? v.max : v.provavel };
+  }
+  function baseDoEstudo(l) {
+    var r = (l && l.resultado) || {}, P = r.partes || {}, t = Date.parse(l.terminado_em || l.criado_em || '');
+    var positivo = function (v) { return typeof v === 'number' && isFinite(v) && v > 0 ? v : 0; };
+    var notaDa = function (a) { var x = P[a]; return x && x.st === 'ok' && typeof x.nota === 'number' ? x.nota : null; };
+    var daParte = function (a, campo) { var x = l[a]; return x && x.st === 'ok' && x.dados ? x.dados[campo] : null; };
+    var es = { em: isFinite(t) ? t : 0, nota: typeof r.nota === 'number' ? r.nota : null, grau: typeof r.grau === 'string' ? r.grau : '', leitura: typeof r.leitura === 'string' ? r.leitura : '',
+      venda: faixaDoEstudo(r.valor || daParte('venda', 'valor'), 10000), aluguel: faixaDoEstudo(r.mensal || daParte('aluguel', 'mensal'), 50),
+      partes: { venda: notaDa('venda'), aluguel: notaDa('aluguel'), bairro: notaDa('bairro'), mercado: notaDa('mercado'), investimento: notaDa('investimento') } };
+    // a linha inteira do estudo (lida quando a ficha abre) traz também a temporada e as despesas do mês
+    var al = l.aluguel && l.aluguel.st === 'ok' && l.aluguel.dados;
+    if (al && typeof al === 'object') {
+      var tp = al.temporada || {}, dp = al.despesas || {}, diaria = faixaDoEstudo(tp.diaria, 20);
+      es.temporada = { cabe: !!tp.cabe, receita: positivo(tp.receita_mes), diaria: diaria ? diaria.provavel : 0, ocupacao: Math.min(100, positivo(tp.ocupacao_pct)) };
+      es.cond = positivo(dp.condominio_mes); es.iptu = positivo(dp.iptu_ano);
+    }
+    return es;
+  }
+  /* Põe (ou tira) o estudo nas contas de um imóvel. Devolve true se algo mudou. */
+  function aplicarEstudo(im) {
+    var l = window.Nuvem && Nuvem.estudoPronto ? Nuvem.estudoPronto(im.i) : null, es = l ? baseDoEstudo(l) : null;
+    if (es && !es.venda && !es.aluguel) es = null;
+    if (im.vr0 === undefined) { if (!es) return false; im.vr0 = im.vr; }
+    var antes = im.es ? JSON.stringify(im.es) : '', depois = es ? JSON.stringify(es) : '';
+    if (antes === depois) return false;
+    im.es = es;
+    im.vr = es && es.venda ? es.venda.provavel : im.vr0;
+    recalcularUm(im);
+    return true;
+  }
+  function aplicarEstudos() {
+    if (!(window.Nuvem && Nuvem.estudoPronto)) return false;
+    var mudou = false;
+    E.imoveis.forEach(function (im) { if (im.es || Nuvem.estudoPronto(im.i)) mudou = aplicarEstudo(im) || mudou; });
+    return mudou;
+  }
+  /* O estudo de um imóvel chegou, mudou ou terminou ('*': chegou a lista de todos os estudos). */
+  function estudoMudou(id) {
+    if (id === null) { if (window.Ficha && Ficha.estudoMudou) Ficha.estudoMudou(null, false); return; }
+    var im = id === '*' ? null : E.porId.get(String(id)), mudou = id === '*' ? aplicarEstudos() : im ? aplicarEstudo(im) : false;
+    if (mudou) { aplicarFiltros(); marcarCartao(); }
+    if (window.Ficha && Ficha.estudoMudou) Ficha.estudoMudou(id, mudou);
   }
 
   /* ---------- posição corrigida por gente. A que a pessoa marcou (guardada no plano dela) vale mais que a de quem
@@ -697,16 +758,18 @@
     return 'a ' + num(km, 1) + ' km';
   }
 
+  function temEstudo(im) { return !!(im.es && im.es.venda); }
   function htmlNota(im) {
-    var tom = Motor.veredito(im.nota, im.ecoPct).tom;
-    return '<span class="nota t-' + tom + '" style="--n:' + im.nota + ';--cor:' + TOM_COR[tom] + '"><span>' + im.nota + '</span></span>';
+    var tom = Motor.veredito(im.nota, im.ecoPct, temEstudo(im)).tom;
+    return '<span class="nota t-' + tom + (temEstudo(im) ? ' estudada' : '') + '" style="--n:' + im.nota + ';--cor:' + TOM_COR[tom] + '"' + (temEstudo(im) ? ' title="Nota final, com o estudo de mercado"' : '') + '><span>' + im.nota + '</span></span>';
   }
 
   function htmlCartao(im) {
+    var base = temEstudo(im) ? 'valor de mercado' : 'valor de referência';
     var desc = im.ecoPct > 0
-      ? '<small title="Com todos os custos, sai ' + pct(im.ecoPct) + ' abaixo do valor de referência">' + pct(im.ecoPct) + ' abaixo</small>'
-      : '<small class="ruim" title="Com todos os custos, sai ' + pct(-im.ecoPct) + ' acima do valor de referência">' + pct(-im.ecoPct) + ' acima</small>';
-    var det = '<span>' + esc(MODO_CURTO[N(im.modo)] || im.modo) + '</span>';
+      ? '<small title="Com todos os custos, sai ' + pct(im.ecoPct) + ' abaixo do ' + base + '">' + pct(im.ecoPct) + ' abaixo</small>'
+      : '<small class="ruim" title="Com todos os custos, sai ' + pct(-im.ecoPct) + ' acima do ' + base + '">' + pct(-im.ecoPct) + ' acima</small>';
+    var det = (temEstudo(im) ? '<span class="estudado" title="A nota e o desconto usam o estudo de mercado deste imóvel">Estudado</span>' : '') + '<span>' + esc(MODO_CURTO[N(im.modo)] || im.modo) + '</span>';
     if (im.f) det += '<span>Financia</span>';
     if (im.nb > 1) det += '<span>' + num(im.nb) + ' neste endereço</span>';
     if (E.filtro.raio && im.dist != null) det += '<span>' + distancia(im.dist) + '</span>';
@@ -1022,9 +1085,10 @@
     };
     var de = Math.min(im.p, D.tetoMorar), ate = Math.max(im.p, D.tetoMorar);
     var faixa = D.tetoMorar > 0 ? '<i class="folga' + (D.tetoMorar < im.p ? ' ruim' : '') + '" style="left:' + x(de).toFixed(2) + '%;width:' + (x(ate) - x(de)).toFixed(2) + '%"></i>' : '';
-    return '<div class="regua" role="img" aria-label="Régua do lance: preço mínimo ' + reais(im.p) + ', teto para investir ' + reais(D.tetoInvestir) + ', teto para morar ' + reais(D.tetoMorar) + ', valor de referência ' + reais(im.vr) + '">' +
+    var nomeDoValor = temEstudo(im) ? 'Valor de mercado' : 'Valor de referência';
+    return '<div class="regua" role="img" aria-label="Régua do lance: preço mínimo ' + reais(im.p) + ', teto para investir ' + reais(D.tetoInvestir) + ', teto para morar ' + reais(D.tetoMorar) + ', ' + nomeDoValor.toLowerCase() + ' ' + reais(im.vr) + '">' +
       '<div class="trilho-r"></div>' + faixa +
-      raias(marca('mor', D.tetoMorar, 'Teto para morar'), marca('ref', im.vr, 'Valor de referência'), 'cima1', 'cima2') +
+      raias(marca('mor', D.tetoMorar, 'Teto para morar'), marca('ref', im.vr, nomeDoValor), 'cima1', 'cima2') +
       raias(marca('min', im.p, 'Preço mínimo'), marca('inv', D.tetoInvestir, 'Teto para investir'), 'baixo1', 'baixo2') +
       '<i class="seu-lance" id="regua-lance" style="left:' + x(E.lance).toFixed(2) + '%"></i></div>';
   }
@@ -1133,16 +1197,16 @@
   }
 
   function resumoEmTexto(im) {
-    var D = Motor.detalhar(im, premDe(im), E.ctx), s = D.noMinimo;
+    var D = Motor.detalhar(im, premDe(im), E.ctx, extraDe(im)), s = D.noMinimo;
     var l = [];
     l.push(tituloCurto(im) + ', ' + im.b + ', ' + ondeCurto(im));
     l.push(im.e);
     l.push('Preço mínimo: ' + reais(im.p) + ' (' + (MODO_CURTO[N(im.modo)] || im.modo) + (im.f ? ', aceita financiamento' : ', só à vista') + ')');
-    l.push('Valor de referência: ' + reais(im.vr));
-    l.push('Gasto total pelo mínimo: ' + reais(s.total) + (s.ecoPct > 0 ? ', ' + pct(s.ecoPct) + ' abaixo da referência' : ', ' + pct(-s.ecoPct) + ' acima da referência'));
+    l.push((temEstudo(im) ? 'Valor de mercado (estudo): ' : 'Valor de referência: ') + reais(im.vr));
+    l.push('Gasto total pelo mínimo: ' + reais(s.total) + (s.ecoPct > 0 ? ', ' + pct(s.ecoPct) + ' abaixo ' : ', ' + pct(-s.ecoPct) + ' acima ') + (temEstudo(im) ? 'do valor de mercado' : 'da referência'));
     l.push('Teto para morar: ' + reais(D.tetoMorar) + '. Teto para investir: ' + reais(D.tetoInvestir));
     if (D.aluguel) l.push('Aluguel estimado: ' + reais(D.aluguel.valor) + ' por mês');
-    l.push('Nota do Radar: ' + im.nota + ' de 100 (' + D.veredito.texto.toLowerCase() + ')');
+    l.push((temEstudo(im) ? 'Nota final' + (D.final && D.final.provisoria ? ' provisória' : '') + ': ' : 'Nota do Radar: ') + im.nota + ' de 100 (' + D.veredito.texto.toLowerCase() + ')');
     l.push('Anúncio: ' + linkCaixa(im));
     if (linkStreetView(im)) l.push('Rua no Street View: ' + linkStreetView(im));
     l.push('Estimativas com premissas. Confira edital, matrícula e ocupação.');
@@ -1179,7 +1243,7 @@
     var precisao = ['número ou lote exato', 'número próximo ou quadra', 'rua', 'bairro', 'cidade'];
     var linhas = [cab.join(';')];
     E.lista.forEach(function (im) {
-      var D = Motor.detalhar(im, premDe(im), E.ctx);
+      var D = Motor.detalhar(im, premDe(im), E.ctx, extraDe(im));
       linhas.push([im.i, im.uf, im.cid, im.b, im.e, im.tipo, im.ar, im.q, im.v, im.modo, im.f ? 'sim' : 'não',
         im.p, im.a, im.vr, D.noMinimo.total, D.resumo.ecoPct * 100, D.tetoMorar, D.tetoInvestir,
         D.aluguel ? D.aluguel.valor : '', im.nota, D.veredito.texto, precisao[im.pz], { num: im.la }, { num: im.lo }, linkCaixa(im), linkStreetView(im)].map(celula).join(';'));
@@ -1235,6 +1299,10 @@
       '<h3>Até onde dar lance</h3><p>Para morar: o lance em que o gasto total empata com o valor de referência. Para investir: o lance em que ainda sobra o lucro que você escolheu depois de corretagem, meses parado e imposto sobre o ganho.</p>' +
       '<h3>Aluguel e temporada</h3><p>Onde existe preço público de aluguel por metro quadrado no bairro, ele é usado. No resto, o Radar aplica o rendimento médio de aluguel da cidade, nas ' + num(Object.keys(rent.cidades).length) + ' cidades que o ' + esc(pad.fonte.split(',')[0]) + ' acompanha (' + esc(pad.mes) + '), ou a média delas, ' + num(pad.v, 2) + '% ao ano, nas outras, sempre sobre o valor de referência. Temporada usa a média da cidade do Rio (' + esc(tp.fonte) + ', ' + esc(tp.mes) + ': ' + num(tp.anuncios) + ' anúncios, ' + num(tp.ocupacao) + '% de ocupação) e só aparece em bairros turísticos.</p>' +
       '<h3>A nota</h3><p>De 0 a 100: ' + Motor.PESOS.preco + ' pontos para o preço frente ao valor de referência, ' + Motor.PESOS.confianca + ' para a confiança nessa referência, ' + Motor.PESOS.facilidade + ' para a facilidade de compra e ' + Motor.PESOS.liquidez + ' para a facilidade de revenda. De ' + Motor.FORTE + ' para cima é oportunidade forte.</p>' +
+      (window.Nuvem && Nuvem.estado().estudo ? '<h3>Com estudo de mercado</h3><p>Quando o imóvel tem estudo de mercado, a comparação deixa de ser com a avaliação da Caixa e passa a ser com o valor que os agentes de pesquisa acharam para um imóvel assim. A nota vira a nota final: ' +
+        Motor.PESOS_FINAL.preco + ' pontos para o preço frente ao valor de mercado, ' + Motor.PESOS_FINAL.renda + ' para a renda de aluguel, ' + Motor.PESOS_FINAL.lugar + ' para o lugar, ' + Motor.PESOS_FINAL.venda + ' para a força do valor de venda, ' +
+        Motor.PESOS_FINAL.mercado + ' para o momento do mercado, ' + Motor.PESOS_FINAL.juridico + ' para a matrícula e ' + Motor.PESOS_FINAL.facilidade + ' para a facilidade de compra. Sem a matrícula analisada, a nota é provisória; com pendência grave nela, não passa de ' + Motor.TRAVA_GRAVE +
+        '. Cada uso (revender, alugar, temporada, morar) tem o seu teto de lance: o maior lance em que aquele uso ainda bate a meta das premissas.</p>' : '') +
       '<h3>Meus imóveis</h3><p>O que você acompanha (etapa, teto, dívidas, lista de conferência e notas) fica guardado na sua conta do Claude, quando a página abre com ela, ou só neste navegador. </p>' +
       '<h3>Análise da matrícula</h3><p>A aba Matrícula abre a certidão que a Caixa publica para o imóvel. Você baixa o PDF e solta na ficha: o Claude lê todos os atos, na sua conta, e devolve o que continua pesando sobre o imóvel, o que já foi baixado, o que a matrícula diz e o anúncio não, e o que perguntar antes do lance. É uma leitura automática, que pode errar e não substitui um advogado. A certidão do anúncio pode ser antiga: peça uma atualizada antes de assinar.</p>' +
       '<h3>O que a conta não vê</h3><ul><li>Se o imóvel está ocupado e quanto custa desocupar.</li><li>Quanto o imóvel deve de IPTU e de condomínio, até você informar.</li><li>O estado de conservação e a vizinhança.</li><li>O que está na matrícula, até você mandar analisar: penhoras, ações, restrições.</li></ul>' +
@@ -1441,7 +1509,7 @@
     E: E, PRECOS: PRECOS, fmt: { reais: reais, num: num, pct: pct, curto: reaisCurto, plural: plural, esc: esc },
     titulo: tituloCurto, modo: function (im) { return MODO_CURTO[N(im.modo)] || im.modo; }, onde: ondeCurto,
     chaveCidade: function (im) { return E.ctx.cidadesN[im.c]; },
-    detalhar: function (im) { return Motor.detalhar(im, premDe(im), E.ctx); },
+    detalhar: function (im) { return Motor.detalhar(im, premDe(im), E.ctx, extraDe(im)); },
     simular: function (im, lance) { return Motor.simular(im, premDe(im), E.ctx, lance); },
     cartao: htmlCartao, notaPartes: htmlNotaPartes, resumo: resumoEmTexto, linkCaixa: linkCaixa, linkMatricula: linkMatricula, linkStreetView: linkStreetView, escala: escalaDaRegua,
     regua: function (im, D) {
@@ -1463,7 +1531,7 @@
       tituloCurto: tituloCurto, ondeCurto: ondeCurto, htmlNota: htmlNota, linkCaixa: linkCaixa, linkMatricula: linkMatricula, linkStreetView: linkStreetView, linkGoogleMaps: linkGoogleMaps,
       fraseResumo: fraseResumo, htmlRegua: htmlRegua, textoDaVocacao: textoDaVocacao, htmlReferencia: htmlReferencia, htmlNotaPartes: htmlNotaPartes,
       htmlVizinhos: htmlVizinhos, textoTabelaItbi: textoTabelaItbi, resumoEmTexto: resumoEmTexto, copiar: copiar, avisar: avisar,
-      premDe: premDe, recalcularUm: recalcularUm, premissasMudaram: premissasMudaram, marcarSeguidos: marcarSeguidos,
+      premDe: premDe, extraDe: extraDe, recalcularUm: recalcularUm, premissasMudaram: premissasMudaram, marcarSeguidos: marcarSeguidos, marcarCartao: marcarCartao,
       abrirFicha: abrirFicha, fecharFicha: fecharFicha, aplicarFiltros: aplicarFiltros, atualizarLista: atualizarLista,
       definirRaio: definirRaio, rotulosDasFaixas: rotulosDasFaixas, avisarPalco: avisarPalco, baixar: function () { return E.salvar; }
     }

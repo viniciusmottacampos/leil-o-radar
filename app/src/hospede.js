@@ -264,6 +264,11 @@
       return pg(sb.from(T_ESTUDO).select(COLUNAS_ESTUDO).eq('imovel_id', String(imovel)).order('criado_em', { ascending: false }).limit(1))
         .then(function (linhas) { return (linhas && linhas[0]) || null; });
     },
+    /* Os estudos mais novos, só com o resultado de cada um: é o que a lista e o mapa precisam para dar a nota final. */
+    indice: function () {
+      return pg(sb.from(T_ESTUDO).select('imovel_id, status, criado_em, terminado_em, resultado').order('criado_em', { ascending: false }).limit(1000))
+        .then(function (linhas) { return linhas || []; });
+    },
     pedir: function (imovel, refazer) { return chamarAvaliador({ acao: 'pedir', imovel: String(imovel), refazer: !!refazer }); },
     continuar: function (id, forcar) { return chamarAvaliador({ acao: 'continuar', estudo: String(id), forcar: !!forcar }); }
   } : null;

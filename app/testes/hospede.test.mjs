@@ -221,6 +221,7 @@ const ESTUDO = {
       notas: NOTAS(['ganho', 'renda', 'valorizacao', 'risco', 'saida'], 13), parecer: 'O lance mínimo fica bem abaixo do valor estimado, mas a renda de aluguel é mediana.', leitura: 'favoravel' } }
   },
   resultado: { v: '1', nota: 61, grau: 'B', leitura: 'depende', alertas: ['Poucos anúncios parecidos foram achados: a faixa de valor tem base fraca.'],
+    valor: { min: 620000, provavel: 690000, max: 760000 }, mensal: { min: 2400, provavel: 2800, max: 3300 },
     partes: { venda: { nota: 70, peso: 25, st: 'ok' }, aluguel: { nota: 60, peso: 20, st: 'ok' }, bairro: { nota: 50, peso: 20, st: 'ok' }, mercado: { nota: 55, peso: 15, st: 'ok' }, investimento: { nota: 65, peso: 20, st: 'ok' } } }
 };
 const semente5 = (extra = '', cfg = {}) => `function (s) { s.tabelas().radar_config.push({ id: true, avaliador: ${JSON.stringify(cfg)} }); Object.assign(window.__sb_cfg.estudo, ${JSON.stringify({ passo: 2500, ...ESTUDO })}); ${extra} }`;
@@ -230,14 +231,18 @@ const linhaPronta = (mais = {}) => ({ id: 'estudo-1', imovel_id: ID, pedido_por:
 const tela = q => q.evaluate(() => { const t = s => (document.querySelector(s) || {}).textContent || ''; return { abas: [...document.querySelectorAll('#abas [role=tab]')].map(b => b.textContent.trim()), aba: (document.querySelector('#abas [aria-selected=true]') || {}).textContent,
   estudo: t('#painel'), resumo: t('#est-resumo'), erro: t('#est-erro'), pedir: !!document.querySelector('#est-pedir'), refazer: t('#est-refazer'), retomar: !!document.querySelector('#est-retomar'), usar: !!document.querySelector('#est-usar'),
   partes: [...document.querySelectorAll('.est-partes li')].map(li => li.className + ':' + li.querySelector('span').textContent), girando: !!document.querySelector('#aba-mercado .pingo.girando'), pingo: (document.querySelector('#aba-mercado .pingo') || {}).className || '',
+  veredito: t('#veredito-final'), usos: [...document.querySelectorAll('#usos .uso')].map(u => u.getAttribute('data-chave') + ':' + (u.classList.contains('melhor') ? 'melhor' : '') + ':' + (u.querySelector('.uso-teto small') || {}).textContent), completa: t('#completa'),
+  lote: t('.lote-info'), nota: +(t('.lote-titulo .nota') || 0), final: t('#est-final'), base: t('#est-base'), cartao: t('.cartao.ativo'), pesquisa: [...document.querySelectorAll('#painel .pesq li')].map(li => li.textContent), teias: document.querySelectorAll('#painel svg.teia').length, eixos: document.querySelectorAll('#painel .eixo').length,
   titulo: t('.parecer-t'), dobras: [...document.querySelectorAll('#painel details.dobra > summary')].map(x => x.textContent), links: [...document.querySelectorAll('#painel a[href]')].map(a => a.getAttribute('href') + '|' + a.rel + '|' + a.target) }; });
 const naAba = (q, aba) => q.evaluate(a => { document.querySelector('#aba-' + a).click(); }, aba);
 const foto = (p, nome) => p.screenshot({ path: '/tmp/est-' + nome + '.png' }).catch(() => {});
 
 ({ pg, quadro } = await abrir('?vista=radar&usuario=admin', '#imovel-' + ID, { semente: semente5() }));
 r = await tela(quadro);
-confere(r.abas.join() === 'Resumo,Viabilidade,Mercado,Matrícula,Dívidas,Fotos,Plano', 'dentro do aplicativo, com o estudo ligado, a ficha ganha a aba Mercado', r.abas);
-confere(/Ainda sem estudo de mercado/.test(r.resumo) && /Pedir na aba Mercado/.test(r.resumo), 'o Resumo convida a pedir o estudo, sem a aba ter sido refeita', r.resumo);
+const notaBasica = r.nota;
+confere(r.abas.join() === 'Resumo,Mercado,Viabilidade,Matrícula,Dívidas,Fotos,Plano', 'dentro do aplicativo, com o estudo ligado, a ficha ganha a aba Mercado, logo depois do Resumo', r.abas);
+confere(/Este imóvel ainda não foi estudado/.test(r.resumo) && /Estudar este imóvel/.test(r.resumo) && r.pedir && /Conta básica, só com os números da Caixa/.test(r.estudo) && !r.veredito && /abaixo da avaliação/.test(r.lote) && /valor de referência/.test(r.lote),
+  'sem estudo, o Resumo abre com o convite para estudar o imóvel e avisa que a conta é básica', r.resumo);
 await naAba(quadro, 'mercado'); await espera(700);
 r = await tela(quadro);
 confere(r.aba === 'Mercado' && r.pedir && !r.refazer && /Cinco agentes de pesquisa levantam/.test(r.estudo) && /estimativa com fontes, não um laudo/.test(r.estudo), 'sem estudo, a aba explica o que é e mostra o botão de pedir', r.estudo.slice(0, 300));
@@ -256,8 +261,14 @@ confere(r.partes.filter(x => x === 'ok:pronto').length === 3 && r.partes[0] === 
 await quadro.waitForFunction(() => !!document.querySelector('#painel .parecer'), { timeout: 20000 });
 await espera(600);
 r = await tela(quadro);
-confere(r.titulo === 'Nota 61 de 100 (B): sinais mistos' && /O lance mínimo fica bem abaixo do valor estimado/.test(r.estudo) && /não é laudo de avaliação nem recomendação de compra/.test(r.estudo) && /com 13 buscas na internet aberta/.test(r.estudo),
-  'pronto: a conclusão vem primeiro, com a nota, a leitura e o aviso de que é estimativa', r.titulo);
+confere(r.titulo === 'Leitura dos agentes: sinais mistos' && /O lance mínimo fica bem abaixo do valor estimado/.test(r.estudo) && /Nota dos agentes: 61 de 100 \(B\)/.test(r.estudo) && /não é laudo de avaliação nem recomendação de compra/.test(r.estudo),
+  'pronto: a leitura dos agentes vem com a nota deles e o aviso de que é estimativa', r.titulo);
+confere(r.pesquisa.join('|') === '5agentes|13buscas|2fontes lidas|4anúncios de venda|1anúncios de aluguel' && /zapimoveis\.com\.br/.test(r.estudo) && r.eixos === 2 && r.teias === 5,
+  'a pesquisa aparece desenhada: os números, os sites, o eixo de preços, o do aluguel e a teia de cada parte', { pesquisa: r.pesquisa, eixos: r.eixos, teias: r.teias });
+confere(new RegExp('A nota final deste imóvel é ' + r.nota + '\\.').test(r.final) && r.nota > 0 && r.nota !== notaBasica && /A ficha inteira já parte destes valores/.test(r.base) && !r.usar,
+  'o estudo pronto já entra na ficha inteira: a nota do topo vira a nota final, sem botão para levar os valores', { final: r.final, nota: r.nota, antes: notaBasica });
+confere(/abaixo do valor de mercado/.test(r.lote) && /pelo estudo de mercado/.test(r.lote) && /Nota final provisória \(falta a matrícula\), com o estudo de mercado/.test(r.lote) && /R\$\s690\.000/.test(r.lote) && /Estudado/.test(r.cartao),
+  'o topo da ficha e o cartão da lista passam a comparar com o valor de mercado', { lote: r.lote.slice(0, 400), cartao: r.cartao });
 confere(/Vale perto de.*R\$\s690\.000/.test(r.estudo) && /31,7% abaixo/.test(r.estudo) && /19,1% acima do estudo/.test(r.estudo) && /R\$\s2\.800 por mês/.test(r.estudo) && /um ano dá 7,1% do lance mínimo/.test(r.estudo),
   'as contas usam o lance mínimo e a avaliação de hoje frente aos valores do estudo', r.estudo.slice(0, 900));
 confere(r.dobras.length === 6 && /^Valor de venda70 de 100/.test(r.dobras[0]) && /^Leitura como investimento65 de 100/.test(r.dobras[4]) && /De onde vem a nota 61/.test(r.dobras[5]), 'cada levantamento tem a sua dobra, com a nota, e a nota é explicada', r.dobras);
@@ -266,26 +277,37 @@ const xss = await quadro.evaluate(() => ({ rodou: window.__xss === 1, img: !!doc
 confere(!xss.rodou && !xss.img && xss.texto, 'o que vem do estudo entra como texto, não como código', xss);
 confere(r.links.length >= 4 && r.links.every(l => /^https:\/\/[^|]+\|noopener noreferrer\|_blank$/.test(l)) && !r.links.some(l => /javascript/i.test(l)) && /Imobiliária local \(sem link conferido\)/.test(r.estudo),
   'fontes e anúncios só viram link quando o endereço é https; o resto fica sem link', r.links);
-confere(/Consumo: 13 buscas, 440 mil tokens lidos e 9 mil escritos/.test(r.estudo) && /Refazer o estudo/.test(r.refazer) && r.usar, 'quem administra vê o consumo e pode refazer; o botão de levar para a conta aparece', r.refazer);
+confere(/Consumo: 13 buscas, 440 mil tokens lidos e 9 mil escritos/.test(r.estudo) && /Refazer o estudo/.test(r.refazer), 'quem administra vê o consumo e pode refazer', r.refazer);
 await foto(pg, '3-pronto');
 await quadro.evaluate(() => { document.querySelectorAll('#painel details.dobra').forEach(d => { d.open = true; }); const c = document.querySelector('#ficha .ficha-corpo'); c.scrollTop = c.scrollHeight * 0.33; });
 await espera(300); await foto(pg, '4-partes');
 await quadro.evaluate(() => { const c = document.querySelector('#ficha .ficha-corpo'); c.scrollTop = c.scrollHeight * 0.62; }); await espera(200); await foto(pg, '5-partes');
 await quadro.evaluate(() => { const c = document.querySelector('#ficha .ficha-corpo'); c.scrollTop = c.scrollHeight; }); await espera(200); await foto(pg, '6-fim');
-await quadro.evaluate(() => document.querySelector('#est-usar').click());
-await espera(1800);
-e = await estado(pg); r = await tela(quadro);
-const meu = e.meus.find(l => l.imovel_id === ID && l.user_id === ADMIN);
-confere(meu && meu.dados.venda === 690000 && meu.dados.aluguel === 2800 && !r.usar && /já usa esses valores/.test(r.estudo), '"Usar esses valores na conta" grava a venda e o aluguel esperados deste imóvel, só para a pessoa', meu && meu.dados);
+e = await estado(pg);
+confere(!e.meus.some(l => l.imovel_id === ID && l.user_id === ADMIN && (l.dados.venda || l.dados.aluguel)), 'nada é gravado nas premissas da pessoa: quem manda é o estudo, até ela escrever outro valor', e.meus);
 await naAba(quadro, 'viabilidade'); await espera(700);
-r = await quadro.evaluate(() => ({ t: document.querySelector('#painel').textContent, mer: (document.querySelector('#mercado') || {}).textContent || '' }));
-confere(/Venda considerada\s*R\$\s690\.000\s*valor que você informou/.test(r.t), 'a conta da Viabilidade passa a usar a venda do estudo', r.t.slice(0, 500));
-confere(/3 anúncios parecidos/.test(r.mer) && /Anúncios do estudo de mercado deste imóvel/.test(r.mer), 'os anúncios de venda do estudo aparecem no bloco Preço de mercado', r.mer.slice(0, 300));
-await quadro.evaluate(() => document.querySelector('#mercado').scrollIntoView({ block: 'start' })); await espera(300); await foto(pg, '11-viab-mercado');
+r = await quadro.evaluate(() => ({ t: document.querySelector('#painel').textContent, mer: !!document.querySelector('#mercado'), de: (document.querySelector('#de-onde') || {}).textContent || '', cens: [...document.querySelectorAll('[data-cen]')].map(b => b.textContent) }));
+confere(/Venda considerada\s*R\$\s690\.000\s*o valor do estudo de mercado/.test(r.t), 'a conta da Viabilidade usa sozinha a venda do estudo', r.t.slice(0, 500));
+confere(!r.mer && /Venda.*valor de mercado, pelo estudo: de R\$\s620\.000 a R\$\s760\.000/.test(r.de) && /Aluguel.*R\$\s2\.800 por mês/.test(r.de) && /Custo do mês parado.*R\$\s1\.125/.test(r.de) && r.cens.join() === 'Revender,Alugar,Morar',
+  'a Viabilidade diz de onde vêm a venda, o aluguel e o custo do mês (condomínio e IPTU do estudo); sem temporada onde o estudo diz que não cabe', { de: r.de, cens: r.cens });
+await quadro.evaluate(() => document.querySelector('#de-onde').scrollIntoView({ block: 'start' })); await espera(300); await foto(pg, '11-viab-de-onde');
 await naAba(quadro, 'resumo'); await espera(500);
 r = await tela(quadro);
-confere(/vale perto de R\$\s690\.000/.test(r.resumo) && /31,7% abaixo/.test(r.resumo) && /Nota 61 de 100: sinais mistos/.test(r.resumo), 'o Resumo traz o estudo em uma frase', r.resumo);
-await quadro.evaluate(() => { const c = document.querySelector('#ficha .ficha-corpo'), b = document.querySelector('#est-resumo'); c.scrollTop += b.getBoundingClientRect().top - c.getBoundingClientRect().top - 330; }); await espera(300); await foto(pg, '10-resumo');
+confere(/Um imóvel assim vale perto de R\$\s690\.000/.test(r.veredito) && /abaixo do valor de mercado/.test(r.veredito) && /Como investimento, a conta não fecha pelo preço mínimo: para revender, o lance teria de ficar em até R\$\s4\d\d\.\d00\. Para morar, vale: dá para ir até R\$\s621\.500/.test(r.veredito) && /Nota final provisória, de 0 a 100\. Nota dos agentes: 61/.test(r.veredito) && /Leitura dos agentes.*O lance mínimo fica bem abaixo/.test(r.veredito),
+  'o Resumo abre com a conclusão: a nota final, o valor de mercado, o gasto e a vocação com o teto', r.veredito.slice(0, 600));
+confere(r.usos.length === 3 && r.usos[0] === 'morar:melhor:Lance até' && r.usos.slice(1).every(u => /::Só fecha com lance até$/.test(u)) && r.usos.map(u => u.split(':')[0]).sort().join() === 'alugar,morar,revender' && /agentes: a favor/.test(r.estudo),
+  'cada uso tem o seu teto de lance; o que o estudo apontou (revender) não fecha pelo mínimo, e a ficha diz isso em vez de repetir o estudo', r.usos);
+confere(/O que já entrou na análise1 de 4/.test(r.completa) && /Matrículafalta analisar/.test(r.completa) && /Dívidasfalta levantar/.test(r.completa) && /Sem a matrícula, a nota é provisória/.test(r.completa),
+  'o Resumo mostra o que já entrou na análise e o que falta', r.completa);
+confere(/A pesquisa por trás destes números/.test(r.estudo) && r.pesquisa.length === 5 && /Pontos fortes.*Perto das barcas/.test(r.estudo) && /Pontos fracos.*Barulho/.test(r.estudo) && /Segurança do entorno/.test(r.estudo) && r.teias === 1 && r.eixos === 1 && /Riscos que o estudo levantou.*Pode estar ocupado/.test(r.estudo),
+  'o Resumo traz a pesquisa em números, o lugar (teia, pontos fortes e fracos, segurança) e os riscos do estudo', { pesquisa: r.pesquisa, teias: r.teias, eixos: r.eixos });
+confere(r.dobras.some(x => /Por que a nota final é \d+/.test(x)) && /Preço frente ao valor de mercado/.test(r.estudo) && /Matrícula \(falta analisar\)/.test(r.estudo), 'a nota final é explicada parte por parte', r.dobras);
+await foto(pg, '10-resumo');
+await quadro.evaluate(() => { const c = document.querySelector('#ficha .ficha-corpo'), b = document.querySelector('#usos'); c.scrollTop += b.getBoundingClientRect().top - c.getBoundingClientRect().top - 60; }); await espera(300); await foto(pg, '12-usos');
+await quadro.evaluate(() => { const c = document.querySelector('#ficha .ficha-corpo'), b = document.querySelector('#pesquisa'); c.scrollTop += b.getBoundingClientRect().top - c.getBoundingClientRect().top - 60; }); await espera(300); await foto(pg, '13-pesquisa-lugar');
+await quadro.evaluate(() => document.querySelector('#usos [data-uso="alugar"]').click()); await espera(900);
+r = await quadro.evaluate(() => ({ aba: (document.querySelector('#abas [aria-selected=true]') || {}).textContent, cen: (document.querySelector('[data-cen][aria-pressed=true]') || {}).textContent, t: document.querySelector('#painel').textContent }));
+confere(r.aba === 'Viabilidade' && r.cen === 'Alugar' && /Aluguel estimado, por mês\s*R\$\s2\.800/.test(r.t) && /Aluguel do estudo de mercado \(de R\$\s2\.400 a R\$\s3\.300\)/.test(r.t), '"Abrir a conta" de um uso leva à Viabilidade naquele cenário, com o aluguel do estudo', { aba: r.aba, cen: r.cen });
 await naAba(quadro, 'mercado'); await espera(400);
 await quadro.evaluate(() => document.querySelector('#est-refazer').click()); await espera(200);
 r = await tela(quadro); e = await estado(pg);
@@ -298,15 +320,18 @@ await pg.close();
 // quem não administra: lê o estudo de todos, mas não pede nem refaz
 ({ pg, quadro } = await abrir('?vista=radar&usuario=comum', '#imovel-' + ID, { semente: semente5(`s.tabelas().radar_estudos.push(${JSON.stringify(linhaPronta())});`) }));
 r = await tela(quadro);
-confere(r.abas.includes('Mercado') && /vale perto de R\$\s690\.000/.test(r.resumo) && r.pingo.includes('v-atencao'), 'pessoa comum vê o estudo que já existe (Resumo e aba)', r.resumo);
+confere(r.abas.includes('Mercado') && /vale perto de R\$\s690\.000/.test(r.veredito) && r.pingo.includes('v-atencao') && r.usos.length === 3 && /Estudado/.test(r.cartao), 'pessoa comum abre o imóvel já com a ficha em cima do estudo que existe', r.veredito.slice(0, 200));
 await naAba(quadro, 'mercado'); await espera(600);
 r = await tela(quadro);
-confere(r.titulo === 'Nota 61 de 100 (B): sinais mistos' && !r.refazer && !r.pedir && !/Consumo:/.test(r.estudo) && r.usar, 'ela lê tudo e leva os valores para a conta dela, sem botão de refazer nem consumo', { refazer: r.refazer, usar: r.usar });
+confere(r.titulo === 'Leitura dos agentes: sinais mistos' && !r.refazer && !r.pedir && !/Consumo:/.test(r.estudo) && !r.usar && /A ficha inteira já parte destes valores/.test(r.base), 'ela lê tudo, sem botão de refazer nem consumo', { refazer: r.refazer });
 await pg.close();
 ({ pg, quadro } = await abrir('?vista=radar&usuario=comum', '#imovel-' + ID, { semente: semente5() }));
 await naAba(quadro, 'mercado'); await espera(600);
 r = await tela(quadro);
-confere(!r.pedir && /só quem administra o aplicativo pede/.test(r.estudo) && r.resumo === '', 'sem estudo, a pessoa comum não tem botão de pedir (e o Resumo não convida)', r.estudo.slice(0, 300));
+confere(!r.pedir && /só quem administra o aplicativo pede/.test(r.estudo), 'sem estudo, a pessoa comum não tem botão de pedir na aba Mercado', r.estudo.slice(0, 300));
+await naAba(quadro, 'resumo'); await espera(400);
+r = await tela(quadro);
+confere(!r.pedir && /ainda não foi estudado/.test(r.resumo) && /só quem administra o aplicativo pede o estudo/.test(r.resumo), 'e o Resumo explica que o imóvel ainda não foi estudado, sem botão', r.resumo);
 await pg.close();
 ({ pg, quadro } = await abrir('?vista=radar&usuario=comum', '#imovel-' + ID, { semente: semente5('', { quem: 'aprovados' }) }));
 await naAba(quadro, 'mercado'); await espera(600);
@@ -350,17 +375,38 @@ e = await estado(pg);
 confere(e.funcoes.some(x => x.nome === 'radar-avaliador' && x.corpo.acao === 'continuar' && x.corpo.forcar === false && x.corpo.estudo === 'estudo-1'), 'estudo parado há minutos: quem abre a ficha faz o estudo continuar, e ele termina', e.funcoes);
 await pg.close();
 
+// a matrícula entra na nota final: pendência grave trava a nota, e matrícula limpa tira o "provisória"
+const comMatricula = v => semente5(`s.tabelas().radar_estudos.push(${JSON.stringify(linhaPronta())}); s.tabelas().radar_meus_imoveis.push({ user_id: '${ADMIN}', imovel_id: '${ID}', dados: { mat: { v: 2, em: Date.now(), confere: true, veredito: '${v}', legivel: 'boa', resumo: 'Leitura de ensaio.', onus: ${v === 'limpa' ? '[]' : "[{ tipo: 'indisponibilidade de bens', ato: 'AV-9', quem: 'Justiça do Trabalho', valor: '', data: '', situacao: 'ativo', obs: '' }]"} } } });`);
+({ pg, quadro } = await abrir('?vista=radar&usuario=admin', '#imovel-' + ID, { semente: comMatricula('grave') }));
+await espera(900);
+r = await tela(quadro);
+confere(r.nota > 0 && r.nota <= 39 && /Nota final, com o estudo de mercado/.test(r.lote) && !/provisória/.test(r.lote) && /Matrículapendência grave/.test(r.completa) && /2 de 4/.test(r.completa), 'matrícula com pendência grave trava a nota final em 39 ou menos', { nota: r.nota, completa: r.completa });
+r = await quadro.evaluate(() => { const d = [...document.querySelectorAll('#painel details.dobra')].find(x => /Por que a nota final/.test(x.textContent)); return d ? d.textContent : ''; });
+confere(/A matrícula tem pendência que pode travar a compra: a nota fica travada em 39/.test(r), 'e a explicação da nota diz por quê', r.slice(0, 300));
+await pg.close();
+({ pg, quadro } = await abrir('?vista=radar&usuario=admin', '#imovel-' + ID, { semente: comMatricula('limpa') }));
+await espera(900);
+r = await tela(quadro);
+confere(r.nota > 60 && !/provisória/.test(r.lote) && !/provisória/.test(r.veredito) && /Matrículasem pendência ativa/.test(r.completa), 'matrícula limpa: a nota final deixa de ser provisória e sobe', { nota: r.nota, completa: r.completa });
+await pg.close();
+
 // no celular
 ({ pg, quadro } = await abrir('?vista=radar&usuario=admin', '#imovel-' + ID, { w: 390, h: 844, semente: semente5(`s.tabelas().radar_estudos.push(${JSON.stringify(linhaPronta())});`) }));
 await naAba(quadro, 'mercado'); await espera(900);
 r = await quadro.evaluate(() => { const p = document.querySelector('#painel'), rol = document.querySelector('#abas .abas-rol'), sel = document.querySelector('#aba-mercado').getBoundingClientRect(), caixa = rol.getBoundingClientRect();
   return { larguraDoc: document.documentElement.scrollWidth, janela: window.innerWidth, transborda: [...p.querySelectorAll('*')].filter(x => x.getBoundingClientRect().right > window.innerWidth + 1).length, abaVisivel: sel.left >= caixa.left - 1 && sel.right <= caixa.right + 1, titulo: (document.querySelector('.parecer-t') || {}).textContent }; });
-confere(r.larguraDoc <= r.janela && r.transborda === 0 && r.abaVisivel && /Nota 61/.test(r.titulo), 'no celular: nada passa da largura da tela e a aba escolhida fica à vista', r);
+confere(r.larguraDoc <= r.janela && r.transborda === 0 && r.abaVisivel && /Leitura dos agentes/.test(r.titulo), 'no celular: nada passa da largura da tela e a aba escolhida fica à vista', r);
 await foto(pg, '8-celular');
 await quadro.evaluate(() => { document.querySelectorAll('#painel details.dobra').forEach(d => { d.open = true; }); const c = document.querySelector('#ficha .ficha-corpo'); c.scrollTop = c.scrollHeight * 0.3; }); await espera(300);
 r = await quadro.evaluate(() => [...document.querySelector('#painel').querySelectorAll('*')].filter(x => x.getBoundingClientRect().right > window.innerWidth + 1).length);
 confere(r === 0, 'no celular, com todas as dobras abertas, nada passa da largura', r);
 await foto(pg, '9-celular-partes');
+await naAba(quadro, 'resumo'); await espera(700);
+r = await quadro.evaluate(() => ({ fora: [...document.querySelector('#painel').querySelectorAll('*')].filter(x => x.getBoundingClientRect().right > window.innerWidth + 1).map(x => x.className || x.tagName).slice(0, 6), veredito: !!document.querySelector('#veredito-final .vf-nota'), usos: document.querySelectorAll('#usos .uso').length }));
+confere(r.fora.length === 0 && r.veredito && r.usos === 3, 'no celular, o Resumo em cima do estudo cabe na tela: veredito, usos, pesquisa e lugar', r);
+await quadro.evaluate(() => { const c = document.querySelector('#ficha .ficha-corpo'), b = document.querySelector('#veredito-final'); c.scrollTop += b.getBoundingClientRect().top - c.getBoundingClientRect().top - 50; }); await espera(300); await foto(pg, '14-celular-resumo');
+await quadro.evaluate(() => { const c = document.querySelector('#ficha .ficha-corpo'), b = document.querySelector('#usos'); c.scrollTop += b.getBoundingClientRect().top - c.getBoundingClientRect().top - 50; }); await espera(300); await foto(pg, '15-celular-usos');
+await quadro.evaluate(() => { const c = document.querySelector('#ficha .ficha-corpo'), b = document.querySelector('#pesquisa'); c.scrollTop += b.getBoundingClientRect().top - c.getBoundingClientRect().top - 50; }); await espera(300); await foto(pg, '16-celular-pesquisa');
 await pg.close();
 
 await nav.close(); servidor.close();

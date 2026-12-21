@@ -34,6 +34,10 @@
   var FORTE = 85, BOA = 70, RAZOAVEL = 50;
   var PESOS = { preco: 50, confianca: 20, facilidade: 15, liquidez: 15 };
   var DESCONTO_CHEIO = 0.40; // desconto real (já com custos) que leva a nota de preço ao máximo
+  /* A nota final, quando o imóvel tem estudo de mercado (im.es): preço frente ao valor de mercado, renda de aluguel,
+     o lugar, a força da venda, o momento do mercado, a matrícula e a facilidade de comprar. */
+  var PESOS_FINAL = { preco: 35, renda: 15, lugar: 15, venda: 10, mercado: 5, juridico: 15, facilidade: 5 };
+  var TRAVA_ACIMA = 30, TRAVA_JUSTO = 49, TRAVA_GRAVE = 39;
 
   function norm(s) {
     return String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '')
@@ -124,24 +128,71 @@
     return n;
   }
 
-  /* Resumo rápido, usado na lista e no mapa (roda para todos os imóveis). */
-  function resumir(im, prem, ctx) {
+  /* O que a matrícula analisada diz, numa palavra: 'limpa', 'atencao' ou 'grave'. Vazio se não há análise ou se o
+     arquivo analisado era de outro imóvel. Não pode sair "limpa" com ônus ativo ou incerto, nem com leitura ruim. */
+  function vereditoMatricula(m) {
+    if (!m || m.confere === false) return '';
+    var pesa = (m.onus || []).filter(function (o) { return o && o.situacao !== 'cancelado'; }).length;
+    var v = m.veredito === 'limpa' || m.veredito === 'atencao' || m.veredito === 'grave' ? m.veredito : (pesa ? 'atencao' : 'limpa');
+    if (v === 'limpa' && (pesa || m.legivel === 'ruim')) v = 'atencao';
+    return v;
+  }
+
+  /* A nota final de um imóvel com estudo. Cada parte vai de 0 a 1; a que não existe (terreno não tem aluguel, parte do
+     estudo que não saiu) fica de fora e o peso dela é repartido entre as outras. Matrícula ainda não analisada conta
+     como meio caminho, e a nota fica provisória. */
+  function notaFinal(im, prem, total, ecoPct, partes, mat) {
+    var es = im.es || {}, P = es.partes || {};
+    var de100 = function (v) { return typeof v === 'number' && isFinite(v) ? limitar(v / 100, 0, 1) : null; };
+    var al = es.aluguel && es.aluguel.provavel > 0 && im.g !== 2 ? es.aluguel.provavel : 0;
+    var itens = [
+      { k: 'preco', v: limitar(ecoPct / DESCONTO_CHEIO, 0, 1) },
+      { k: 'renda', v: al > 0 && total > 0 && prem.metaAluguel > 0 ? limitar(al * 12 / total / (prem.metaAluguel / 100), 0, 1) : null },
+      { k: 'lugar', v: de100(P.bairro) },
+      { k: 'venda', v: de100(P.venda) },
+      { k: 'mercado', v: de100(P.mercado) },
+      { k: 'juridico', v: mat === 'limpa' ? 1 : mat === 'grave' ? 0 : 0.5 },
+      { k: 'facilidade', v: partes.facilidade }
+    ];
+    var soma = 0, pesos = 0;
+    itens.forEach(function (x) { x.peso = PESOS_FINAL[x.k]; if (x.v === null) return; soma += x.v * x.peso; pesos += x.peso; });
+    var n = pesos > 0 ? Math.round(soma / pesos * 100) : 0, travas = [];
+    if (ecoPct <= 0) { n = Math.min(n, TRAVA_ACIMA); travas.push('acima'); }
+    else if (ecoPct < 0.05) { n = Math.min(n, TRAVA_JUSTO); travas.push('justo'); }
+    if (mat === 'grave') { n = Math.min(n, TRAVA_GRAVE); travas.push('matricula'); }
+    return { nota: n, itens: itens, pesos: pesos, travas: travas, provisoria: !mat, mat: mat || '' };
+  }
+
+  /* Resumo rápido, usado na lista e no mapa (roda para todos os imóveis).
+     extra.mat: o veredito da matrícula que a pessoa analisou ('limpa', 'atencao', 'grave' ou vazio). */
+  function resumir(im, prem, ctx, extra) {
     var t = taxasDe(im, prem, ctx), f = fixosDe(im, prem);
     var total = im.p * (1 + t.soma) + f.soma;
     var eco = im.vr - total;
     var ecoPct = im.vr > 0 ? eco / im.vr : -1;
-    var partes = partesDaNota(im, ecoPct, ctx);
-    return { total: total, eco: eco, ecoPct: ecoPct, nota: notaDe(partes, ecoPct), partes: partes };
+    var partes = partesDaNota(im, ecoPct, ctx), mat = (extra && extra.mat) || '';
+    if (im.es && im.es.venda) {
+      var nf = notaFinal(im, prem, total, ecoPct, partes, mat);
+      return { total: total, eco: eco, ecoPct: ecoPct, nota: nf.nota, partes: partes, final: nf, mat: mat };
+    }
+    var n = notaDe(partes, ecoPct);
+    if (mat === 'grave') n = Math.min(n, TRAVA_GRAVE);   // pendência que pode travar a compra pesa mesmo sem estudo
+    return { total: total, eco: eco, ecoPct: ecoPct, nota: n, partes: partes, final: null, mat: mat };
   }
 
-  function veredito(nota, ecoPct) {
-    if (ecoPct <= 0) return { texto: 'Acima do valor de referência', tom: 'risco' };
+  /* real: o valor de comparação veio do estudo de mercado, e não da lista da Caixa. */
+  function veredito(nota, ecoPct, real) {
+    if (ecoPct <= 0) return { texto: real ? 'Acima do valor de mercado' : 'Acima do valor de referência', tom: 'risco' };
     if (nota >= FORTE) return { texto: 'Oportunidade forte', tom: 'farol' };
     if (nota >= BOA) return { texto: 'Boa oportunidade', tom: 'agua' };
     if (nota >= RAZOAVEL) return { texto: 'Razoável', tom: 'neutro' };
     return { texto: 'Fraca', tom: 'apagado' };
   }
 
+  function mesDoEstudo(es) {
+    var d = es && es.em ? new Date(es.em) : null;
+    return d && isFinite(d.getTime()) ? ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][d.getMonth()] + '/' + d.getFullYear() : '';
+  }
   function aluguelDe(im, ctx) {
     if (im.g === 2 || !(im.vr > 0)) return null;
     var cid = ctx.cidadesN[im.c];
@@ -150,6 +201,11 @@
     var chave = cid + '|' + norm(im.b);
     var porBairro = ctx.ref.aluguel_m2.bairros[chave];
     var ticket = ctx.ref.ticket_aluguel[chave] || null;
+    // com estudo de mercado, vale o aluguel que os agentes acharam para um imóvel assim
+    var doEstudo = im.es && im.es.aluguel;
+    if (doEstudo && doEstudo.provavel > 0) {
+      return { valor: doEstudo.provavel, metodo: 'estudo', faixa: doEstudo, base: { v: im.ar > 0 ? doEstudo.provavel / im.ar : 0, fonte: 'estudo de mercado', mes: mesDoEstudo(im.es) }, rendimento: rendimento, ticket: ticket };
+    }
     if (porBairro && im.g === 0 && im.ar > 0) {
       return { valor: im.ar * porBairro.v, metodo: 'bairro', base: porBairro, rendimento: rendimento, ticket: ticket };
     }
@@ -158,6 +214,14 @@
 
   function temporadaDe(im, prem, ctx) {
     if (im.g > 1) return null;
+    // com estudo de mercado, vale o que os agentes levantaram: se cabe temporada ali e quanto rende
+    var t = im.es && im.es.temporada;
+    if (t) {
+      var receita = t.receita > 0 ? t.receita : t.diaria > 0 && t.ocupacao > 0 ? t.diaria * 30 * t.ocupacao / 100 : 0;
+      if (t.cabe && receita > 0) return { nivel: 2, diaria: t.diaria || 0, ocupacao: t.ocupacao || 0, brutoMes: receita, liqMes: receita * (1 - prem.custoTemporada / 100),
+                                           base: { fonte: 'estudo de mercado', mes: mesDoEstudo(im.es) }, doEstudo: true };
+      return { nivel: t.cabe ? 1 : 0, doEstudo: true };
+    }
     var cid = ctx.cidadesN[im.c];
     var dados = ctx.ref.temporada.cidades[cid];
     if (dados && cid === 'RJ|RIO DE JANEIRO' && ctx.turBairros.has(norm(im.b))) {
@@ -189,10 +253,26 @@
     };
   }
 
-  /* Tudo o que a ficha mostra. */
-  function detalhar(im, prem, ctx) {
+  /* Para cada uso que cabe no imóvel, a conta pelo preço mínimo (à vista) e até onde o lance pode ir batendo a meta
+     daquele uso. base: o que a pessoa informou e vale para todos os usos (dívidas, venda esperada, aluguel esperado). */
+  function usosDe(im, prem, ctx, base) {
+    base = base || {};
+    var lista = im.g === 2 ? ['revender'] : im.g === 3 ? ['revender', 'alugar'] : ['revender', 'alugar', 'temporada', 'morar'];
+    var usos = [];
+    lista.forEach(function (c) {
+      if (c === 'temporada') { var tp = temporadaDe(im, prem, ctx); if (!(tp && tp.nivel === 2)) return; }
+      var op = { cenario: c, lance: im.p, financiado: false, dividas: base.dividas, venda: base.venda, aluguel: c === 'alugar' ? base.aluguel : undefined };
+      var v = viabilidade(im, prem, ctx, op), teto = tetoParaMeta(im, prem, ctx, op);
+      if (c !== 'revender' && c !== 'morar' && !(v.aluguel > 0)) return;       // sem aluguel estimado não há conta de renda
+      usos.push({ chave: c, teto: teto, bate: teto >= im.p, folga: im.p > 0 ? teto / im.p - 1 : 0, v: v });
+    });
+    return usos;
+  }
+
+  /* Tudo o que a ficha mostra. extra: o mesmo de resumir. */
+  function detalhar(im, prem, ctx, extra) {
     var t = taxasDe(im, prem, ctx), f = fixosDe(im, prem);
-    var r = resumir(im, prem, ctx);
+    var r = resumir(im, prem, ctx, extra);
     var noMinimo = simular(im, prem, ctx, im.p);
     var ir = prem.ir / 100, margem = prem.margem / 100;
     var carrego = prem.meses * prem.custoMensal;
@@ -215,7 +295,7 @@
     var valorizacao = (ctx.ref.valorizacao_12m && ctx.ref.valorizacao_12m.cidades[cid]) || null;
 
     return {
-      resumo: r, veredito: veredito(r.nota, r.ecoPct), taxas: t, fixos: f, noMinimo: noMinimo,
+      resumo: r, veredito: veredito(r.nota, r.ecoPct, !!(im.es && im.es.venda)), final: r.final, taxas: t, fixos: f, noMinimo: noMinimo,
       tetoMorar: tetoMorar, tetoInvestir: tetoInvestir,
       folgaMorar: tetoMorar - im.p, folgaInvestir: tetoInvestir - im.p,
       aluguel: aluguel, temporada: temporada, mercado: mercado, mercadoCidade: mercadoCidade, valorizacao: valorizacao,
@@ -512,6 +592,8 @@
   var Motor = {
     PADRAO: PADRAO, REFORMA_M2: REFORMA_M2, REFORMA_NOME: REFORMA_NOME, PESOS: PESOS,
     FORTE: FORTE, BOA: BOA, RAZOAVEL: RAZOAVEL, DESCONTO_CHEIO: DESCONTO_CHEIO,
+    PESOS_FINAL: PESOS_FINAL, TRAVA_ACIMA: TRAVA_ACIMA, TRAVA_JUSTO: TRAVA_JUSTO, TRAVA_GRAVE: TRAVA_GRAVE,
+    vereditoMatricula: vereditoMatricula, notaFinal: notaFinal, usos: usosDe,
     norm: norm, completar: completar, contexto: contexto, resumir: resumir, detalhar: detalhar, simular: simular, itbiDe: itbiDe,
     veredito: veredito, comoComprar: comoComprar,
     REGRAS_DIVIDA: REGRAS_DIVIDA, CENARIOS: CENARIOS, regraDeDividas: regraDeDividas, dividas: dividasDe, financiar: financiar, tir: tir, aoAno: aoAno,
