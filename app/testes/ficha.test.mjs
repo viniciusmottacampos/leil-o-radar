@@ -144,7 +144,7 @@ await foto(pg, 'f3-plano');
 // ---------- 5. o quadro
 await pg.evaluate(() => { location.hash = 'meus-imoveis'; }); await espera(600);
 r = await pg.evaluate(() => ({ tela: document.querySelector('#app').classList.contains('no-quadro'), colunas: [...document.querySelectorAll('.q-coluna')].map(c => c.dataset.etapa + ':' + c.querySelectorAll('.q-cartao').length).join(' '), resumo: document.querySelector('#q-resumo').innerText, ficha: document.querySelector('#ficha').hidden, menu: document.querySelector('.nav-sis [aria-current="page"]').textContent }));
-confere(r.tela && /^olho:1 analise:0 lance:0 arrematei:0 posse:0 reforma:0 fim:0$/.test(r.colunas) && /^1 imóvel/.test(r.resumo) && r.ficha && /Meus imóveis/.test(r.menu), 'o endereço #meus-imoveis abre o quadro com o cartão em "De olho"', r);
+confere(r.tela && /^olho:1 analise:0 mcf:0 lance:0 arrematei:0 posse:0 reforma:0 fim:0$/.test(r.colunas) && /^1 imóvel/.test(r.resumo) && r.ficha && /Meus imóveis/.test(r.menu), 'o endereço #meus-imoveis abre o quadro com o cartão em "De olho"', r);
 await pg.evaluate(() => { const s = document.querySelector('.q-cartao [data-mover]'); s.value = 'arrematei'; s.dispatchEvent(new Event('change', { bubbles: true })); }); await espera(300);
 r = await pg.evaluate(() => ({ col: document.querySelector('.q-cartao').closest('.q-coluna').dataset.etapa, resumo: document.querySelector('#q-resumo').innerText, saiu: document.querySelector('.q-cartao .q-num').innerText }));
 confere(r.col === 'arrematei' && /1 arrematado/.test(r.resumo) && /Já saiu/.test(r.saiu), 'mover o cartão para "Arrematei" troca a coluna, conta no resumo e passa a mostrar o que já saiu', r);
