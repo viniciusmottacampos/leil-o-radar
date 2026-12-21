@@ -82,7 +82,7 @@ def main():
     for marca, arquivo in (("/*{{CSS}}*/", "style.css"), ("/*{{CSS_FICHA}}*/", "ficha.css"), ("/*{{CSS_HOME}}*/", "home.css"),
                            ("/*{{HOSPEDE}}*/", "hospede.js"),
                            ("/*{{MOTOR}}*/", "motor.js"), ("/*{{MAPA}}*/", "mapa.js"), ("/*{{NUVEM}}*/", "nuvem.js"),
-                           ("/*{{APP}}*/", "app.js"), ("/*{{FICHA}}*/", "ficha.js"), ("/*{{CARTEIRA}}*/", "carteira.js"),
+                           ("/*{{APP}}*/", "app.js"), ("/*{{FICHA}}*/", "ficha.js"), ("/*{{ENTORNO}}*/", "entorno.js"), ("/*{{CARTEIRA}}*/", "carteira.js"),
                            ("/*{{CENA}}*/", "cena.js"), ("/*{{PALCO}}*/", "palco.js"), ("/*{{HOME}}*/", "home.js")):
         texto = (aqui / arquivo).read_text(encoding="utf-8")
         if arquivo == "hospede.js" and args.alvo != "mcf":

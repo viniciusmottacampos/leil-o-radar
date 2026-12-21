@@ -212,6 +212,13 @@ for (const { im, d } of ex) console.log(im.i, meta.cidades[im.c], im.b, 'p', im.
     const rr = Motor.resumir(real, prem, ctx), uu = Motor.usos(real, prem, ctx, {});
     console.log('caso real: gasto', Math.round(rr.total), 'desconto real', (100 * rr.ecoPct).toFixed(1) + '%', 'nota final', rr.nota, '| tetos', uu.map(u => u.chave + ' ' + Math.round(u.teto) + (u.bate ? '' : ' (não fecha)')).join(', '));
     assert(perto(rr.total, 80223.19 * 1.04 + 400 * 56.75 + 6000, 1) && rr.nota >= 55 && rr.nota <= 70, 'caso real fora do esperado: ' + rr.nota);
+    // o que conferir: com estudo, a distância entre a avaliação da Caixa e o mercado entra no lugar dos avisos sobre a referência da lista
+    const titulos = x => Motor.detalhar(x, prem, ctx).atencoes.map(t => t.titulo);
+    assert(titulos(real).includes('Avaliação da Caixa 43% acima do mercado') && !titulos(real).some(t => /Sem imóveis parecidos|Metro quadrado bem acima/.test(t)), 'avisos do caso real: ' + titulos(real).join(' | '));
+    const barato = Object.assign(Object.create(real), { a: 100000 }), justo = Object.assign(Object.create(real), { a: 150000 });
+    assert(titulos(barato).includes('Avaliação da Caixa 31% abaixo do mercado') && !titulos(justo).some(t => /Avaliação da Caixa/.test(t)), 'avaliação abaixo do mercado avisa; perto do mercado, não');
+    const semEstudo = Object.assign(Object.create(sg), { rl: 2 });
+    assert(titulos(semEstudo).includes('Sem imóveis parecidos por perto na lista') && !titulos(semEstudo).some(t => /Avaliação da Caixa \d/.test(t)), 'sem estudo, os avisos são os de antes');
   }
 }
 console.log('ok');

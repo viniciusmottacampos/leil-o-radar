@@ -343,9 +343,18 @@
         : 'Nesta modalidade, o condomínio costuma ficar com você até ' + pctTeto + '% da avaliação, e a Caixa paga o resto. O anúncio confirma.' });
     if (im.pz >= 2) itens.push({ tom: 'atencao', titulo: 'Posição aproximada no mapa', aba: 'fotos', rotulo: 'Marcar a posição certa',
       texto: im.pz === 2 ? 'Achamos a rua, mas não o número: o ponto pode estar longe do imóvel.' : im.pz === 3 ? 'Só achamos o bairro. O ponto está no meio dele.' : 'Só achamos a cidade. O ponto está no centro dela.' });
-    if (im.rl >= 2) itens.push({ tom: 'atencao', titulo: 'Sem imóveis parecidos por perto na lista',
+    /* Com estudo, o valor de referência é o do mercado: os dois avisos sobre a referência da lista dão lugar à distância entre a avaliação da Caixa e o estudo. */
+    var doEstudo = im.es && im.es.venda && im.es.venda.provavel > 0 ? im.es.venda.provavel : 0;
+    if (doEstudo && im.a > 0) {
+      var dist = im.a / doEstudo - 1, distTxt = Math.round(Math.abs(dist) * 100) + '%';
+      if (dist >= 0.15) itens.push({ tom: 'atencao', aba: 'mercado', rotulo: 'Ver o estudo', titulo: 'Avaliação da Caixa ' + distTxt + ' acima do mercado',
+        texto: 'O desconto do anúncio é calculado sobre a avaliação. A conta aqui usa o valor do estudo.' });
+      else if (dist <= -0.15) itens.push({ tom: 'bom', aba: 'mercado', rotulo: 'Ver o estudo', titulo: 'Avaliação da Caixa ' + distTxt + ' abaixo do mercado',
+        texto: 'Os anúncios parecidos pedem mais do que a Caixa avaliou. A conta aqui usa o valor do estudo.' });
+    }
+    if (!doEstudo && im.rl >= 2) itens.push({ tom: 'atencao', titulo: 'Sem imóveis parecidos por perto na lista',
       texto: 'O valor de referência é só a avaliação da Caixa. Compare com anúncios da região.' });
-    if (im.mb > 0 && im.ar > 0 && im.vr / im.ar > 1.5 * im.mb) itens.push({ tom: 'atencao', titulo: 'Metro quadrado bem acima do bairro',
+    if (!doEstudo && im.mb > 0 && im.ar > 0 && im.vr / im.ar > 1.5 * im.mb) itens.push({ tom: 'atencao', titulo: 'Metro quadrado bem acima do bairro',
       texto: 'Está avaliado bem acima dos outros imóveis do bairro nesta lista. Pode ser padrão melhor ou avaliação alta.' });
     if (im.nb >= 8) itens.push({ tom: 'atencao', titulo: 'Há ' + im.nb + ' imóveis da Caixa neste endereço',
       texto: 'Muita oferta no mesmo lugar pesa na revenda e no aluguel.' });

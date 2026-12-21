@@ -266,7 +266,7 @@
 
   /* ---------- a pesquisa, desenhada */
   function dominioDe(u) { var m = /^https:\/\/(?:www\.)?([^\/:?#]+)/i.exec(u); return m ? m[1].toLowerCase() : ''; }
-  function duracaoTxt(seg) { return seg < 90 ? Math.round(seg) + ' s' : Math.floor(seg / 60) + ' min' + (Math.round(seg % 60) ? ' ' + Math.round(seg % 60) + ' s' : ''); }
+  function duracaoTxt(seg) { seg = Math.round(seg); return seg < 60 ? seg + ' s' : Math.floor(seg / 60) + ' min' + (seg % 60 ? ' ' + (seg % 60) + ' s' : ''); }
   /* Quanto foi pesquisado: buscas, páginas usadas como fonte, anúncios comparados e de que sites vieram. */
   function numerosDaPesquisa(e) {
     var vistos = {}, sites = {}, n = 0, anuncios = function (a) { var p = parteOk(e, a); return p ? lst(p.dados.comparaveis).filter(function (x) { return x && nu(x.p) > 0; }).length : 0; };
@@ -289,7 +289,7 @@
     if (!itens.length) return '';
     var h = '<ul class="pesq" aria-label="A pesquisa em números">' + itens.map(function (x) { return '<li><b class="num">' + f.num(x[0]) + '</b><span>' + x[1] + '</span></li>'; }).join('') + '</ul>';
     if (N.sites.length) h += '<p class="pesq-sites"><small>De onde veio</small>' + N.sites.slice(0, 12).map(function (s) { return '<span>' + f.esc(s) + '</span>'; }).join('') +
-      (N.sites.length > 12 ? '<span class="mais">e mais ' + (N.sites.length - 12) + '</span>' : '') + '</p>';
+      (N.sites.length > 12 ? '<span class="pesq-mais">e mais ' + (N.sites.length - 12) + '</span>' : '') + '</p>';
     return h + '<p class="nota-pe">Pesquisa de ' + diaDoEstudo(e) + (N.seg ? ', feita em ' + duracaoTxt(N.seg) : '') + ', na internet aberta.' + (comLink ? ' <button type="button" class="link" data-aba="mercado">Ver tudo o que foi achado</button>' : '') + '</p>';
   }
   /* Um eixo de valores: a faixa do estudo, um ponto para cada anúncio achado e as marcas (lance, valor, avaliação). */

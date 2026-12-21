@@ -302,7 +302,56 @@ confere(/O que já entrou na análise1 de 4/.test(r.completa) && /Matrículafalt
 confere(/A pesquisa por trás destes números/.test(r.estudo) && r.pesquisa.length === 5 && /Pontos fortes.*Perto das barcas/.test(r.estudo) && /Pontos fracos.*Barulho/.test(r.estudo) && /Segurança do entorno/.test(r.estudo) && r.teias === 1 && r.eixos === 1 && /Riscos que o estudo levantou.*Pode estar ocupado/.test(r.estudo),
   'o Resumo traz a pesquisa em números, o lugar (teia, pontos fortes e fracos, segurança) e os riscos do estudo', { pesquisa: r.pesquisa, teias: r.teias, eixos: r.eixos });
 confere(r.dobras.some(x => /Por que a nota final é \d+/.test(x)) && /Preço frente ao valor de mercado/.test(r.estudo) && /Matrícula \(falta analisar\)/.test(r.estudo), 'a nota final é explicada parte por parte', r.dobras);
+r.confira = await quadro.evaluate(() => (document.querySelector('#confira') || {}).textContent || '');
+confere(/Avaliação da Caixa 19% acima do mercado/.test(r.confira) && /A conta aqui usa o valor do estudo\.\s*Ver o estudo/.test(r.confira) && !/só a avaliação da Caixa|Metro quadrado bem acima/.test(r.confira),
+  'com estudo, "Confira antes de dar o lance" compara a avaliação da Caixa com o mercado e deixa de falar da referência da lista', r.confira.slice(0, 600));
 await foto(pg, '10-resumo');
+// o entorno no mapa: o anúncio de venda que traz rua vira etiqueta na rua dele; o quadro conta o que está à vista
+const entorno = () => quadro.evaluate(() => { const q = document.querySelector('#entorno'); return { visivel: !!q && !q.hidden, texto: q ? q.textContent : '', tags: [...document.querySelectorAll('.ent-tag')].map(t => t.className + ':' + t.textContent),
+  pilhas: [...document.querySelectorAll('.ent-pilha')].map(p => p.className.replace(/\s*maplibregl\S*/g, '') + ':' + [...p.children].map(c => c.textContent).join('|')),
+  det: (document.querySelector('.ent-det') || {}).textContent || '', link: (document.querySelector('.ent-det a') || { getAttribute() { return ''; } }).getAttribute('href'), temMapa: !!(window.maplibregl && document.querySelector('#mapa canvas')) }; });
+await quadro.waitForFunction(() => { const q = document.querySelector('#entorno'); return q && !q.hidden && document.querySelectorAll('.ent-tag').length > 0; }, { timeout: 20000 }).catch(() => {});
+let en = await entorno();
+confere(en.visivel && en.tags.length === 1 && /^ent-tag venda:R\$\s650 mil$/.test(en.tags[0]) && en.pilhas.length === 1 && /^ent-pilha propria:Nesta rua\|R\$\s650 mil$/.test(en.pilhas[0]) && /Anúncios de venda1 de 4/.test(en.texto) && /Anúncios de aluguel0 de 1/.test(en.texto) && /Segurançapede atenção/.test(en.texto) && /na cor da segurança \(nota 10 de 20\)/.test(en.texto) && /4 anúncios ficaram fora/.test(en.texto),
+  'no mapa, o anúncio da rua do imóvel vira etiqueta em cima dele, na pilha "Nesta rua"; os sem rua ficam fora, e o quadro diz quantos', en);
+// a regra de lugar, com ruas de mentira: os da rua do imóvel ficam no imóvel; os de outra rua, juntos, no ponto dela mais perto; sem rua, ou de rua que o mapa não tem, ficam fora
+const lugar = await quadro.evaluate(() => {
+  const En = window.Entorno, im = { lo: -43.1, la: -22.9, e: 'Rua das Flores, n. 10, Apto 1' }, an = (tipo, onde, p) => ({ tipo, p, onde, rua: En.ruaDe(onde) });
+  const lista = [an('venda', 'Rua das Flores, 200 (Centro)', 300000), an('venda', 'R. das Flores', 320000), an('aluguel', 'Av. Dr. Paulo Lima, Centro', 1500), an('venda', 'Avenida Doutor Paulo Lima', 350000), an('venda', 'Centro', 280000), an('venda', 'Rua Que Não Existe', 290000), an('aluguel', 'Travessa do Porto, 12', 1300)];
+  const linha = (lat, lon0, lon1) => Array.from({ length: 81 }, (_, i) => [lon0 + (lon1 - lon0) * i / 80, lat]);
+  const ruas = new Map([['AVENIDA DOUTOR PAULO LIMA', linha(-22.901, -43.105, -43.095)], ['RUA DAS FLORES', linha(-22.9, -43.105, -43.095)], ['TRAVESSA DO PORTO', linha(-22.9012, -43.105, -43.095)]]), mem = {};
+  En.posicionar(im, lista, ruas, mem);
+  const de = a => ({ g: a.grupo, mesma: a.mesma, pos: a.pos && a.pos.map(v => +v.toFixed(5)).join(','), dist: Math.round(a.dist) });
+  const antes = lista.map(de), guardado = Object.keys(mem).sort().join();
+  En.posicionar(im, lista, new Map(), mem);                              // sem as ruas (o mapa andou): quem tinha lugar fica onde estava
+  // medindo na tela: um ponto que taparia o imóvel é pulado
+  const umSo = [an('venda', 'Avenida Doutor Paulo Lima', 350000)], escala = p => [(p[0] + 43.1) * 50000, (p[1] + 22.9) * -50000];   // 0,001 grau = 50 px: o ponto logo abaixo do imóvel taparia o círculo dele
+  En.posicionar(im, umSo, ruas, {}, escala);
+  // e, com o pedaço do mapa à vista, o ponto escolhido fica dentro dele (aqui, só o lado leste está à vista)
+  const outro = [an('venda', 'Avenida Doutor Paulo Lima', 350000)];
+  En.posicionar(im, outro, ruas, {}, escala, { x0: -60, x1: 500, y0: -500, y1: 500 });
+  // um canto tomado (o quadro, os botões de zoom) também é pulado: com o lado leste perto tomado, o ponto vai mais para leste
+  const canto = [an('venda', 'Avenida Doutor Paulo Lima', 350000)];
+  En.posicionar(im, canto, ruas, {}, escala, { x0: -60, x1: 500, y0: -500, y1: 500, fora: [{ x0: 60, x1: 140, y0: 0, y1: 100 }] });
+  return { antes, depois: lista.map(de), guardado, naTela: de(umSo[0]), naArea: de(outro[0]), noCanto: de(canto[0]), semTela: antes[3] };
+});
+const dx = s => Math.abs(+s.pos.split(',')[0] + 43.1);
+confere(lugar.antes[0].g === '#imovel' && lugar.antes[1].g === '#imovel' && lugar.antes[0].mesma && lugar.antes[0].pos === '-43.1,-22.9' && lugar.antes[0].dist === 0 &&
+  lugar.antes[2].g === 'DOUTOR PAULO LIMA' && lugar.antes[3].g === 'DOUTOR PAULO LIMA' && lugar.antes[2].pos === lugar.antes[3].pos && lugar.antes[2].dist >= 100 && lugar.antes[2].dist <= 125 &&
+  lugar.antes[4].pos === null && lugar.antes[5].pos === null && lugar.antes[6].g === 'DO PORTO' && lugar.antes[6].pos !== lugar.antes[2].pos && lugar.antes[6].dist >= 130 &&
+  lugar.guardado === 'DO PORTO,DOUTOR PAULO LIMA' && JSON.stringify(lugar.antes) === JSON.stringify(lugar.depois),
+  'o lugar de cada anúncio: rua do imóvel no imóvel, outra rua num ponto só (abreviada ou por extenso), sem rua fica fora, e o lugar não muda quando o mapa anda', lugar);
+confere(dx(lugar.semTela) < 0.0002 && dx(lugar.naTela) >= 0.0014 - 1e-9 && lugar.naTela.dist < 200 && +lugar.naTela.pos.split(',')[0] < -43.1 && +lugar.naArea.pos.split(',')[0] > -43.1 && lugar.naArea.dist < 200 && +lugar.noCanto.pos.split(',')[0] > +lugar.naArea.pos.split(',')[0] + 0.001,
+  'com a medida da tela, a pilha de outra rua não tapa o imóvel e fica no pedaço do mapa que está à vista', { semTela: lugar.semTela, naTela: lugar.naTela, naArea: lugar.naArea, noCanto: lugar.noCanto });
+await foto(pg, '17-mapa-entorno');
+await quadro.evaluate(() => document.querySelector('.ent-tag').click()); await espera(400);
+en = await entorno();
+confere(/Anúncio de venda, (numa rua a \d+ m do imóvel|na mesma rua do imóvel)/.test(en.det) && /R\$\s650\.000/.test(en.det) && /Rua Jornalista Moacir Padilha, Centro/.test(en.det) && /^https:\/\/www\.zapimoveis/.test(en.link), 'tocar na etiqueta mostra o anúncio no quadro, com o link de onde veio', en.det);
+await foto(pg, '18-mapa-anuncio');
+await quadro.evaluate(() => document.querySelector('#entorno [data-cam="venda"]').click()); await espera(400);
+en = await entorno();
+confere(en.tags.length === 0 && en.visivel, 'o quadro liga e desliga as etiquetas de cada tipo', en.tags);
+await quadro.evaluate(() => document.querySelector('#entorno [data-cam="venda"]').click()); await espera(400);
 await quadro.evaluate(() => { const c = document.querySelector('#ficha .ficha-corpo'), b = document.querySelector('#usos'); c.scrollTop += b.getBoundingClientRect().top - c.getBoundingClientRect().top - 60; }); await espera(300); await foto(pg, '12-usos');
 await quadro.evaluate(() => { const c = document.querySelector('#ficha .ficha-corpo'), b = document.querySelector('#pesquisa'); c.scrollTop += b.getBoundingClientRect().top - c.getBoundingClientRect().top - 60; }); await espera(300); await foto(pg, '13-pesquisa-lugar');
 await quadro.evaluate(() => document.querySelector('#usos [data-uso="alugar"]').click()); await espera(900);
@@ -315,6 +364,9 @@ confere(/Pedir mesmo\?/.test(r.refazer) && e.funcoes.filter(x => x.nome === 'rad
 await quadro.evaluate(() => document.querySelector('#est-refazer').click()); await espera(900);
 r = await tela(quadro); e = await estado(pg);
 confere(e.funcoes.filter(x => x.nome === 'radar-avaliador').slice(-1)[0].corpo.refazer === true && r.partes.length === 5 && r.girando, 'confirmado, o estudo novo começa', r.partes);
+await quadro.evaluate(() => document.querySelector('#fechar-ficha, [data-fechar]').click()); await espera(600);
+en = await entorno();
+confere(!en.visivel && en.tags.length === 0, 'fechando a ficha, o entorno sai do mapa', en);
 await pg.close();
 
 // quem não administra: lê o estudo de todos, mas não pede nem refaz
@@ -408,6 +460,45 @@ await quadro.evaluate(() => { const c = document.querySelector('#ficha .ficha-co
 await quadro.evaluate(() => { const c = document.querySelector('#ficha .ficha-corpo'), b = document.querySelector('#usos'); c.scrollTop += b.getBoundingClientRect().top - c.getBoundingClientRect().top - 50; }); await espera(300); await foto(pg, '15-celular-usos');
 await quadro.evaluate(() => { const c = document.querySelector('#ficha .ficha-corpo'), b = document.querySelector('#pesquisa'); c.scrollTop += b.getBoundingClientRect().top - c.getBoundingClientRect().top - 50; }); await espera(300); await foto(pg, '16-celular-pesquisa');
 await pg.close();
+
+// telas com um estudo de verdade (opcional): RADAR_ESTUDO_REAL aponta para a linha de radar_estudos em JSON.
+// Serve para conferir a ficha com textos do tamanho real; o imóvel da tela é o do ensaio, então as contas não são as do estudo.
+if (process.env.RADAR_ESTUDO_REAL) {
+  const bruto = JSON.parse(fs.readFileSync(process.env.RADAR_ESTUDO_REAL, 'utf8')), linha = bruto.rows ? bruto.rows[0] : bruto;
+  // se o imóvel do estudo está na lista do ensaio, as telas são as dele (contas e mapa de verdade); senão, as do imóvel do ensaio
+  const naLista = JSON.parse(fs.readFileSync(path.join(solta, 'data/imoveis.json'), 'utf8')).some(x => x.i === String(linha.imovel_id));
+  const ID = naLista ? String(linha.imovel_id) : '1444405687454', real = { ...linha, id: 'estudo-real', imovel_id: ID, pedido_por: ADMIN };
+  console.log('estudo de verdade: telas no imóvel ' + ID + (naLista ? ', o do próprio estudo' : ', o do ensaio (as contas não são as do estudo)'));
+  const rolar = (q, sel, folga = 50) => q.evaluate((s, f) => { const c = document.querySelector('#ficha .ficha-corpo'), b = document.querySelector(s); if (c && b) c.scrollTop += b.getBoundingClientRect().top - c.getBoundingClientRect().top - f; }, sel, folga);
+  const [largPc, altPc] = (process.env.RADAR_TELA_PC || '1440x900').split('x').map(Number);      // RADAR_TELA_PC=1366x768 confere outra tela de computador
+  for (const [nome, w, h] of [['pc', largPc, altPc], ['cel', 390, 844]]) {
+    ({ pg, quadro } = await abrir('?vista=radar&usuario=admin', '#imovel-' + ID, { w, h, semente: semente5(`s.tabelas().radar_estudos.push(${JSON.stringify(real)});`) }));
+    await espera(2500);
+    const fora = () => quadro.evaluate(() => [...document.querySelector('#painel').querySelectorAll('*')].filter(x => x.getBoundingClientRect().right > window.innerWidth + 1).map(x => (x.className && x.className.baseVal !== undefined ? x.className.baseVal : x.className) || x.tagName).slice(0, 5));
+    let k = 0; const tela2 = async rot => { await espera(350); await pg.screenshot({ path: `/tmp/real-${nome}-${++k}-${rot}.png` }); };
+    await rolar(quadro, '#veredito-final'); await tela2('veredito');
+    await rolar(quadro, '#usos'); await tela2('usos');
+    await rolar(quadro, '#pesquisa'); await tela2('pesquisa');
+    await rolar(quadro, '#lugar .pfs'); await tela2('lugar');
+    await rolar(quadro, '#confira'); await tela2('confira');
+    confere((await fora()).length === 0, `estudo de verdade (${nome}): o Resumo cabe na largura`, await fora());
+    if (nome === 'pc') {                                   // o entorno no mapa, com as ruas de verdade
+      await quadro.waitForFunction(() => document.querySelectorAll('.ent-tag').length > 0, { timeout: 20000 }).catch(() => {});
+      await espera(1500);
+      const en = await quadro.evaluate(() => ({ tags: [...document.querySelectorAll('.ent-tag')].map(t => t.className.replace(/maplibregl\S*/g, '').trim() + ':' + t.textContent), quadro: (document.querySelector('#entorno') || {}).textContent || '' }));
+      console.log('estudo de verdade: no mapa', JSON.stringify(en));
+      if (process.env.RADAR_VER_RUAS) console.log('ruas que o mapa conhece em volta:', (await quadro.evaluate(() => new Promise(ok => window.Radar.quando(api => { const fs = api.i.E.mapa.querySourceFeatures('base', { sourceLayer: 'roads', filter: ['has', 'name'] }); ok([...new Set(fs.map(x => x.properties.name))].sort()); })))).join(' | '));
+      await rolar(quadro, '#veredito-final'); await tela2('mapa');
+      if (en.tags.length) { await quadro.evaluate(() => document.querySelector('.ent-tag').click()); await espera(500); await tela2('mapa-anuncio'); console.log('estudo de verdade: anúncio tocado', await quadro.evaluate(() => (document.querySelector('.ent-det') || {}).textContent || '')); }
+    }
+    await naAba(quadro, 'mercado'); await espera(700); await tela2('mercado');
+    await quadro.evaluate(() => { document.querySelectorAll('#painel details.dobra').forEach(d => { d.open = true; }); });
+    for (const a of ['venda', 'aluguel', 'bairro', 'mercado', 'investimento']) { await rolar(quadro, '#est-' + a, 60); await tela2('parte-' + a); }
+    confere((await fora()).length === 0, `estudo de verdade (${nome}): a aba Mercado, com tudo aberto, cabe na largura`, await fora());
+    await naAba(quadro, 'viabilidade'); await espera(600); await rolar(quadro, '#de-onde'); await tela2('viabilidade');
+    await pg.close();
+  }
+}
 
 await nav.close(); servidor.close();
 const graves = problemas.filter(p => !/favicon/.test(p));

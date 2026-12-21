@@ -413,11 +413,33 @@ na IA do próprio aplicativo, com busca na web. É uma estimativa com fontes, n�
 (`radar-avaliador`), a tabela e as regras estão descritas em `lovable/LEIA-ME.md`; a estrutura das
 cinco partes e a nota composta seguem o projeto ai-realestate-claude, de Zubair Trabzada (MIT).
 
+Com o estudo pronto, a ficha inteira passa a partir dele (`app/src/motor.js`, `ficha.js`):
+
+- o valor de comparação deixa de ser a avaliação da Caixa e vira o valor provável de venda do
+  estudo; o aluguel e a temporada também vêm dele. O que a pessoa escreve nas premissas continua
+  valendo mais que o estudo, e o estudo mais que a lista;
+- a nota vira a **nota final**, de 0 a 100: preço frente ao mercado (35), renda de aluguel (15),
+  lugar (15), facilidade de vender (10), momento do mercado (5), matrícula (15) e facilidade da
+  compra (5). Sem a matrícula analisada, a nota é provisória; pendência grave na matrícula trava
+  a nota em 39, e gasto igual ou maior que o valor de mercado, em 30 (`PESOS_FINAL`, `TRAVA_*`);
+- cada uso (revender, alugar, temporada, morar) tem a sua conta e o seu **teto de lance**, e a
+  ficha aponta a vocação: o uso que o estudo indicou, se a conta dele fecha pelo lance mínimo;
+  senão, o uso de investimento com mais folga; senão, morar;
+- o Resumo mostra a pesquisa (agentes, buscas, fontes, anúncios), a faixa de preço com cada
+  anúncio achado, as notas do lugar e a segurança do entorno;
+- no mapa, com a ficha aberta (`app/src/entorno.js`), os anúncios achados viram etiquetas de
+  preço na rua que cada um informa: uma pilha por rua, e a da rua do próprio imóvel fica em cima
+  dele ("Nesta rua"). A rua é achada nos nomes de rua do próprio mapa; nada é buscado fora da
+  página. Um círculo de 500 m leva a cor da nota de segurança do estudo.
+
+Sem estudo, a ficha segue como sempre: a conta básica, com os números da Caixa.
+
 A lista da Caixa é enviada pela tela do Admin do aplicativo (`/admin/radar-leiloes`), e o resto é
 sozinho:
 
-1. `.github/workflows/lista.yml` pergunta ao aplicativo, a cada 15 minutos, se há lista esperando
-   (`coleta/fila.py`), e faz o caminho da seção seguinte sem ninguém: valida e guarda a lista
+1. `.github/workflows/lista.yml` é chamado pelo aplicativo na hora do envio (e roda também pelo
+   relógio, que no GitHub atrasa horas). Ele pergunta ao aplicativo se há lista esperando
+   (`coleta/fila.py`) e faz o caminho da seção seguinte sem ninguém: valida e guarda a lista
    (`coleta/processar_listas.py`), localiza só os estados que mudaram (`geo/o_que_mudou.py`,
    `geo/geocodificar.py`, `geo/juntar_coordenadas.py`), refaz os contornos se apareceu município
    novo, monta os dados e confere linha a linha contra o arquivo (`coleta/conferir_publicacao.py`).

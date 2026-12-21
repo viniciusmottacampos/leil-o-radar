@@ -111,6 +111,37 @@ a página lê a linha a cada 3 s; se nada muda por minutos, manda "continuar"
   de cada parte fica em `radar_estudos.<parte>.uso` e o total em `radar_estudos.uso`.
 - `GET` na função responde `{ ok, servico, versao }`, sem login: serve para conferir a instalação.
 
+### A ficha parte do estudo
+
+Nada disto pede instalação além da página (`public/radar/index.html`): a função e a tabela são as
+mesmas.
+
+- **De onde a página lê.** Ao abrir, `hospede.js` lê de `radar_estudos` o estudo mais recente de
+  cada imóvel (número, situação e `resultado`), e `app.js` aplica: `im.es` guarda o que a conta
+  usa (valor de venda, aluguel, notas das partes, temporada, condomínio e IPTU típicos), `im.vr`
+  passa a ser o valor provável de venda e `im.vr0` guarda o valor de referência da lista. A linha
+  inteira do estudo só é lida quando a ficha abre.
+- **Nota final** (`Motor.notaFinal`): preço 35, renda 15, lugar 15, venda 10, mercado 5,
+  matrícula 15, facilidade 5. Parte que o estudo não trouxe tem o peso repartido entre as outras.
+  Matrícula limpa vale 1; com ponto de atenção, ou ainda não analisada, 0,5 (e a nota sai como
+  provisória); pendência grave vale 0 e trava a nota em 39, com ou sem estudo. Gasto igual ou
+  acima do valor de mercado trava em 30; folga menor que 5%, em 49.
+- **Usos e teto de lance** (`Motor.usos`): para cada uso, a conta à vista pelo lance mínimo e o
+  maior lance que ainda bate a meta daquele uso (margem na revenda, retorno no aluguel e na
+  temporada, não pagar mais do que vale para morar).
+- **O que conferir.** Com estudo, os avisos sobre a referência da lista dão lugar à distância
+  entre a avaliação da Caixa e o valor de mercado, quando ela passa de 15%.
+- **O entorno no mapa** (`entorno.js`, só em tela larga, com a ficha aberta): uma pilha de
+  etiquetas de preço por rua, com os anúncios de venda e de aluguel que o estudo achou. O anúncio
+  informa a rua, quase nunca o número; por isso a pilha da rua do próprio imóvel fica em cima dele
+  e as outras, no ponto da rua mais perto do imóvel que esteja à vista. Anúncio sem rua, ou de rua
+  que o mapa não tem carregada, fica fora e entra na conta do quadro. O círculo de 500 m leva a
+  cor da nota de segurança e só aparece quando o imóvel foi achado na rua.
+- **O que ainda não está no mapa.** Escolas, saúde, transporte, comércio e polícia em volta: os
+  pacotes de mapa não levam a camada de pontos de interesse (`pois`), e a página não consulta
+  serviço de fora. O caminho é incluir a camada em `geo/empacotar_brasil.py`. Ocorrências de
+  segurança como pontos: o estudo guarda a segurança em texto, sem o lugar de cada ocorrência.
+
 ## Atualizar a página no aplicativo
 
 ```
@@ -125,7 +156,13 @@ endereço com o commit) e conferir o resumo.
 ## Ensaios
 
 - `app/testes/hospede.test.mjs PASTA_HOSPEDADA PASTA_DA_PAGINA_SOLTA`: a página hospedada com um
-  aplicativo, um banco e uma IA de mentira (login, gravação por pessoa, fotos, IA, troca de rota).
+  aplicativo, um banco e uma IA de mentira (login, gravação por pessoa, fotos, IA, troca de rota,
+  a ficha com e sem estudo, a matrícula na nota, o entorno no mapa). Com
+  `RADAR_ESTUDO_REAL=arquivo.json` (uma linha de `radar_estudos`), grava em `/tmp/real-*.png` as
+  telas com um estudo de verdade; se o imóvel do estudo está na lista do ensaio, as telas são as
+  dele. `RADAR_TELA_PC=1366x768` troca o tamanho da tela de computador.
+- `app/testes/motor.test.js PASTA_DOS_DADOS`: as contas, a nota final refeita à mão, os tetos por
+  uso e o caso real de 20/12/2026.
 - `lovable/testes/avaliador.test.ts PASTA_DOS_DADOS` (Deno): a função `radar-avaliador` de verdade,
   com o pacote da IA de verdade, contra banco, balde e IA de mentira (quem pode, o caminho inteiro,
   links inventados, tetos, terreno, falhas e retomada, turno pausado, prazo, pedidos simultâneos).
