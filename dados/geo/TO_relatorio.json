@@ -1,17 +1,17 @@
 {
   "uf": "TO",
-  "imoveis": 22,
+  "imoveis": 19,
   "precisao": {
-    "bairro": 5,
+    "bairro": 3,
     "municipio": 5,
-    "logradouro": 6,
+    "logradouro": 5,
     "numero": 2,
     "numero_proximo": 1,
     "quadra": 2,
     "lote": 1
   },
   "como": {
-    "rua_inteira": 4,
+    "rua_inteira": 3,
     "trecho_no_bairro": 2,
     "numero": 2,
     "numero_proximo": 1,
@@ -19,8 +19,8 @@
     "quadra_na_rua": 1,
     "lote_no_bairro": 1
   },
-  "enderecos_cnefe": 297952,
-  "ruas_cnefe": 16661,
-  "ruas_repetidas": 1,
+  "enderecos_cnefe": 298558,
+  "ruas_cnefe": 16826,
+  "ruas_repetidas": 2,
   "cidades_sem_codigo": {}
 }

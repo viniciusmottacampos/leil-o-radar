@@ -1,25 +1,25 @@
 {
   "uf": "SE",
-  "imoveis": 261,
+  "imoveis": 239,
   "precisao": {
-    "logradouro": 81,
-    "municipio": 22,
-    "bairro": 39,
-    "numero": 63,
-    "quadra": 5,
-    "numero_proximo": 51
+    "logradouro": 86,
+    "municipio": 19,
+    "bairro": 37,
+    "numero": 52,
+    "quadra": 4,
+    "numero_proximo": 41
   },
   "como": {
-    "trecho_no_bairro": 48,
+    "trecho_no_bairro": 52,
     "rua_inteira": 17,
-    "numero": 63,
-    "trecho_perto_do_bairro": 16,
+    "numero": 52,
+    "trecho_perto_do_bairro": 17,
     "quadra_no_bairro": 2,
-    "numero_proximo": 51,
-    "quadra_na_rua": 3
+    "numero_proximo": 41,
+    "quadra_na_rua": 2
   },
-  "enderecos_cnefe": 860778,
-  "ruas_cnefe": 18433,
-  "ruas_repetidas": 29,
+  "enderecos_cnefe": 908774,
+  "ruas_cnefe": 19656,
+  "ruas_repetidas": 27,
   "cidades_sem_codigo": {}
 }

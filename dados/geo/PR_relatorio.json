@@ -1,26 +1,26 @@
 {
   "uf": "PR",
-  "imoveis": 421,
+  "imoveis": 391,
   "precisao": {
-    "numero_proximo": 102,
-    "numero": 219,
-    "bairro": 28,
-    "logradouro": 57,
+    "numero_proximo": 100,
+    "numero": 197,
+    "bairro": 32,
+    "logradouro": 47,
     "municipio": 11,
     "quadra": 2,
     "lote": 2
   },
   "como": {
-    "numero_proximo": 102,
-    "numero": 219,
+    "numero_proximo": 100,
+    "numero": 197,
     "rua_inteira": 9,
-    "trecho_no_bairro": 42,
+    "trecho_no_bairro": 33,
     "quadra_no_bairro": 2,
-    "trecho_perto_do_bairro": 6,
+    "trecho_perto_do_bairro": 5,
     "lote_no_bairro": 2
   },
-  "enderecos_cnefe": 3652985,
-  "ruas_cnefe": 68326,
+  "enderecos_cnefe": 3639039,
+  "ruas_cnefe": 68938,
   "ruas_repetidas": 0,
   "cidades_sem_codigo": {}
 }
