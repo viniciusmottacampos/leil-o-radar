@@ -1,6 +1,7 @@
 /* A ficha do imóvel, tratada como um lote de leilão.
    Em cima, o lote em preto: a imagem (fotos ou a maquete 3D), o lance mínimo, o desconto, a conta em três números,
-   a etapa da venda na Caixa e a regra de quem leva. Embaixo, seis abas: Resumo, Viabilidade, Matrícula, Dívidas, Fotos e Plano.
+   a etapa da venda na Caixa e a regra de quem leva. Embaixo, as abas: Resumo, Viabilidade, Matrícula, Dívidas, Fotos e Plano
+   (e Mercado, com o estudo de mercado, quando a página roda dentro de um aplicativo que faz o estudo).
    O app.js abre e fecha a ficha; aqui ela é desenhada e responde aos toques. */
 (function () {
   'use strict';
@@ -10,7 +11,7 @@
   function $(s, el) { return (el || d).querySelector(s); }
   function $$(s, el) { return [].slice.call((el || d).querySelectorAll(s)); }
 
-  var ABAS = [['resumo', 'Resumo'], ['viabilidade', 'Viabilidade'], ['matricula', 'Matrícula'], ['dividas', 'Dívidas'], ['fotos', 'Fotos'], ['plano', 'Plano']];
+  var ABAS = [['resumo', 'Resumo'], ['viabilidade', 'Viabilidade'], ['mercado', 'Mercado'], ['matricula', 'Matrícula'], ['dividas', 'Dívidas'], ['fotos', 'Fotos'], ['plano', 'Plano']];
   var TRILHA = [['LEILAO', 'Leilão'], ['LICITACAO', 'Licitação'], ['VENDA ONLINE', 'Venda online'], ['VENDA DIRETA', 'Compra direta']];
   var REGRA_MODO = [
     'Disputa no site do leiloeiro, na data do edital. Leva o maior lance. Você paga 5% de comissão ao leiloeiro, e o IPTU e o condomínio atrasados ficam com você.',
@@ -47,7 +48,7 @@
     return { feito: feito, total: lista.length };
   }
 
-  var F = { im: null, aba: 'resumo', cen: 'revender', fin: false, fotos: [], todas: [], fotoK: 0, midia: '3d', erroLeitura: '', erroFoto: '' };
+  var F = { im: null, aba: 'resumo', cen: 'revender', fin: false, fotos: [], todas: [], fotoK: 0, midia: '3d', erroLeitura: '', erroFoto: '', erroEstudo: '', pedindoEstudo: false };
   /* A análise da matrícula em andamento. Fica fora de F porque continua mesmo se a pessoa fechar a ficha ou abrir outro imóvel:
      uma matrícula longa leva minutos. Só uma por vez. */
   var lendo = null;                                  // { id, titulo, passo, detalhe, controle }
@@ -175,9 +176,10 @@
 
   function htmlAbas(im) {
     var it = dados(), dv = divDe(im);
-    return '<nav class="abas" id="abas" aria-label="Partes da ficha"><div class="abas-rol" role="tablist">' + ABAS.map(function (a) {
+    var mostra = temAbaMercado(im) ? ABAS : ABAS.filter(function (a) { return a[0] !== 'mercado'; });
+    return '<nav class="abas" id="abas" aria-label="Partes da ficha"><div class="abas-rol" role="tablist">' + mostra.map(function (a) {
       var vm = a[0] === 'matricula' && it.mat ? (it.mat.confere === false ? 'grave' : vereditoDe(it.mat)) : '';
-      var extra = a[0] === 'dividas' && !dv.informado && dv.regra !== 'caixa' ? '<i class="pingo" title="Dívidas ainda não informadas"></i>'
+      var extra = a[0] === 'mercado' ? pingoDoEstudo(im) : a[0] === 'dividas' && !dv.informado && dv.regra !== 'caixa' ? '<i class="pingo" title="Dívidas ainda não informadas"></i>'
         : a[0] === 'matricula' && lendo && lendo.id === im.i ? '<i class="pingo girando" title="Análise em andamento"></i>'
         : vm ? '<i class="pingo v-' + vm + '" title="Matrícula analisada: ' + VEREDITO[vm].curto + '"></i>' : '';
       return '<button type="button" role="tab" id="aba-' + a[0] + '" data-aba="' + a[0] + '" aria-selected="' + (F.aba === a[0]) + '" aria-controls="painel">' + a[1] + extra + '</button>';
@@ -190,6 +192,7 @@
       '<div class="dupla"><div class="caixa destaque"><small>Para morar, vá até</small><b>' + f.reais(D.tetoMorar) + '</b><em>Acima disso você gasta mais do que o imóvel vale.</em></div>' +
       '<div class="caixa"><small>Para investir, vá até</small><b>' + f.reais(D.tetoInvestir) + '</b><em>Ainda sobra ' + f.num(E.prem.margem) + '% de lucro limpo na revenda.</em></div></div>' +
       '<button type="button" class="link ir" data-aba="viabilidade">Fazer a conta completa na aba Viabilidade</button></div>';
+    h += htmlEstudoNoResumo(im);
     h += htmlDoAnuncio(im);
     h += '<div class="bloco"><h3>Para que este imóvel serve melhor</h3>' + D.vocacao.slice(0, 4).map(function (x) { return I.textoDaVocacao(x, im, D); }).join('') + '</div>';
     h += '<div class="bloco"><h3>Confira antes de dar o lance</h3><ul class="atencao-lista">' +
@@ -488,10 +491,15 @@
     if (!doc && !S.lido) return '';                // sem pesquisa e sem conta: nada a mostrar
     var h = '<div class="bloco" id="mercado"><h3>Preço de mercado</h3>';
     var itens = doc ? doc.itens : [];
+    // onde há estudo de mercado (página hospedada), a pesquisa nova é pedida na aba Mercado; na página solta, quem cuida dela copia o pedido
+    var pedirNova = function (texto) {
+      return temAbaMercado(im) ? ' <button type="button" class="link" data-aba="mercado">' + (Nuvem.estudoDe(im.i) ? 'Ver o estudo de mercado' : 'Pedir o estudo na aba Mercado') + '</button>'
+        : S.fotos ? ' <button type="button" class="link" id="mer-pedir">' + texto + '</button>' : '';
+    };
     if (!itens.length) {
       h += '<p class="frase-m">' + (doc === undefined ? 'Procurando a pesquisa de mercado deste imóvel…' : 'Ainda sem pesquisa de mercado para este imóvel.') + '</p>';
       if (doc !== undefined) h += '<p class="nota-pe">A pesquisa compara com anúncios parecidos nos portais e imobiliárias da região. Quem faz é um agente do Claude, a pedido de quem cuida da página; a página sozinha não acessa outros sites.' +
-        (S.fotos ? ' <button type="button" class="link" id="mer-pedir">Copiar o pedido de pesquisa</button>' : '') + '</p>';
+        pedirNova('Copiar o pedido de pesquisa') + '</p>';
       return h + '</div>';
     }
     var m2 = itens.map(function (x) { return x.p / x.a; }).sort(function (a, b) { return a - b; }), meio = quantil(m2, 0.5);
@@ -512,11 +520,258 @@
         (x.fonte ? ', ' + (x.url ? '<a href="' + f.esc(x.url) + '" target="_blank" rel="noopener noreferrer">' + f.esc(x.fonte) + '</a>' : f.esc(x.fonte)) : '') + '</small></li>';
     }).join('') + '</ul></details>';
     return h + '<p class="nota-pe">Pesquisado em ' + new Date(doc.em).toLocaleDateString('pt-BR') + ' por um agente do Claude, na internet aberta. Preço de anúncio é o que o vendedor pede, não o da venda fechada, e o mesmo imóvel pode aparecer em mais de um site.' +
-      (doc.obs ? ' ' + f.esc(doc.obs) : '') + (S.fotos ? ' <button type="button" class="link" id="mer-pedir">Copiar o pedido de nova pesquisa</button>' : '') + '</p></div>';
+      (doc.obs ? ' ' + f.esc(doc.obs) : '') + pedirNova('Copiar o pedido de nova pesquisa') + '</p></div>';
   }
   function textoDoPedidoDeMercado(im) {
     return 'Pesquise o preço de mercado do imóvel ' + im.i + ' do Radar: ' + im.tipo.toLowerCase() + (im.q > 0 ? ' de ' + f.plural(im.q, 'quarto', 'quartos') : '') + ', ' + f.num(Math.round(im.ar)) + ' m²' +
       (im.at > im.ar * 1.1 ? ' de área privativa (' + f.num(Math.round(im.at)) + ' m² de área total)' : '') + ', em ' + im.e + ', ' + im.b + ', ' + im.cid + '/' + im.uf + '. Ache anúncios parecidos (mesmo prédio ou rua, depois o bairro) e grave em mercado/im-' + im.i + '.';
+  }
+
+  /* ---------- aba Mercado: o estudo de mercado que cinco agentes de pesquisa do aplicativo fazem para o imóvel
+     (valor de venda, aluguel, bairro, momento do mercado e a leitura final). Só existe na página hospedada.
+     O estudo vale para todos; tudo o que vem dele entra como texto, e link só vira link se for https. */
+  var PARTES = [['venda', 'Valor de venda'], ['aluguel', 'Aluguel'], ['bairro', 'Bairro e entorno'], ['mercado', 'Momento do mercado'], ['investimento', 'Leitura como investimento']];
+  var LEITURA = {
+    favoravel: { titulo: 'números favoráveis', classe: 'limpa' }, depende: { titulo: 'sinais mistos', classe: 'atencao' },
+    cautela: { titulo: 'pede cautela', classe: 'atencao' }, desfavoravel: { titulo: 'números desfavoráveis', classe: 'grave' }
+  };
+  var NOME_NOTA = {
+    venda: { dados: 'Anúncios achados', parecidos: 'Parecidos com este imóvel', preco: 'Lance frente ao valor', tendencia: 'Tendência dos preços', liquidez: 'Facilidade de vender' },
+    aluguel: { procura: 'Procura por aluguel', renda: 'Renda frente ao lance', estabilidade: 'Estabilidade do aluguel', despesas: 'Peso das despesas', dados: 'Anúncios achados' },
+    bairro: { servicos: 'Serviços perto', seguranca: 'Segurança', acesso: 'Acesso e transporte', padrao: 'Padrão da rua', futuro: 'Para onde o bairro vai' },
+    mercado: { oferta: 'Oferta a favor de quem compra', precos: 'Preços a favor de quem compra', economia: 'Economia da cidade', ritmo: 'Ritmo das vendas', credito: 'Juros e crédito' },
+    investimento: { ganho: 'Ganho na compra', renda: 'Renda de aluguel', valorizacao: 'Chance de valorizar', risco: 'Risco baixo', saida: 'Facilidade de sair' }
+  };
+  var NIVEL = { alta: 'alta', media: 'média', baixa: 'baixa' };
+  var CAMINHO = { revender: 'Revender', alugar: 'Alugar', temporada: 'Temporada', morar: 'Morar', construir: 'Construir' };
+  var COR_LEITURA = { favoravel: 'bom', depende: 'atencao', desfavoravel: 'risco' };
+  var ERRO_ESTUDO = {
+    so_admin: 'Por enquanto, só quem administra o aplicativo pede o estudo.', desligado: 'O estudo de mercado está desligado no momento.',
+    limite_do_dia: 'Você chegou ao limite de estudos por hoje. Tente amanhã.', limite_geral: 'O limite de estudos de hoje foi atingido. Tente amanhã.',
+    fora_da_lista: 'Este imóvel não está mais na lista da Caixa que está no ar.', sem_mais_tentativas: 'Este estudo já foi retomado três vezes. Peça um estudo novo.',
+    conta_pendente: 'Sua conta ainda não foi aprovada no aplicativo.', not_granted: 'Entre com a sua conta para pedir o estudo.', ocupado: 'O estudo já está sendo retomado.'
+  };
+  function tx(v) { return typeof v === 'string' ? v : ''; }
+  function nu(v) { return typeof v === 'number' && isFinite(v) ? v : null; }
+  function lst(v) { return Array.isArray(v) ? v : []; }
+  function fx(v) { return v && nu(v.provavel) > 0 ? { min: nu(v.min) > 0 ? v.min : v.provavel, provavel: v.provavel, max: nu(v.max) > 0 ? v.max : v.provavel } : null; }
+  function faixaTxt(fa) { return fa && fa.max > fa.min ? 'de ' + f.reais(fa.min) + ' a ' + f.reais(fa.max) : ''; }
+  function linkSeguro(u) { return /^https:\/\/[^\s"'<>]+$/.test(tx(u)) ? u : ''; }
+  function regrasDoEstudo() { return (Nuvem && Nuvem.estado().estudo) || null; }
+  /* undefined: ainda lendo; null: não há; ou a linha do estudo. */
+  function estudoDe(im) { return regrasDoEstudo() ? Nuvem.estudoDe(im.i) : null; }
+  function temAbaMercado(im) { var g = regrasDoEstudo(); return !!g && (g.ativo || !!Nuvem.estudoDe(im.i)); }
+  function parteOk(e, a) { var p = e && e[a]; return p && p.st === 'ok' && p.dados && typeof p.dados === 'object' ? p : null; }
+  function diasDoEstudo(e) { var t = Date.parse(e.terminado_em || e.criado_em || ''); return isFinite(t) ? Math.max(0, Math.floor((Date.now() - t) / 864e5)) : 0; }
+  function diaDoEstudo(e) { var t = Date.parse(e.terminado_em || e.criado_em || ''); return isFinite(t) ? new Date(t).toLocaleDateString('pt-BR') : ''; }
+  function frenteAo(base, v, acima, abaixo) { var d = v / base - 1; return Math.abs(d) < 0.005 ? 'no mesmo nível' : d > 0 ? f.pct(d, 1) + ' ' + acima : f.pct(-d, 1) + ' ' + abaixo; }
+  /* O valor de venda e o aluguel prováveis do estudo, quando ele tem. */
+  function valoresDoEstudo(e) {
+    var v = parteOk(e, 'venda'), al = parteOk(e, 'aluguel');
+    return { valor: v ? fx(v.dados.valor) : null, m2: v ? fx(v.dados.m2) : null, mensal: al ? fx(al.dados.mensal) : null };
+  }
+  function pingoDoEstudo(im) {
+    var e = estudoDe(im), L = e && e.resultado && LEITURA[e.resultado.leitura];
+    if (e && e.status === 'rodando') return '<i class="pingo girando" title="Estudo de mercado em andamento"></i>';
+    return L ? '<i class="pingo v-' + L.classe + '" title="Estudo de mercado: ' + L.titulo + '"></i>' : '';
+  }
+  function htmlFontes(p) {
+    var fontes = lst(p.fontes).filter(function (x) { return x && linkSeguro(x.url); });
+    return fontes.length ? '<ul class="fontes">' + fontes.map(function (x) { return '<li><a href="' + f.esc(x.url) + '" target="_blank" rel="noopener noreferrer">' + f.esc(tx(x.t) || x.url) + '</a></li>'; }).join('') + '</ul>' : '';
+  }
+  function htmlNotas(a, p) {
+    var itens = p.dados.notas || {}, nomes = NOME_NOTA[a], h = '';
+    Object.keys(nomes).forEach(function (k) { var n = nu(itens[k]); if (n !== null) h += '<div><span>' + nomes[k] + '</span><i style="--n:' + Math.max(0, Math.min(20, n)) + '"></i><b>' + f.num(n) + '</b></div>'; });
+    return h ? '<div class="est-notas" aria-label="Notas de 0 a 20">' + h + '</div>' : '';
+  }
+  function htmlAnuncios(itens, deAluguel) {
+    itens = lst(itens).filter(function (x) { return x && nu(x.p) > 0; });
+    if (!itens.length) return '';
+    return '<h4>' + (deAluguel ? 'Anúncios de aluguel usados' : 'Anúncios de venda usados') + '</h4><ul class="comps">' + itens.map(function (x) {
+      var area = nu(x.a) > 0 ? x.a : 0, fonte = tx(x.fonte), link = linkSeguro(x.url);
+      return '<li><b>' + f.reais(x.p) + (deAluguel ? ' por mês' : '') + '</b><span>' + [area ? f.num(Math.round(area)) + ' m²' : '', nu(x.q) > 0 ? f.plural(x.q, 'quarto', 'quartos') : '', f.esc(tx(x.onde))].filter(Boolean).join(', ') + '</span><small>' +
+        [area ? f.reais(x.p / area) + ' por m²' : '', fonte ? (link ? '<a href="' + f.esc(link) + '" target="_blank" rel="noopener noreferrer">' + f.esc(fonte) + '</a>' : f.esc(fonte) + ' (sem link conferido)') : ''].filter(Boolean).join(', ') + '</small></li>';
+    }).join('') + '</ul>';
+  }
+  function linhasDeFatos(pares) {
+    pares = pares.filter(function (x) { return x[1]; });
+    return pares.length ? '<table class="tabela fatos">' + pares.map(function (x) { return '<tr><td>' + x[0] + '</td><td>' + x[1] + '</td></tr>'; }).join('') + '</table>' : '';
+  }
+  function htmlConfianca(d) {
+    var n = NIVEL[d.confianca];
+    return n ? '<p class="nota-pe">Confiança ' + n + (tx(d.porque_confianca) ? ': ' + f.esc(d.porque_confianca) : '.') + '</p>' : '';
+  }
+  /* O miolo de cada parte, quando ela saiu. */
+  function htmlParte(a, p, im) {
+    var d = p.dados, h = tx(d.resumo) ? '<p class="frase-m">' + f.esc(d.resumo) + '</p>' : '';
+    if (a === 'venda') {
+      var valor = fx(d.valor), m2 = fx(d.m2), qual = { privativa: 'área privativa', total: 'área total', terreno: 'área do terreno' }[d.qual_area];
+      h += linhasDeFatos([['Valor provável', valor ? f.reais(valor.provavel) + (faixaTxt(valor) ? '<small>' + faixaTxt(valor) + '</small>' : '') : ''],
+        ['Metro quadrado', m2 ? f.reais(m2.provavel) + (faixaTxt(m2) ? '<small>' + faixaTxt(m2) + '</small>' : '') : ''],
+        ['Área usada na conta', nu(d.area_usada) > 0 ? f.num(d.area_usada, 1) + ' m²' + (qual ? '<small>' + qual + '</small>' : '') : ''],
+        ['Facilidade de vender', NIVEL[d.liquidez] ? NIVEL[d.liquidez] + (tx(d.prazo_venda) ? '<small>' + f.esc(d.prazo_venda) + '</small>' : '') : '']]
+        .concat(lst(d.indices).map(function (x) { var l = linkSeguro(x.url), fonte = tx(x.fonte); return [f.esc(tx(x.o_que)), f.esc(tx(x.valor)) + (fonte ? '<small>' + (l ? '<a href="' + f.esc(l) + '" target="_blank" rel="noopener noreferrer">' + f.esc(fonte) + '</a>' : f.esc(fonte)) + '</small>' : '')]; })));
+      h += htmlAnuncios(d.comparaveis, false);
+    } else if (a === 'aluguel') {
+      var mensal = fx(d.mensal), am2 = fx(d.m2), t = d.temporada || {}, dp = d.despesas || {}, diaria = fx(t.diaria);
+      h += linhasDeFatos([['Aluguel provável', mensal ? f.reais(mensal.provavel) + ' por mês' + (faixaTxt(mensal) ? '<small>' + faixaTxt(mensal) + '</small>' : '') : ''],
+        ['Aluguel do metro quadrado', am2 ? f.reais(am2.provavel) + ' por mês' : ''],
+        ['Procura', NIVEL[d.procura] ? NIVEL[d.procura] + (tx(d.tempo_para_alugar) ? '<small>' + f.esc(d.tempo_para_alugar) + ' para alugar</small>' : '') : ''],
+        ['Quem aluga', f.esc(tx(d.quem_aluga))],
+        ['Temporada', t.cabe ? (diaria ? 'diária perto de ' + f.reais(diaria.provavel) : 'cabe') + '<small>' + [nu(t.ocupacao_pct) > 0 ? 'ocupação de ' + f.num(t.ocupacao_pct) + '%' : '', nu(t.receita_mes) > 0 ? 'média de ' + f.reais(t.receita_mes) + ' por mês' : '', f.esc(tx(t.obs))].filter(Boolean).join('; ') + '</small>' : ''],
+        ['Condomínio típico', nu(dp.condominio_mes) > 0 ? f.reais(dp.condominio_mes) + ' por mês' : ''], ['IPTU típico', nu(dp.iptu_ano) > 0 ? f.reais(dp.iptu_ano) + ' por ano' : '']]);
+      if (tx(dp.obs)) h += '<p class="nota-pe">' + f.esc(dp.obs) + '</p>';
+      h += htmlAnuncios(d.comparaveis, true);
+    } else if (a === 'bairro') {
+      var perto = d.perto || {}, seg = d.seguranca || {}, frases = function (titulo, v) { v = lst(v).filter(tx); return v.length ? '<h4>' + titulo + '</h4><ul class="difs neutra">' + v.map(function (x) { return '<li>' + f.esc(x) + '</li>'; }).join('') + '</ul>' : ''; };
+      if (tx(d.perfil)) h += '<p class="vazio-m">' + f.esc(d.perfil) + '</p>';
+      h += linhasDeFatos([['Padrão das construções', { baixo: 'baixo', medio: 'médio', 'medio-alto': 'médio para alto', alto: 'alto', misto: 'misto' }[d.padrao] || ''], ['Transporte', f.esc(tx(perto.transporte))], ['Escolas', f.esc(tx(perto.escolas))],
+        ['Saúde', f.esc(tx(perto.saude))], ['Comércio', f.esc(tx(perto.comercio))], ['Segurança', tx(seg.leitura) ? f.esc(seg.leitura) + (tx(seg.fonte) ? '<small>' + f.esc(seg.fonte) + '</small>' : '') : '']]);
+      var riscos = lst(d.riscos).filter(function (x) { return x && tx(x.o_que); });
+      if (riscos.length) h += '<h4>Riscos do lugar</h4><ul class="onus">' + riscos.map(function (x) {
+        return '<li class="' + (x.gravidade === 'alta' ? 'ativo' : x.gravidade === 'media' ? 'duvida' : '') + '"><div><b>' + f.esc(x.o_que) + '</b>' + (NIVEL[x.gravidade] ? '<span>gravidade ' + NIVEL[x.gravidade] + '</span>' : '') + '</div>' + (tx(x.fonte) ? '<p>' + f.esc(x.fonte) + '</p>' : '') + '</li>'; }).join('') + '</ul>';
+      h += frases('O que está mudando', d.mudancas) + frases('Pontos fortes', d.fortes) + frases('Pontos fracos', d.fracos);
+    } else if (a === 'mercado') {
+      var j = d.juros || {}, vari = nu(d.variacao_12m_pct);
+      h += linhasDeFatos([['Momento', { comprador: 'de comprador', equilibrado: 'equilibrado', vendedor: 'de vendedor' }[d.momento] || ''],
+        ['Preço em 12 meses', vari !== null ? (vari > 0 ? '+' : '') + f.num(vari, 1) + '%' + (tx(d.de_onde_variacao) ? '<small>' + f.esc(d.de_onde_variacao) + '</small>' : '') : ''],
+        ['Oferta', f.esc(tx(d.oferta))], ['Procura', f.esc(tx(d.procura))],
+        ['Selic', nu(j.selic_pct) !== null ? f.num(j.selic_pct, 2) + '% ao ano' : ''], ['Financiamento', tx(j.financiamento) ? f.esc(j.financiamento) + (tx(j.fonte) ? '<small>' + f.esc(j.fonte) + '</small>' : '') : ''],
+        ['Lançamentos e obras', f.esc(tx(d.lancamentos))], ['Época do ano', f.esc(tx(d.epoca))],
+        ['Para os próximos 12 meses', { alta: 'alta', estavel: 'estável', queda: 'queda', incerta: 'incerto' }[d.perspectiva] ? { alta: 'alta', estavel: 'estável', queda: 'queda', incerta: 'incerto' }[d.perspectiva] + (tx(d.porque_perspectiva) ? '<small>' + f.esc(d.porque_perspectiva) + '</small>' : '') : '']]);
+    } else {
+      var caminhos = lst(d.caminhos).filter(function (x) { return x && CAMINHO[x.qual]; });
+      h = '';       // o parecer já está no topo do estudo
+      if (caminhos.length) h += '<ul class="atencao-lista">' + caminhos.map(function (x) {
+        var precisa = lst(x.precisa).filter(tx);
+        return '<li><i style="--cor:' + (I.TOM_COR[COR_LEITURA[x.leitura]] || I.TOM_COR.neutro) + '"></i><div><b>' + CAMINHO[x.qual] + (x.qual === d.melhor ? ', o que mais combina' : '') + '.</b> <span>' + f.esc(tx(x.porque)) +
+          (precisa.length ? ' Precisa dar certo: ' + precisa.map(f.esc).join('; ') + '.' : '') + '</span></div></li>'; }).join('') + '</ul>';
+      var pesam = lst(d.riscos).filter(function (x) { return x && tx(x.o_que); }), conferir = lst(d.conferir).filter(tx);
+      if (pesam.length) h += '<h4>Riscos que pesam aqui</h4><ul class="onus">' + pesam.map(function (x) {
+        return '<li class="' + (x.gravidade === 'alta' ? 'ativo' : x.gravidade === 'media' ? 'duvida' : '') + '"><div><b>' + f.esc(x.o_que) + '</b>' + (NIVEL[x.gravidade] ? '<span>gravidade ' + NIVEL[x.gravidade] + '</span>' : '') + '</div>' +
+          (tx(x.como_reduzir) ? '<p>' + f.esc(x.como_reduzir) + '</p>' : '') + '</li>'; }).join('') + '</ul>';
+      if (conferir.length) h += '<h4>Confira antes do lance</h4><ol class="pergs">' + conferir.map(function (x) { return '<li>' + f.esc(x) + '</li>'; }).join('') + '</ol>';
+      return h + htmlNotas(a, p);
+    }
+    var alertas = lst(d.alertas).filter(tx);
+    if (alertas.length) h += '<ul class="ia-alertas">' + alertas.map(function (x) { return '<li>' + f.esc(x) + '</li>'; }).join('') + '</ul>';
+    return h + htmlNotas(a, p) + htmlConfianca(d) + htmlFontes(p);
+  }
+  /* Enquanto roda: quem já terminou e quem ainda está pesquisando. */
+  function htmlAndamento(e) {
+    var h = '<div class="ia-estado"><div class="anel-p"></div><div><b>Cinco agentes estão estudando este imóvel</b><span>Leva de 2 a 4 minutos. Pode fechar a ficha: o estudo continua e fica guardado.</span></div></div><ul class="est-partes" aria-live="polite">';
+    PARTES.forEach(function (x) {
+      var p = e[x[0]], st = p ? p.st : '', classe = st === 'ok' ? 'ok' : st === 'rodando' ? 'rodando' : st === 'erro' ? 'erro' : '';
+      var fala = st === 'ok' ? 'pronto' : st === 'pulado' ? 'não se aplica' : st === 'rodando' ? (p.tent > 1 ? 'tentando de novo' : x[0] === 'investimento' ? 'escrevendo' : 'pesquisando') : st === 'erro' ? 'não saiu' : x[0] === 'investimento' ? 'espera os outros quatro' : 'na fila';
+      h += '<li class="' + classe + '"><i></i><b>' + x[1] + '</b><span>' + fala + '</span></li>';
+    });
+    return h + '</ul>';
+  }
+  /* O estudo terminado: a conclusão primeiro, os números que entram na conta, depois cada levantamento. */
+  function htmlEstudo(im, e) {
+    var r = e.resultado || {}, g = regrasDoEstudo() || {}, L = LEITURA[r.leitura], nota = nu(r.nota), inv = parteOk(e, 'investimento'), V = valoresDoEstudo(e), it = dados(), h = '';
+    var buscas = e.uso ? nu(e.uso.buscas) : null, dias = diasDoEstudo(e), velho = dias >= (g.dias || 30), faltou = PARTES.filter(function (x) { return e[x[0]] && e[x[0]].st === 'erro'; });
+    var titulo = nota !== null && L ? 'Nota ' + nota + ' de 100' + (tx(r.grau) ? ' (' + r.grau + ')' : '') + ': ' + L.titulo : e.status === 'erro' ? 'O estudo não saiu' : 'Estudo sem nota';
+    var corpo = inv && tx(inv.dados.parecer) ? inv.dados.parecer : e.status === 'erro' ? 'Os levantamentos não voltaram com dados suficientes.' : nota === null ? 'Faltaram partes para dar a nota. O que saiu está abaixo.' : 'A leitura final não saiu. Os levantamentos estão abaixo.';
+    h += '<div class="parecer v-' + (L ? L.classe : e.status === 'erro' ? 'grave' : 'atencao') + '"><p class="parecer-t"><i></i><b>' + f.esc(titulo) + '</b></p><p class="parecer-x">' + f.esc(corpo) + '</p>' +
+      '<p class="parecer-m">Estudo de ' + diaDoEstudo(e) + (buscas ? ', com ' + f.plural(buscas, 'busca', 'buscas') + ' na internet aberta' : '') + '. É uma estimativa com fontes: não é laudo de avaliação nem recomendação de compra.</p></div>';
+    if (velho) h += '<p class="ia-alerta">Este estudo tem ' + f.plural(dias, 'dia', 'dias') + '. Preços e juros mudam: vale pedir um novo.</p>';
+    if (faltou.length) h += '<p class="ia-alerta" id="est-faltou">Não saiu: ' + faltou.map(function (x) { return x[1].toLowerCase(); }).join(', ') + '.' +
+      (g.pode && e.status !== 'pronto' && (e.rodadas || 1) < 3 ? ' <button type="button" class="link" id="est-retomar">Tentar de novo o que faltou</button>' : '') + '</p>';
+
+    var linhas = [], p0 = e.entrada ? nu(e.entrada.p) : null;
+    if (V.valor) {
+      linhas.push(['Vale perto de<small>' + (im.g === 2 ? 'regularizado' : 'pronto e desocupado') + (faixaTxt(V.valor) ? ', ' + faixaTxt(V.valor) : '') + '</small>', f.reais(V.valor.provavel)]);
+      linhas.push(['Lance mínimo<small>' + f.reais(im.p) + '</small>', frenteAo(V.valor.provavel, im.p, 'acima', 'abaixo')]);
+      if (im.a > 0) linhas.push(['Avaliação da Caixa<small>' + f.reais(im.a) + '</small>', frenteAo(V.valor.provavel, im.a, 'acima do estudo', 'abaixo do estudo')]);
+    }
+    if (V.mensal) linhas.push(['Aluguel perto de<small>' + [faixaTxt(V.mensal), im.p > 0 ? 'um ano dá ' + f.pct(V.mensal.provavel * 12 / im.p, 1) + ' do lance mínimo' : ''].filter(Boolean).join('; ') + '</small>', f.reais(V.mensal.provavel) + ' por mês']);
+    if (linhas.length) {
+      h += '<table class="tabela est-conta">' + linhas.map(function (x) { return '<tr><td>' + x[0] + '</td><td>' + x[1] + '</td></tr>'; }).join('') + '</table>';
+      if (p0 !== null && Math.abs(p0 - im.p) > 1) h += '<p class="nota-pe">O lance mínimo mudou depois do estudo: era ' + f.reais(p0) + '. As contas acima já usam o de hoje.</p>';
+      var jaUsa = (!V.valor || it.venda === V.valor.provavel) && (!V.mensal || im.g === 2 || it.aluguel === V.mensal.provavel);
+      h += jaUsa ? '<p class="nota-pe">A conta da aba Viabilidade já usa esses valores. <button type="button" class="link" data-aba="viabilidade">Ver a conta</button></p>'
+        : '<button type="button" class="botao sec" id="est-usar">Usar esses valores na conta</button><p class="nota-pe">Troca a venda esperada' + (V.mensal && im.g !== 2 ? ' e o aluguel esperado' : '') + ' deste imóvel na aba Viabilidade. Dá para mudar depois, nas premissas.</p>';
+    }
+    var avisos = lst(r.alertas).filter(tx);
+    if (avisos.length) h += '<ul class="ia-alertas">' + avisos.map(function (x) { return '<li>' + f.esc(x) + '</li>'; }).join('') + '</ul>';
+    h += '</div>';
+
+    PARTES.forEach(function (x) {
+      var a = x[0], p = parteOk(e, a);
+      if (!p) return;
+      var miolo = htmlParte(a, p, im);
+      if (miolo) h += '<details class="dobra"' + (a === 'investimento' ? ' open' : '') + '><summary>' + x[1] + (nu(p.nota) !== null ? '<span class="est-n">' + p.nota + ' de 100</span>' : '') + '</summary>' + miolo + '</details>';
+    });
+    if (nota !== null && r.partes) {
+      h += '<details class="dobra"><summary>De onde vem a nota ' + nota + '</summary><table class="tabela fatos">' + PARTES.map(function (x) {
+        var pp = r.partes[x[0]] || {};
+        return '<tr><td>' + x[1] + '<small>peso ' + f.num(pp.peso) + '</small></td><td>' + (nu(pp.nota) !== null ? pp.nota + ' de 100' : pp.st === 'pulado' ? 'não se aplica' : 'não saiu') + '</td></tr>'; }).join('') +
+        '</table><p class="nota-pe">Cada parte recebe cinco notas de 0 a 20. A nota do estudo é a média das partes pelo peso de cada uma. De 85 para cima é A+, de 70 é A, de 55 é B, de 40 é C, de 25 é D.</p></details>';
+    }
+    h += '<p class="nota-pe">Feito por agentes de pesquisa do aplicativo, na internet aberta. Preço de anúncio é o que o vendedor pede, não o da venda fechada. Os agentes não pesquisam pessoas. O estudo vale para todos que abrem este imóvel.' +
+      (g.admin && e.uso && nu(e.uso.entrada) !== null ? ' Consumo: ' + f.plural(e.uso.buscas || 0, 'busca', 'buscas') + ', ' + f.num(Math.round((e.uso.entrada + (e.uso.cache_lido || 0) + (e.uso.cache_gravado || 0)) / 1000)) + ' mil tokens lidos e ' + f.num(Math.round((e.uso.saida || 0) / 1000)) + ' mil escritos.' : '') + '</p>';
+    if (g.pode && (velho || g.admin || e.status === 'erro')) h += '<p class="pe-mat"><button type="button" class="link" id="est-refazer">' + (velho || e.status === 'erro' ? 'Pedir um estudo novo' : 'Refazer o estudo') + '</button></p>';
+    return h;
+  }
+  function painelMercado(im) {
+    var e = estudoDe(im), g = regrasDoEstudo() || {}, h = '<div class="bloco" id="estudo"><h3>Estudo de mercado</h3>';
+    if (F.erroEstudo) h += '<p class="ia-alerta" id="est-erro" role="alert">' + f.esc(F.erroEstudo) + '</p>';
+    if (e === undefined) return h + '<p class="frase-m">Procurando o estudo deste imóvel…</p></div>';
+    if (e && e.status === 'rodando') return h + htmlAndamento(e) + '</div>';
+    if (e && F.pedindoEstudo) return h + '<div class="ia-estado"><div class="anel-p"></div><div><b>Começando o estudo</b><span>Só um instante.</span></div></div></div>';
+    if (e) return h + htmlEstudo(im, e);
+    h += '<p class="frase-m">Cinco agentes de pesquisa levantam, na internet aberta, por quanto um imóvel assim é vendido e alugado, como é o bairro e como está o mercado da cidade. No fim, uma leitura dos números frente ao lance mínimo.</p>';
+    if (F.pedindoEstudo) h += '<div class="ia-estado"><div class="anel-p"></div><div><b>Começando o estudo</b><span>Só um instante.</span></div></div>';
+    else if (g.pode) h += '<button type="button" class="botao sec forte" id="est-pedir">Pedir o estudo deste imóvel</button>';
+    else h += '<p class="vazio-m">' + (g.ativo ? 'Este imóvel ainda não tem estudo. Por enquanto, só quem administra o aplicativo pede.' : 'Este imóvel ainda não tem estudo.') + '</p>';
+    return h + '<p class="nota-pe">Leva de 2 a 4 minutos e fica guardado para todos que abrirem este imóvel. É uma estimativa com fontes, não um laudo de avaliação.</p></div>';
+  }
+  /* No Resumo: o que o estudo achou, em uma frase, ou o convite para pedir. */
+  function htmlEstudoNoResumo(im) {
+    if (!temAbaMercado(im)) return '';
+    var e = estudoDe(im), g = regrasDoEstudo() || {}, h = '<div class="bloco" id="est-resumo"><h3>Estudo de mercado</h3>';
+    if (e === undefined) return '';
+    if (!e) return g.pode ? h + '<p class="frase-m">Ainda sem estudo de mercado: por quanto um imóvel assim é vendido e alugado, como é o bairro e como está o mercado.</p><button type="button" class="link ir" data-aba="mercado">Pedir na aba Mercado</button></div>' : '';
+    if (e.status === 'rodando') return h + '<p class="frase-m">Os agentes estão estudando este imóvel.</p><button type="button" class="link ir" data-aba="mercado">Acompanhar na aba Mercado</button></div>';
+    var V = valoresDoEstudo(e), r = e.resultado || {}, L = LEITURA[r.leitura], frases = [];
+    if (V.valor) frases.push((im.g === 2 ? 'Um terreno assim vale perto de <b>' + f.reais(V.valor.provavel) + '</b>.' : 'Um imóvel assim vale perto de <b>' + f.reais(V.valor.provavel) + '</b>, pronto e desocupado.') + ' O lance mínimo fica ' + frenteAo(V.valor.provavel, im.p, 'acima', 'abaixo') + '.');
+    if (V.mensal) frases.push('Aluguel perto de ' + f.reais(V.mensal.provavel) + ' por mês.');
+    if (nu(r.nota) !== null && L) frases.push('Nota ' + r.nota + ' de 100: ' + L.titulo + '.');
+    if (!frases.length) frases.push(e.status === 'erro' ? 'O estudo não saiu.' : 'O estudo saiu incompleto.');
+    return h + '<p class="frase-m">' + frases.join(' ') + '</p><button type="button" class="link ir" data-aba="mercado">Ver o estudo completo</button></div>';
+  }
+  /* O estudo chegou ou mudou com o Resumo aberto: troca só o bloco dele, sem refazer a aba (pode haver texto sendo escrito). */
+  function porEstudoNoResumo(im) {
+    var painel = $('#painel'), velho = $('#est-resumo'), novo = htmlEstudoNoResumo(im);
+    if (!painel) return;
+    if (velho) { if (novo) velho.outerHTML = novo; else velho.remove(); return; }
+    var primeiro = novo && $('.bloco', painel);
+    if (primeiro) primeiro.insertAdjacentHTML('afterend', novo);
+  }
+  function pedirEstudo(op) {
+    var im = F.im;
+    if (!im || !Nuvem || F.pedindoEstudo) return;
+    F.pedindoEstudo = true; F.erroEstudo = '';
+    pintar(false);
+    Nuvem.pedirEstudo(im.i, op).then(function () {
+      if (F.im === im) { F.pedindoEstudo = false; pintar(false); }
+    }, function (err) {
+      if (F.im !== im) return;
+      F.pedindoEstudo = false;
+      F.erroEstudo = ERRO_ESTUDO[err && err.code] || 'Não deu para começar o estudo agora. Tente de novo em instantes.';
+      pintar(false);
+    });
+  }
+  /* Leva a venda e o aluguel prováveis do estudo para as premissas deste imóvel. */
+  function usarEstudoNaConta() {
+    var im = F.im, e = im && estudoDe(im), V = e ? valoresDoEstudo(e) : {}, parcial = {};
+    if (V.valor) parcial.venda = Math.round(V.valor.provavel);
+    if (V.mensal && im.g !== 2) parcial.aluguel = Math.round(V.mensal.provavel);
+    if (!parcial.venda && !parcial.aluguel) return;
+    guardar(parcial);
+    I.avisar('A conta deste imóvel passou a usar os valores do estudo');
+    pintar(false);
   }
 
   /* ---------- aba Dívidas */
@@ -843,7 +1098,8 @@
   }
 
   function htmlPainel(im, D) {
-    return F.aba === 'viabilidade' ? painelViab(im, D) : F.aba === 'matricula' ? painelMatricula(im) : F.aba === 'dividas' ? painelDividas(im, D) : F.aba === 'fotos' ? painelFotos(im) : F.aba === 'plano' ? painelPlano(im, D) : painelResumo(im, D);
+    if (F.aba === 'mercado' && !temAbaMercado(im)) F.aba = 'resumo';
+    return F.aba === 'mercado' ? painelMercado(im) : F.aba === 'viabilidade' ? painelViab(im, D) : F.aba === 'matricula' ? painelMatricula(im) : F.aba === 'dividas' ? painelDividas(im, D) : F.aba === 'fotos' ? painelFotos(im) : F.aba === 'plano' ? painelPlano(im, D) : painelResumo(im, D);
   }
   function htmlPe(im) {
     var it = dados(), k = indiceDoModo(im), etapa = it.etapa && ETAPAS.filter(function (e) { return e.k === it.etapa; })[0];
@@ -861,12 +1117,13 @@
     var novo = F.im !== im;
     if (novo) {
       F.im = im; F.aba = 'resumo'; F.fotoK = 0; porFotos((Nuvem && Nuvem.fotosJaLidas(im.i)) || []); F.midia = F.fotos.length ? 'foto' : '3d';
-      F.erroLeitura = ''; F.erroFoto = ''; F.erroPos = ''; F.erroAnuncio = ''; F.premAberto = false; F.subindo = 0;
+      F.erroLeitura = ''; F.erroFoto = ''; F.erroPos = ''; F.erroAnuncio = ''; F.erroEstudo = ''; F.pedindoEstudo = false; F.premAberto = false; F.subindo = 0;
       var it = dados();
       F.cen = it.cen && NOME_CEN[it.cen] ? it.cen : 'revender'; F.fin = !!it.fin;
       if (it.teto > im.p) E.lance = it.teto;
       buscarFotos(im);
       if (Nuvem && Nuvem.estado().lido) Nuvem.buscarMercado(im.i).then(function () { if (F.im === im && F.aba === 'viabilidade') pintar(false); });
+      if (regrasDoEstudo()) Nuvem.buscarEstudo(im.i);              // quem ouve as mudanças do estudo repinta (em ligar)
     }
     var pm = $('#premissas'); if (pm) F.premAberto = pm.open;
     var corpoAntigo = $('.ficha-corpo', ficha), rolagem = !novo && corpoAntigo ? corpoAntigo.scrollTop : 0;
@@ -1381,6 +1638,13 @@
       if ((b = alvo.closest('[data-fin]'))) { F.fin = b.getAttribute('data-fin') === '1'; if (Nuvem && Nuvem.item(im.i)) guardar({ fin: F.fin }); pintar(false); return; }
       if ((b = alvo.closest('[data-regra]'))) { guardar({ div: Object.assign({}, dados().div || {}, { regra: b.getAttribute('data-regra'), ri: undefined, rc: undefined, pct: undefined }) }); mudouDivida(); return; }
       if (alvo.closest('#mer-pedir')) { I.copiar(textoDoPedidoDeMercado(im), 'Pedido copiado: cole na conversa com o Claude'); return; }
+      if (alvo.closest('#est-pedir')) { pedirEstudo({}); return; }
+      if (alvo.closest('#est-retomar')) { pedirEstudo({ retomar: true }); return; }
+      if ((b = alvo.closest('#est-refazer'))) {
+        if (b.getAttribute('data-certeza') !== '1') { b.setAttribute('data-certeza', '1'); b.textContent = 'Pedir mesmo? O estudo de hoje é trocado pelo novo'; return; }
+        pedirEstudo({ refazer: true }); return;
+      }
+      if (alvo.closest('#est-usar')) { usarEstudoNaConta(); return; }
       if (alvo.closest('#an-ler')) { receberAnuncio(($('#an-txt') || {}).value || ''); return; }
       if (alvo.closest('#an-apagar')) { var dvA = Object.assign({}, dados().div || {}, { ri: undefined, rc: undefined, pct: undefined }); F.erroAnuncio = ''; guardar({ an: undefined, div: dvA }); mudouDivida(); return; }
       if (alvo.closest('#copiar-insc-an')) { I.copiar((dados().an || {}).insc || '', 'Inscrição copiada'); return; }
@@ -1552,6 +1816,17 @@
     });
     if (Nuvem) Nuvem.aoMudar(function (id) {
       if (id === null && F.im) { if (F.aba !== 'resumo' && F.aba !== 'viabilidade') pintar(false); buscarFotos(F.im); }
+    });
+    /* O estudo de mercado mudou (ou as regras dele chegaram, com id null). Na aba Mercado a tela é refeita; nas outras
+       muda só a faixa das abas, para não apagar o que a pessoa estiver escrevendo num campo. */
+    if (Nuvem && Nuvem.aoMudarEstudo) Nuvem.aoMudarEstudo(function (id) {
+      var im = F.im;
+      if (!im || E.aberto !== im || (id !== null && id !== im.i)) return;
+      if (id === null && regrasDoEstudo()) Nuvem.buscarEstudo(im.i);
+      if (F.aba === 'mercado') return pintar(false);
+      var abas = $('#abas');
+      if (abas) { abas.outerHTML = htmlAbas(im); mostrarAbaEscolhida(); }
+      if (F.aba === 'resumo') porEstudoNoResumo(im);
     });
   }
 

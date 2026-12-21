@@ -57,6 +57,8 @@ TEXTOS_MCF = {
         ("passo('O Claude está analisando a matrícula'", "passo('A IA está analisando a matrícula'", 1),
         ("passo('O Claude está escrevendo a análise'", "passo('A IA está escrevendo a análise'", 1),
         ("passo('O Claude está lendo a matrícula em partes'", "passo('A IA está lendo a matrícula em partes'", 2),
+        # O aplicativo ganhou um quadro próprio que levanta dados de quem perdeu o imóvel: lá dentro a frase não é mais verdade.
+        (" A busca é pelo nome, na consulta pública de cada tribunal. O Radar não pesquisa a vida da pessoa.</p>'", " A busca é pelo nome, na consulta pública de cada tribunal.</p>'", 1),
     ],
     "app.js": [
         ("fica guardado na sua conta do Claude, quando a página abre com ela, ou só neste navegador.", "fica guardado na sua conta, quando você entra com ela, ou só neste navegador.", 1),

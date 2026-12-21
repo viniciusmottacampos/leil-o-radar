@@ -407,6 +407,12 @@ aberta). O cabeçalho e a barra de baixo do aplicativo continuam na tela; a pág
 numa moldura servida pelo próprio aplicativo e usa o login e o banco dele. O que está instalado lá
 fica em [`lovable/`](lovable/LEIA-ME.md).
 
+Só dentro do aplicativo, a ficha tem a aba **Mercado**: um estudo de mercado do imóvel feito por
+cinco agentes de pesquisa (valor de venda, aluguel, bairro, momento do mercado e a leitura final),
+na IA do próprio aplicativo, com busca na web. É uma estimativa com fontes, não um laudo. A função
+(`radar-avaliador`), a tabela e as regras estão descritas em `lovable/LEIA-ME.md`; a estrutura das
+cinco partes e a nota composta seguem o projeto ai-realestate-claude, de Zubair Trabzada (MIT).
+
 A lista da Caixa é enviada pela tela do Admin do aplicativo (`/admin/radar-leiloes`), e o resto é
 sozinho:
 

@@ -5,7 +5,7 @@
    Este arquivo traduz isso para o que o resto da página já sabe usar:
      - RADAR_CFG: de onde vêm os dados e o mapa, onde moram as fotos e quem troca de vista;
      - window.claude.use(nome): os mesmos recursos da página solta (usuário, banco, arquivos, leitura por IA),
-       só que guardados no Supabase do aplicativo.
+       só que guardados no Supabase do aplicativo, e mais um que só existe aqui: o estudo de mercado ("estudo").
    Só entra na montagem hospedada (app/montar.py --alvo mcf). */
 (function (raiz) {
   'use strict';
@@ -234,6 +234,40 @@
   }
   var sample = eu ? fazerSample() : null;
 
-  var tudo = { user: user, db: db, assets: assets, sample: sample, downloads: null };
+  /* ---------- estudo de mercado: cinco agentes do aplicativo pesquisam o imóvel na internet aberta e o resultado
+     vale para todos. Quem cria e conclui o estudo é a função radar-avaliador; a página pede, lê a linha do estudo
+     e, se algo parar no meio, manda continuar. O pedido leva só o número do imóvel. */
+  var T_ESTUDO = 'radar_estudos';
+  var COLUNAS_ESTUDO = 'id, imovel_id, status, fase, rodadas, entrada, venda, aluguel, bairro, mercado, investimento, resultado, uso, criado_em, atualizado_em, terminado_em';
+  function chamarAvaliador(corpo) {
+    return Promise.resolve(sb.functions.invoke('radar-avaliador', { body: corpo })).then(function (r) {
+      if (!r || !r.error) return (r && r.data) || {};
+      var resp = r.error.context, st = (resp && resp.status) || 0;
+      // o motivo da recusa vem escrito no corpo da resposta
+      var corpoDoErro = resp && typeof resp.json === 'function' ? Promise.resolve().then(function () { return resp.json(); }).catch(function () { return null; }) : Promise.resolve(null);
+      return corpoDoErro.then(function (c) {
+        var motivo = c && typeof c.erro === 'string' ? c.erro : '';
+        throw { code: motivo || (st === 401 ? 'not_granted' : st === 403 ? 'so_admin' : st === 429 ? 'limite_do_dia' : 'unavailable'), status: st };
+      });
+    }, function () { throw { code: 'unavailable', status: 0 }; });
+  }
+  var estudo = eu ? {
+    /* Se o estudo está ligado no aplicativo e se esta pessoa pode pedir um. Sem a configuração, fica desligado. */
+    regras: function () {
+      return pg(sb.from('radar_config').select('avaliador').eq('id', true).maybeSingle()).then(function (l) {
+        var c = l && l.avaliador && typeof l.avaliador === 'object' ? l.avaliador : {}, ativo = !!l && c.ativo !== false;
+        return { ativo: ativo, pode: ativo && (c.quem === 'aprovados' || eu.admin), dias: +c.validade_dias >= 1 ? Math.round(+c.validade_dias) : 30, admin: eu.admin };
+      }, function () { return { ativo: false, pode: false, dias: 30, admin: eu.admin }; });
+    },
+    /* O estudo mais novo do imóvel, ou null. */
+    ultimo: function (imovel) {
+      return pg(sb.from(T_ESTUDO).select(COLUNAS_ESTUDO).eq('imovel_id', String(imovel)).order('criado_em', { ascending: false }).limit(1))
+        .then(function (linhas) { return (linhas && linhas[0]) || null; });
+    },
+    pedir: function (imovel, refazer) { return chamarAvaliador({ acao: 'pedir', imovel: String(imovel), refazer: !!refazer }); },
+    continuar: function (id, forcar) { return chamarAvaliador({ acao: 'continuar', estudo: String(id), forcar: !!forcar }); }
+  } : null;
+
+  var tudo = { user: user, db: db, assets: assets, sample: sample, downloads: null, estudo: estudo };
   raiz.claude = { use: function (nome) { return Promise.resolve(Object.prototype.hasOwnProperty.call(tudo, nome) ? tudo[nome] : null); } };
 })(typeof self !== 'undefined' ? self : this);

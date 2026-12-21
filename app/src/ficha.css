@@ -216,7 +216,8 @@ i.lucro { background: var(--verde); }
 .onus li div span { font-size: 12px; color: var(--tinta-2); white-space: nowrap; }
 .onus li.ativo div span { color: var(--risco); font-weight: 600; }
 .onus li p { margin: 2px 0 0; font-size: 13px; line-height: 1.38; color: var(--tinta-2); overflow-wrap: anywhere; }
-.tabela.fatos { margin-top: 12px; font-size: 13px; }
+.tabela.fatos { display: table; margin-top: 12px; font-size: 13px; }      /* "fatos" também é uma lista da apresentação (home.css), em grade: aqui é tabela */
+.tabela.fatos small a { color: inherit; }
 .tabela.fatos td:first-child { color: var(--tinta-2); }
 .tabela.fatos td:last-child { white-space: normal; overflow-wrap: anywhere; }
 .ia-alertas { margin: 12px 0 0; padding: 0 0 0 18px; font-size: 13px; line-height: 1.43; color: var(--tinta-2); display: grid; gap: 4px; }
@@ -258,6 +259,33 @@ i.lucro { background: var(--verde); }
 .tempo { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; font-size: 13px; line-height: 1.38; color: var(--tinta-2); overflow-wrap: anywhere; }
 .onus + .dobra, .vazio-m + .dobra { margin-top: 12px; }
 .pe-mat { margin: 6px 0 0; text-align: center; }
+/* aba Mercado: o estudo de mercado. A conclusão usa o cartão do parecer; aqui ficam o andamento, a conta e as notas */
+.est-partes { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 12px; }
+.est-partes li { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 14px; line-height: 1.43; }
+.est-partes i { width: 8px; height: 8px; margin: 0 2px; border-radius: 50%; background: var(--papel-3); box-sizing: border-box; }
+.est-partes li.ok i { background: #7ab800; }
+.est-partes li.erro i { background: var(--risco); }
+.est-partes li.rodando i { width: 12px; height: 12px; margin: 0; background: none; border: 2px solid var(--tinta); border-top-color: transparent; animation: gira 1s linear infinite; }
+.est-partes b { font-weight: 400; }
+.est-partes li.ok b, .est-partes li.rodando b { font-weight: 600; }
+.est-partes span { font-size: 12px; color: var(--tinta-2); }
+@media (prefers-reduced-motion: reduce) { .est-partes li.rodando i { animation: none; } }
+.parecer + .est-conta, .ia-alerta + .est-conta { margin-top: 14px; }
+.est-conta td:first-child { color: var(--tinta); }
+.est-conta + .botao { width: 100%; margin-top: 12px; }
+.dobra summary .est-n { float: right; font-size: 13px; font-weight: 400; color: var(--tinta-2); font-variant-numeric: tabular-nums; }
+.est-notas { display: grid; gap: 7px; margin: 16px 0 0; }
+.est-notas div { display: grid; grid-template-columns: minmax(0, 1fr) 72px 20px; gap: 10px; align-items: center; font-size: 12px; line-height: 1.33; color: var(--tinta-2); }
+.est-notas i { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--tinta) calc(var(--n) * 5%), var(--papel-3) 0); }
+.est-notas b { font-weight: 600; color: var(--tinta); text-align: right; font-variant-numeric: tabular-nums; }
+.fontes { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 5px; font-size: 12px; line-height: 1.33; color: var(--tinta-3); }
+.fontes::before { content: "Fontes"; }
+.fontes a { color: var(--tinta-2); overflow-wrap: anywhere; }
+.difs.neutra li::marker { color: var(--tinta-3); }
+.dobra .frase-m + .tabela.fatos, .dobra .vazio-m + .tabela.fatos { margin-top: 10px; }
+.dobra .atencao-lista + h4 { margin-top: 20px; }
+#estudo .botao.forte { width: 100%; margin-top: 14px; }
+#estudo .ia-estado + .nota-pe, #estudo .frase-m + .ia-estado { margin-top: 14px; }
 /* o atalho da rua de verdade, ao lado das vistas do palco */
 .fp-vistas { display: flex; gap: 2px; }
 .fp-rua { margin-left: 3px; padding: 5px 12px 5px 11px; border-radius: 4px 980px 980px 4px; box-shadow: -1px 0 0 rgba(255, 255, 255, .2); color: #d2d2d7; font-size: 12px; line-height: 1.33; letter-spacing: -.01em; text-decoration: none; }

@@ -7,8 +7,10 @@
 
   var CHAVE = 'radar-carteira-v1';
   var itens = new Map(), ouvintes = [], filas = new Map();
-  var fora = { user: null, db: null, assets: null, sample: null, uid: null };
-  var S = { onde: 'navegador', nuvem: false, lido: false, fotos: false, ia: false, iaImagens: null, pronto: false };   // lido: dá para ler o dado compartilhado
+  var fora = { user: null, db: null, assets: null, sample: null, estudo: null, uid: null };
+  // lido: dá para ler o dado compartilhado; estudo: o hospedeiro faz estudo de mercado ({ ativo, pode, dias, admin }) ou null.
+  // Os ouvintes do estudo recebem o número do imóvel cujo estudo mudou, ou null quando as regras chegam.
+  var S = { onde: 'navegador', nuvem: false, lido: false, fotos: false, ia: false, iaImagens: null, estudo: null, pronto: false };
   var indiceFotos = new Map(), fotosDe = new Map();
 
   function copia(v) { return JSON.parse(JSON.stringify(v)); }
@@ -65,8 +67,14 @@
 
   function ligar() {
     if (!raiz.claude || typeof raiz.claude.use !== 'function') { S.pronto = true; return Promise.resolve(); }
-    return Promise.all([usar('user'), usar('db'), usar('assets'), usar('sample')]).then(function (r) {
+    // o estudo de mercado só existe com a página dentro de um aplicativo: a página solta nem pergunta por ele
+    var hospedada = !!(raiz.RADAR_CFG && raiz.RADAR_CFG.hospedado);
+    return Promise.all([usar('user'), usar('db'), usar('assets'), usar('sample'), hospedada ? usar('estudo') : null]).then(function (r) {
       fora.user = r[0]; fora.db = r[1]; fora.assets = r[2]; fora.sample = r[3];
+      if (r[4] && typeof r[4].pedir === 'function' && typeof r[4].ultimo === 'function') {
+        fora.estudo = r[4];
+        Promise.resolve(r[4].regras()).then(function (g) { S.estudo = g || null; avisarEstudo(null); }, function () { S.estudo = null; });
+      }
       S.fotos = !!(r[1] && r[2]);
       S.ia = typeof r[3] === 'function';
       if (S.ia && typeof r[3].limits === 'function') {
@@ -125,6 +133,64 @@
       return mercados.get(id);
     }).catch(function () { mercados.set(id, null); return null; });
   }
+  /* ---------- estudo de mercado: um por imóvel, feito por agentes do aplicativo e lido por todos. A página pede,
+     acompanha enquanto roda (uma olhada a cada 3 s) e, se o estudo parar no meio, manda continuar. */
+  var estudos = new Map();                        // id -> linha do estudo | null (não há); sem a chave: ainda não lido
+  var ouvintesDoEstudo = [], rondas = new Map();  // rondas: id -> { relogio, desde, empurrou }
+  var PASSO_ESTUDO = 3000, RONDA_MAXIMA = 15 * 60 * 1000, SEM_NOVIDADE = 200 * 1000, SEM_COMECAR = 25 * 1000, ENTRE_EMPURROES = 45 * 1000;
+  function avisarEstudo(id) { ouvintesDoEstudo.slice().forEach(function (f) { try { f(id); } catch (e) { /* um ouvinte com defeito não para os outros */ } }); }
+  function pararRonda(id) { var r = rondas.get(id); if (r) { clearTimeout(r.relogio); rondas.delete(id); } }
+  /* O estudo parou? Nada mudou há minutos, ou alguma das quatro primeiras partes nem começou. Quem decide o que fazer é o servidor. */
+  function precisaDeEmpurrao(l) {
+    var agora = Date.now(), mexeu = Date.parse(l.atualizado_em || l.criado_em || '') || agora;
+    if (agora - mexeu > SEM_NOVIDADE) return true;
+    return l.fase === 1 && agora - mexeu > SEM_COMECAR && ['venda', 'aluguel', 'bairro', 'mercado'].some(function (a) { return !l[a]; });
+  }
+  function rondar(id) {
+    if (!fora.estudo || rondas.has(id)) return;
+    var r = { relogio: 0, desde: Date.now(), empurrou: 0 };
+    rondas.set(id, r);
+    (function olhar() {
+      r.relogio = setTimeout(function () {
+        if (rondas.get(id) !== r) return;
+        fora.estudo.ultimo(id).then(function (l) {
+          if (rondas.get(id) !== r) return;
+          var antes = estudos.get(id), mudou = !antes || !l || antes.id !== l.id || antes.atualizado_em !== l.atualizado_em || antes.status !== l.status;
+          estudos.set(id, l || null);
+          if (!l || l.status !== 'rodando') {
+            pararRonda(id);
+            if (l && l.venda && l.venda.st === 'ok') { mercados.delete(id); buscarMercado(id); }     // os anúncios do estudo entram no Preço de mercado
+            return avisarEstudo(id);
+          }
+          if (mudou) avisarEstudo(id);
+          if (precisaDeEmpurrao(l) && Date.now() - r.empurrou > ENTRE_EMPURROES) { r.empurrou = Date.now(); fora.estudo.continuar(l.id, false).catch(function () { /* tenta na próxima */ }); }
+          if (Date.now() - r.desde > RONDA_MAXIMA) return pararRonda(id);     // fica como está; reabrir a ficha volta a acompanhar
+          olhar();
+        }, function () { if (rondas.get(id) === r) { if (Date.now() - r.desde > RONDA_MAXIMA) pararRonda(id); else olhar(); } });
+      }, PASSO_ESTUDO);
+    })();
+  }
+  /* Lê o estudo do imóvel (uma vez por visita; deNovo força a leitura). Se estiver rodando, passa a acompanhar. */
+  function buscarEstudo(id, deNovo) {
+    id = String(id);
+    if (!fora.estudo) return Promise.resolve(null);
+    if (estudos.has(id) && !deNovo) { if ((estudos.get(id) || {}).status === 'rodando') rondar(id); return Promise.resolve(estudos.get(id)); }
+    return comPrazo(fora.estudo.ultimo(id), 12000).then(function (l) {
+      estudos.set(id, l || null);
+      if (l && l.status === 'rodando') rondar(id);
+      avisarEstudo(id);
+      return l || null;
+    }).catch(function () { if (!estudos.has(id)) estudos.set(id, null); avisarEstudo(id); return estudos.get(id); });
+  }
+  /* Pede o estudo (ou, com retomar, manda refazer só o que faltou no estudo que já existe). Devolve a linha lida em seguida. */
+  function pedirEstudo(id, op) {
+    id = String(id); op = op || {};
+    if (!fora.estudo) return Promise.reject({ code: 'sem_recurso' });
+    var atual = estudos.get(id);
+    var p = op.retomar && atual ? fora.estudo.continuar(atual.id, true) : fora.estudo.pedir(id, !!op.refazer);
+    return Promise.resolve(p).then(function () { pararRonda(id); return buscarEstudo(id, true); });
+  }
+
   /* ---------- posições corrigidas por quem cuida da página: valem para todos que abrem com a conta */
   var locais = new Map();
   function posValida(v) { return !!v && typeof v.la === 'number' && typeof v.lo === 'number' && v.la >= -34 && v.la <= 5.5 && v.lo >= -74.5 && v.lo <= -28; }
@@ -205,6 +271,10 @@
     /* A pesquisa de mercado do imóvel: undefined enquanto não foi lida, null se não há, ou { em, busca, obs, itens }. */
     mercado: function (id) { return mercados.get(String(id)); },
     buscarMercado: buscarMercado, arrumarMercado: arrumarMercado,
+    /* O estudo de mercado do imóvel: undefined enquanto não foi lido, null se não há, ou a linha do estudo. */
+    estudoDe: function (id) { return estudos.get(String(id)); },
+    buscarEstudo: buscarEstudo, pedirEstudo: pedirEstudo,
+    aoMudarEstudo: function (f) { ouvintesDoEstudo.push(f); },
     /* Grava (ou, com null, apaga) a posição que vale para todos. Só quem edita a página consegue. */
     gravarPosicao: function (id, pos) {
       id = String(id);

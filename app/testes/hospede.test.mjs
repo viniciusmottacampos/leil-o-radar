@@ -86,6 +86,7 @@ r = await quadro.evaluate(() => ({ n: window.__E.imoveis.length, meta: window.__
   S: JSON.parse(JSON.stringify(window.Nuvem.estado())), alto: window.innerHeight, classe: document.documentElement.classList.contains('v-radar') }));
 confere(r.n > 20000 && r.n === r.meta && r.vista === 'radar' && r.classe && r.aberta, 'no sistema, a página abre dentro da moldura com a lista inteira e a ficha do endereço', r);
 confere(r.alto === 900 - 64 - 72, 'a página ocupa só o espaço entre o cabeçalho e a barra de baixo do aplicativo', r.alto);
+confere(await quadro.evaluate(() => !document.querySelector('#aba-mercado') && !document.querySelector('#est-resumo')), 'sem o estudo de mercado configurado no aplicativo, a ficha não mostra a aba Mercado');
 confere(pedidos.includes('/fora/data/imoveis.json.gz') && !pedidos.includes('/fora/data/imoveis.json') && pedidos.includes('/fora/data/meta.json') && !pedidos.some(p => p.startsWith('/radar/data/')),
   'os dados vêm do endereço que o aplicativo informa, e o arquivo grande chega compactado', pedidos.filter(p => p.includes('data/')));
 await quadro.waitForFunction(() => window.__E.mapa && window.__E.mapa.loaded && window.__E.mapa.loaded(), { timeout: 60000 }).catch(() => {});
@@ -193,6 +194,173 @@ await pg.close();
 await espera(1500);
 r = await pg.evaluate(() => ({ caminho: location.pathname, hash: location.hash, rota: !!document.querySelector('#rota') }));
 confere(r.caminho === '/radar-leiloes' && r.hash === '#imovel-' + ID && r.rota, 'aberta direto, fora da moldura, a página leva para a rota do aplicativo com o mesmo endereço', r);
+await pg.close();
+
+// ---------- 5. o estudo de mercado (aba Mercado): pedir, acompanhar, ler e levar para a conta
+const ZAP = 'https://www.zapimoveis.com.br/venda/apartamentos/rj+niteroi+centro/', FIPE = 'https://www.fipe.org.br/pt-br/indices/fipezap/';
+const NOTAS = (ks, v) => Object.fromEntries(ks.map(k => [k, v]));
+const ESTUDO = {
+  partes: {
+    venda: { nota: 70, fontes: [{ t: 'ZAP Imóveis', url: ZAP }, { t: 'malandra', url: 'javascript:alert(1)' }], dados: {
+      m2: { min: 6600, provavel: 7340, max: 8100 }, valor: { min: 620000, provavel: 690000, max: 760000 }, area_usada: 94, qual_area: 'privativa',
+      comparaveis: [{ p: 650000, a: 90, q: 2, onde: 'Rua Jornalista Moacir Padilha, Centro', fonte: 'ZAP', url: ZAP }, { p: 720000, a: 98, q: 2, onde: 'Centro', fonte: 'ZAP', url: ZAP },
+        { p: 700000, a: 95, q: 3, onde: 'Centro', fonte: 'Viva Real', url: 'https://www.vivareal.com.br/venda/rj/niteroi/centro/' }, { p: 810000, a: 100, q: 3, onde: 'Ingá', fonte: 'Imobiliária local', url: '' }],
+      indices: [{ o_que: 'Preço médio do m² em Niterói', valor: 'R$ 7.600 por m²', fonte: 'FipeZAP', url: FIPE }], liquidez: 'media', prazo_venda: '6 a 12 meses', confianca: 'media', porque_confianca: 'Quatro anúncios parecidos no bairro.',
+      notas: NOTAS(['dados', 'parecidos', 'preco', 'tendencia', 'liquidez'], 14), resumo: 'Apartamentos parecidos <img src=x onerror="window.__xss=1"> pedem perto de R$ 7.340 por m².', alertas: ['Preço de anúncio, não de venda fechada.'] } },
+    aluguel: { nota: 60, fontes: [], dados: { mensal: { min: 2400, provavel: 2800, max: 3300 }, m2: { min: 26, provavel: 30, max: 35 }, comparaveis: [{ p: 2700, a: 90, q: 2, onde: 'Centro', fonte: 'QuintoAndar', url: 'https://www.quintoandar.com.br/alugar/imovel/centro-niteroi-rj-brasil' }],
+      temporada: { cabe: false, diaria: null, ocupacao_pct: null, receita_mes: null, obs: '' }, procura: 'alta', tempo_para_alugar: '1 a 2 meses', quem_aluga: 'Quem trabalha no Centro e estudantes.',
+      despesas: { condominio_mes: 950, iptu_ano: 2100, obs: '' }, confianca: 'media', porque_confianca: '', notas: NOTAS(['procura', 'renda', 'estabilidade', 'despesas', 'dados'], 12), resumo: 'Aluguel perto de R$ 2.800.', alertas: [] } },
+    bairro: { nota: 50, fontes: [], dados: { perfil: 'Centro comercial e residencial.', padrao: 'medio', perto: { transporte: 'Barcas e terminal de ônibus.', escolas: 'Várias.', saude: 'Hospital perto.', comercio: 'Farto.' },
+      seguranca: { leitura: 'Não achei dado oficial do bairro.', fonte: '' }, riscos: [{ o_que: 'Ruas do entorno alagam em chuva forte.', gravidade: 'media', fonte: 'Prefeitura' }], mudancas: ['Reforma da orla.'], fortes: ['Perto das barcas.'], fracos: ['Barulho.'],
+      confianca: 'baixa', porque_confianca: '', notas: NOTAS(['servicos', 'seguranca', 'acesso', 'padrao', 'futuro'], 10), resumo: 'Bairro central, bem servido.', alertas: [] } },
+    mercado: { nota: 55, fontes: [{ t: 'Índice FipeZAP', url: FIPE }], dados: { momento: 'equilibrado', variacao_12m_pct: 6.2, de_onde_variacao: 'FipeZAP, Niterói', oferta: 'Muita oferta.', procura: 'Estável.',
+      juros: { selic_pct: 12.25, financiamento: 'a partir de 10,99% ao ano', fonte: 'Caixa' }, lancamentos: 'Poucos.', epoca: '', perspectiva: 'estavel', porque_perspectiva: 'Juros altos.', confianca: 'media', porque_confianca: '',
+      notas: NOTAS(['oferta', 'precos', 'economia', 'ritmo', 'credito'], 11), resumo: 'Mercado equilibrado.', alertas: [] } },
+    investimento: { nota: 65, fontes: [], dados: { caminhos: [{ qual: 'revender', leitura: 'favoravel', porque: 'O lance fica bem abaixo do valor.', precisa: ['Desocupar rápido.'] }, { qual: 'alugar', leitura: 'depende', porque: 'Renda mediana.', precisa: [] }],
+      melhor: 'revender', riscos: [{ o_que: 'Pode estar ocupado.', gravidade: 'alta', como_reduzir: 'Ver na rua antes do lance.' }], conferir: ['Ler a matrícula.', 'Levantar o condomínio atrasado.'],
+      notas: NOTAS(['ganho', 'renda', 'valorizacao', 'risco', 'saida'], 13), parecer: 'O lance mínimo fica bem abaixo do valor estimado, mas a renda de aluguel é mediana.', leitura: 'favoravel' } }
+  },
+  resultado: { v: '1', nota: 61, grau: 'B', leitura: 'depende', alertas: ['Poucos anúncios parecidos foram achados: a faixa de valor tem base fraca.'],
+    partes: { venda: { nota: 70, peso: 25, st: 'ok' }, aluguel: { nota: 60, peso: 20, st: 'ok' }, bairro: { nota: 50, peso: 20, st: 'ok' }, mercado: { nota: 55, peso: 15, st: 'ok' }, investimento: { nota: 65, peso: 20, st: 'ok' } } }
+};
+const semente5 = (extra = '', cfg = {}) => `function (s) { s.tabelas().radar_config.push({ id: true, avaliador: ${JSON.stringify(cfg)} }); Object.assign(window.__sb_cfg.estudo, ${JSON.stringify({ passo: 2500, ...ESTUDO })}); ${extra} }`;
+const linhaPronta = (mais = {}) => ({ id: 'estudo-1', imovel_id: ID, pedido_por: ADMIN, status: 'pronto', fase: 3, rodadas: 1, entrada: { i: ID, p: 471485.11 },
+  ...Object.fromEntries(Object.entries(ESTUDO.partes).map(([a, p]) => [a, { st: 'ok', tent: 1, ...p }])), resultado: { ...ESTUDO.resultado, faltou: [] },
+  uso: { entrada: 310000, saida: 9000, cache_lido: 90000, cache_gravado: 40000, buscas: 13, ms: 240000 }, criado_em: new Date(Date.now() - 3 * 864e5).toISOString(), atualizado_em: new Date(Date.now() - 3 * 864e5).toISOString(), terminado_em: new Date(Date.now() - 3 * 864e5).toISOString(), ...mais });
+const tela = q => q.evaluate(() => { const t = s => (document.querySelector(s) || {}).textContent || ''; return { abas: [...document.querySelectorAll('#abas [role=tab]')].map(b => b.textContent.trim()), aba: (document.querySelector('#abas [aria-selected=true]') || {}).textContent,
+  estudo: t('#painel'), resumo: t('#est-resumo'), erro: t('#est-erro'), pedir: !!document.querySelector('#est-pedir'), refazer: t('#est-refazer'), retomar: !!document.querySelector('#est-retomar'), usar: !!document.querySelector('#est-usar'),
+  partes: [...document.querySelectorAll('.est-partes li')].map(li => li.className + ':' + li.querySelector('span').textContent), girando: !!document.querySelector('#aba-mercado .pingo.girando'), pingo: (document.querySelector('#aba-mercado .pingo') || {}).className || '',
+  titulo: t('.parecer-t'), dobras: [...document.querySelectorAll('#painel details.dobra > summary')].map(x => x.textContent), links: [...document.querySelectorAll('#painel a[href]')].map(a => a.getAttribute('href') + '|' + a.rel + '|' + a.target) }; });
+const naAba = (q, aba) => q.evaluate(a => { document.querySelector('#aba-' + a).click(); }, aba);
+const foto = (p, nome) => p.screenshot({ path: '/tmp/est-' + nome + '.png' }).catch(() => {});
+
+({ pg, quadro } = await abrir('?vista=radar&usuario=admin', '#imovel-' + ID, { semente: semente5() }));
+r = await tela(quadro);
+confere(r.abas.join() === 'Resumo,Viabilidade,Mercado,Matrícula,Dívidas,Fotos,Plano', 'dentro do aplicativo, com o estudo ligado, a ficha ganha a aba Mercado', r.abas);
+confere(/Ainda sem estudo de mercado/.test(r.resumo) && /Pedir na aba Mercado/.test(r.resumo), 'o Resumo convida a pedir o estudo, sem a aba ter sido refeita', r.resumo);
+await naAba(quadro, 'mercado'); await espera(700);
+r = await tela(quadro);
+confere(r.aba === 'Mercado' && r.pedir && !r.refazer && /Cinco agentes de pesquisa levantam/.test(r.estudo) && /estimativa com fontes, não um laudo/.test(r.estudo), 'sem estudo, a aba explica o que é e mostra o botão de pedir', r.estudo.slice(0, 300));
+await foto(pg, '1-pedir');
+await quadro.evaluate(() => document.querySelector('#est-pedir').click());
+await espera(900);
+e = await estado(pg);
+const pedidoE = e.funcoes.filter(x => x.nome === 'radar-avaliador');
+confere(pedidoE.length === 1 && JSON.stringify(pedidoE[0].corpo) === JSON.stringify({ acao: 'pedir', imovel: ID, refazer: false }), 'o pedido leva só o número do imóvel: nenhum texto da página vai para a IA', pedidoE);
+r = await tela(quadro);
+confere(r.partes.length === 5 && r.partes.slice(0, 4).every(x => x === 'rodando:pesquisando') && r.partes[4] === ':espera os outros quatro' && r.girando && !r.pedir, 'em andamento: quatro agentes pesquisando, o quinto esperando, e a aba avisa', r.partes);
+await foto(pg, '2-andamento');
+await espera(3300);
+r = await tela(quadro);
+confere(r.partes.filter(x => x === 'ok:pronto').length === 3 && r.partes[0] === 'rodando:pesquisando', 'a tela acompanha: três partes prontas, a venda ainda pesquisando', r.partes);
+await quadro.waitForFunction(() => !!document.querySelector('#painel .parecer'), { timeout: 20000 });
+await espera(600);
+r = await tela(quadro);
+confere(r.titulo === 'Nota 61 de 100 (B): sinais mistos' && /O lance mínimo fica bem abaixo do valor estimado/.test(r.estudo) && /não é laudo de avaliação nem recomendação de compra/.test(r.estudo) && /com 13 buscas na internet aberta/.test(r.estudo),
+  'pronto: a conclusão vem primeiro, com a nota, a leitura e o aviso de que é estimativa', r.titulo);
+confere(/Vale perto de.*R\$\s690\.000/.test(r.estudo) && /31,7% abaixo/.test(r.estudo) && /19,1% acima do estudo/.test(r.estudo) && /R\$\s2\.800 por mês/.test(r.estudo) && /um ano dá 7,1% do lance mínimo/.test(r.estudo),
+  'as contas usam o lance mínimo e a avaliação de hoje frente aos valores do estudo', r.estudo.slice(0, 900));
+confere(r.dobras.length === 6 && /^Valor de venda70 de 100/.test(r.dobras[0]) && /^Leitura como investimento65 de 100/.test(r.dobras[4]) && /De onde vem a nota 61/.test(r.dobras[5]), 'cada levantamento tem a sua dobra, com a nota, e a nota é explicada', r.dobras);
+confere(r.pingo.includes('v-atencao') && !r.girando, 'a aba mostra a leitura do estudo', r.pingo);
+const xss = await quadro.evaluate(() => ({ rodou: window.__xss === 1, img: !!document.querySelector('#painel img[src="x"]'), texto: document.querySelector('#painel').textContent.includes('<img src=x onerror') }));
+confere(!xss.rodou && !xss.img && xss.texto, 'o que vem do estudo entra como texto, não como código', xss);
+confere(r.links.length >= 4 && r.links.every(l => /^https:\/\/[^|]+\|noopener noreferrer\|_blank$/.test(l)) && !r.links.some(l => /javascript/i.test(l)) && /Imobiliária local \(sem link conferido\)/.test(r.estudo),
+  'fontes e anúncios só viram link quando o endereço é https; o resto fica sem link', r.links);
+confere(/Consumo: 13 buscas, 440 mil tokens lidos e 9 mil escritos/.test(r.estudo) && /Refazer o estudo/.test(r.refazer) && r.usar, 'quem administra vê o consumo e pode refazer; o botão de levar para a conta aparece', r.refazer);
+await foto(pg, '3-pronto');
+await quadro.evaluate(() => { document.querySelectorAll('#painel details.dobra').forEach(d => { d.open = true; }); const c = document.querySelector('#ficha .ficha-corpo'); c.scrollTop = c.scrollHeight * 0.33; });
+await espera(300); await foto(pg, '4-partes');
+await quadro.evaluate(() => { const c = document.querySelector('#ficha .ficha-corpo'); c.scrollTop = c.scrollHeight * 0.62; }); await espera(200); await foto(pg, '5-partes');
+await quadro.evaluate(() => { const c = document.querySelector('#ficha .ficha-corpo'); c.scrollTop = c.scrollHeight; }); await espera(200); await foto(pg, '6-fim');
+await quadro.evaluate(() => document.querySelector('#est-usar').click());
+await espera(1800);
+e = await estado(pg); r = await tela(quadro);
+const meu = e.meus.find(l => l.imovel_id === ID && l.user_id === ADMIN);
+confere(meu && meu.dados.venda === 690000 && meu.dados.aluguel === 2800 && !r.usar && /já usa esses valores/.test(r.estudo), '"Usar esses valores na conta" grava a venda e o aluguel esperados deste imóvel, só para a pessoa', meu && meu.dados);
+await naAba(quadro, 'viabilidade'); await espera(700);
+r = await quadro.evaluate(() => ({ t: document.querySelector('#painel').textContent, mer: (document.querySelector('#mercado') || {}).textContent || '' }));
+confere(/Venda considerada\s*R\$\s690\.000\s*valor que você informou/.test(r.t), 'a conta da Viabilidade passa a usar a venda do estudo', r.t.slice(0, 500));
+confere(/3 anúncios parecidos/.test(r.mer) && /Anúncios do estudo de mercado deste imóvel/.test(r.mer), 'os anúncios de venda do estudo aparecem no bloco Preço de mercado', r.mer.slice(0, 300));
+await quadro.evaluate(() => document.querySelector('#mercado').scrollIntoView({ block: 'start' })); await espera(300); await foto(pg, '11-viab-mercado');
+await naAba(quadro, 'resumo'); await espera(500);
+r = await tela(quadro);
+confere(/vale perto de R\$\s690\.000/.test(r.resumo) && /31,7% abaixo/.test(r.resumo) && /Nota 61 de 100: sinais mistos/.test(r.resumo), 'o Resumo traz o estudo em uma frase', r.resumo);
+await quadro.evaluate(() => { const c = document.querySelector('#ficha .ficha-corpo'), b = document.querySelector('#est-resumo'); c.scrollTop += b.getBoundingClientRect().top - c.getBoundingClientRect().top - 330; }); await espera(300); await foto(pg, '10-resumo');
+await naAba(quadro, 'mercado'); await espera(400);
+await quadro.evaluate(() => document.querySelector('#est-refazer').click()); await espera(200);
+r = await tela(quadro); e = await estado(pg);
+confere(/Pedir mesmo\?/.test(r.refazer) && e.funcoes.filter(x => x.nome === 'radar-avaliador').length === 1, 'refazer pede confirmação antes de gastar outro estudo', r.refazer);
+await quadro.evaluate(() => document.querySelector('#est-refazer').click()); await espera(900);
+r = await tela(quadro); e = await estado(pg);
+confere(e.funcoes.filter(x => x.nome === 'radar-avaliador').slice(-1)[0].corpo.refazer === true && r.partes.length === 5 && r.girando, 'confirmado, o estudo novo começa', r.partes);
+await pg.close();
+
+// quem não administra: lê o estudo de todos, mas não pede nem refaz
+({ pg, quadro } = await abrir('?vista=radar&usuario=comum', '#imovel-' + ID, { semente: semente5(`s.tabelas().radar_estudos.push(${JSON.stringify(linhaPronta())});`) }));
+r = await tela(quadro);
+confere(r.abas.includes('Mercado') && /vale perto de R\$\s690\.000/.test(r.resumo) && r.pingo.includes('v-atencao'), 'pessoa comum vê o estudo que já existe (Resumo e aba)', r.resumo);
+await naAba(quadro, 'mercado'); await espera(600);
+r = await tela(quadro);
+confere(r.titulo === 'Nota 61 de 100 (B): sinais mistos' && !r.refazer && !r.pedir && !/Consumo:/.test(r.estudo) && r.usar, 'ela lê tudo e leva os valores para a conta dela, sem botão de refazer nem consumo', { refazer: r.refazer, usar: r.usar });
+await pg.close();
+({ pg, quadro } = await abrir('?vista=radar&usuario=comum', '#imovel-' + ID, { semente: semente5() }));
+await naAba(quadro, 'mercado'); await espera(600);
+r = await tela(quadro);
+confere(!r.pedir && /só quem administra o aplicativo pede/.test(r.estudo) && r.resumo === '', 'sem estudo, a pessoa comum não tem botão de pedir (e o Resumo não convida)', r.estudo.slice(0, 300));
+await pg.close();
+({ pg, quadro } = await abrir('?vista=radar&usuario=comum', '#imovel-' + ID, { semente: semente5('', { quem: 'aprovados' }) }));
+await naAba(quadro, 'mercado'); await espera(600);
+r = await tela(quadro);
+confere(r.pedir, 'com o estudo aberto às contas aprovadas, a pessoa comum pode pedir', r.estudo.slice(0, 200));
+await pg.evaluate(() => { window.__sb_cfg.estudo.recusa = { status: 429, erro: 'limite_do_dia' }; });
+await quadro.evaluate(() => document.querySelector('#est-pedir').click()); await espera(700);
+r = await tela(quadro);
+confere(/limite de estudos por hoje/.test(r.erro) && r.pedir, 'recusa por limite do dia vira um aviso claro, e o botão continua lá', r.erro);
+await pg.close();
+
+// estudo que saiu faltando uma parte, estudo antigo e preço que mudou
+({ pg, quadro } = await abrir('?vista=radar&usuario=admin', '#imovel-' + ID, { semente: semente5(`window.__sb_cfg.estudo.falha = 'aluguel'; window.__sb_cfg.estudo.passo = 300;`) }));
+await naAba(quadro, 'mercado'); await espera(500);
+await quadro.evaluate(() => document.querySelector('#est-pedir').click());
+await quadro.waitForFunction(() => !!document.querySelector('#painel .parecer'), { timeout: 20000 }); await espera(400);
+r = await tela(quadro);
+confere(/Não saiu: aluguel\./.test(r.estudo) && r.retomar && r.dobras.length === 5 && !/Aluguel perto de/.test(r.estudo), 'estudo parcial: mostra o que saiu, diz o que faltou e oferece tentar de novo', r.dobras);
+await foto(pg, '7-parcial');
+await pg.evaluate(() => { window.__sb_cfg.estudo.falha = ''; });
+await quadro.evaluate(() => document.querySelector('#est-retomar').click());
+await espera(600);
+e = await estado(pg);
+confere(JSON.stringify(e.funcoes.filter(x => x.nome === 'radar-avaliador').slice(-1)[0].corpo) === JSON.stringify({ acao: 'continuar', estudo: 'estudo-1', forcar: true }), 'tentar de novo manda retomar o mesmo estudo', e.funcoes.slice(-1));
+await quadro.waitForFunction(() => !!document.querySelector('#painel .parecer') && !document.querySelector('#est-faltou'), { timeout: 20000 }); await espera(300);
+r = await tela(quadro);
+confere(r.dobras.length === 6 && /Aluguel perto de/.test(r.estudo) && !r.retomar, 'retomado, o estudo fica completo', r.dobras);
+await pg.close();
+({ pg, quadro } = await abrir('?vista=radar&usuario=admin', '#imovel-' + ID, { semente: semente5(`s.tabelas().radar_estudos.push(${JSON.stringify(linhaPronta({ terminado_em: new Date(Date.now() - 45 * 864e5).toISOString(), entrada: { i: ID, p: 500000 } }))});`) }));
+await naAba(quadro, 'mercado'); await espera(600);
+r = await tela(quadro);
+confere(/Este estudo tem 45 dias/.test(r.estudo) && /Pedir um estudo novo/.test(r.refazer) && /O lance mínimo mudou depois do estudo: era R\$\s500\.000/.test(r.estudo), 'estudo antigo avisa a idade e convida a pedir outro; preço que mudou é avisado', r.refazer);
+await pg.close();
+
+// estudo parado no meio: a página manda continuar
+({ pg, quadro } = await abrir('?vista=radar&usuario=comum', '#imovel-' + ID, { semente: semente5(`window.__sb_cfg.estudo.passo = 300; window.__sb_cfg.estudo.aoContinuar = 'anda';
+  s.tabelas().radar_estudos.push(${JSON.stringify({ ...linhaPronta(), status: 'rodando', fase: 1, venda: null, aluguel: null, bairro: null, mercado: null, investimento: null, resultado: null, uso: null, terminado_em: null, atualizado_em: new Date(Date.now() - 300000).toISOString() })});`) }));
+await naAba(quadro, 'mercado');
+await quadro.waitForFunction(() => !!document.querySelector('#painel .parecer'), { timeout: 20000 });
+e = await estado(pg);
+confere(e.funcoes.some(x => x.nome === 'radar-avaliador' && x.corpo.acao === 'continuar' && x.corpo.forcar === false && x.corpo.estudo === 'estudo-1'), 'estudo parado há minutos: quem abre a ficha faz o estudo continuar, e ele termina', e.funcoes);
+await pg.close();
+
+// no celular
+({ pg, quadro } = await abrir('?vista=radar&usuario=admin', '#imovel-' + ID, { w: 390, h: 844, semente: semente5(`s.tabelas().radar_estudos.push(${JSON.stringify(linhaPronta())});`) }));
+await naAba(quadro, 'mercado'); await espera(900);
+r = await quadro.evaluate(() => { const p = document.querySelector('#painel'), rol = document.querySelector('#abas .abas-rol'), sel = document.querySelector('#aba-mercado').getBoundingClientRect(), caixa = rol.getBoundingClientRect();
+  return { larguraDoc: document.documentElement.scrollWidth, janela: window.innerWidth, transborda: [...p.querySelectorAll('*')].filter(x => x.getBoundingClientRect().right > window.innerWidth + 1).length, abaVisivel: sel.left >= caixa.left - 1 && sel.right <= caixa.right + 1, titulo: (document.querySelector('.parecer-t') || {}).textContent }; });
+confere(r.larguraDoc <= r.janela && r.transborda === 0 && r.abaVisivel && /Nota 61/.test(r.titulo), 'no celular: nada passa da largura da tela e a aba escolhida fica à vista', r);
+await foto(pg, '8-celular');
+await quadro.evaluate(() => { document.querySelectorAll('#painel details.dobra').forEach(d => { d.open = true; }); const c = document.querySelector('#ficha .ficha-corpo'); c.scrollTop = c.scrollHeight * 0.3; }); await espera(300);
+r = await quadro.evaluate(() => [...document.querySelector('#painel').querySelectorAll('*')].filter(x => x.getBoundingClientRect().right > window.innerWidth + 1).length);
+confere(r === 0, 'no celular, com todas as dobras abertas, nada passa da largura', r);
+await foto(pg, '9-celular-partes');
 await pg.close();
 
 await nav.close(); servidor.close();

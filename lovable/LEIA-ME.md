@@ -1,8 +1,13 @@
 # O Radar dentro do MCF Capital App
 
-Esta pasta é a cópia do que está instalado no aplicativo (projeto do Lovable, publicado em
-mcfcapital.com.br). O aplicativo tem repositório próprio; aqui fica a origem, para conferir e
-para reinstalar. A página do Radar é a mesma do artefato: muda só quem a hospeda.
+Esta pasta é a origem do que o Radar instala no aplicativo (projeto do Lovable, publicado em
+mcfcapital.com.br). O aplicativo tem repositório próprio; aqui fica o que nasce neste repositório,
+para conferir e para reinstalar. A página do Radar é a mesma do artefato: muda só quem a hospeda.
+
+Três arquivos foram alterados depois, dentro do próprio aplicativo, e a versão que vale é a de lá:
+`RadarMoldura.tsx` (ganhou quadros do aplicativo por cima do mapa), `AdminRadarLeiloes.tsx` e
+`supabase/functions/radar-ia/`. As cópias daqui são as de 14/12/2026 e não devem ser reinstaladas
+por cima. Por isso elas não estão mais em `SHA256SUMS`.
 
 ## O que vai para onde
 
@@ -16,7 +21,9 @@ para reinstalar. A página do Radar é a mesma do artefato: muda só quem a hosp
 | `supabase/functions/radar-sincronizar/` | mesmo caminho | copia os dados publicados neste repositório para o aplicativo (pública) |
 | `supabase/functions/radar-fila/` | mesmo caminho | diz ao processamento se há lista esperando (pública) |
 | `supabase/functions/radar-ia/` | mesmo caminho | leitura da matrícula por IA (pede login com conta aprovada) |
+| `supabase/functions/radar-avaliador/` | mesmo caminho | estudo de mercado do imóvel por cinco agentes (pede login; por padrão, só quem administra pede) |
 | `supabase/migracao-radar.sql` | aplicada como migração | tabelas, baldes e políticas |
+| `supabase/migracao-avaliador.sql` | aplicada como migração | tabela `radar_estudos` e a coluna `avaliador` em `radar_config` |
 | `testes/` | não vai | ensaios que rodam aqui |
 
 `SHA256SUMS` lista os arquivos instalados com o resumo de cada um.
@@ -48,12 +55,51 @@ página do Radar (moldura) ── lê radar_config ──> dados em radar/pub/<v
 - **Código só muda pelo Lovable.** Os dados e o mapa chegam sozinhos deste repositório; a página
   (`index.html`) e as funções só mudam quando alguém instala de novo.
 
+## Estudo de mercado (aba Mercado da ficha)
+
+Cinco agentes estudam o imóvel: quatro pesquisam na web ao mesmo tempo (valor de venda, aluguel,
+bairro, momento do mercado) e o quinto lê os quatro e escreve a leitura como investimento. Tudo
+roda na IA do próprio aplicativo (`@lovable.dev/ai-gateway`, com a ferramenta de busca na web).
+A divisão em cinco partes, os pesos (25/20/20/20/15) e a nota composta com graus de A+ a F vêm do
+projeto [ai-realestate-claude](https://github.com/zubair-trabzada/ai-realestate-claude), de Zubair
+Trabzada (licença MIT), feito para imóveis dos Estados Unidos; os pedidos e as regras daqui são
+brasileiros e foram escritos para este projeto.
+
+```
+aba Mercado ── "pedir" (só o número do imóvel) ──> radar-avaliador
+    confere quem pede e os tetos do dia, lê o imóvel na lista publicada (balde radar),
+    cria a linha em radar_estudos e chama a si mesma, uma vez por agente
+cada chamada roda um agente em segundo plano e grava a parte dele na linha;
+    a última a terminar passa a vez ao quinto agente, que fecha o estudo (nota, contas, avisos)
+a página lê a linha a cada 3 s; se nada muda por minutos, manda "continuar"
+```
+
+- **Um estudo por imóvel, para todos.** Quem abre um imóvel já estudado lê o estudo sem gastar
+  nada. Passada a validade (30 dias), dá para pedir outro. Os anúncios de venda com link conferido
+  também vão para `radar_imovel_dados` (coleção `mercado`) e aparecem no bloco Preço de mercado.
+- **Nada de quem pede entra na conversa com o modelo.** O pedido leva o número do imóvel; o
+  endereço e os valores a função lê da lista publicada.
+- **O que volta do modelo é conferido.** Cada campo é cortado no tamanho, opções fora da lista
+  ficam vazias, e um link só fica se for de uma página que a busca devolveu (https). O texto das
+  páginas é tratado como dado. Os agentes não pesquisam pessoas.
+- **Falhas.** Cada parte tem duas tentativas (a segunda com metade das buscas). Chamada que morre
+  no meio é retomada pela ação "continuar". Estudo que termina faltando parte fica "parcial" e
+  pode ser retomado até três vezes; só o que faltou roda de novo.
+- **Configuração sem reinstalar**: `radar_config.avaliador` (JSON). Vazio vale o padrão:
+  `{ "ativo": true, "quem": "admin", "por_dia": 3, "por_dia_admin": 20, "por_dia_geral": 40,
+  "validade_dias": 30, "modelo": "anthropic/claude-fable-5-1", "esforco": "medium",
+  "buscas": { "venda": 4, "aluguel": 3, "bairro": 3, "mercado": 3 }, "cache": true, "prazo_s": 118 }`.
+  `"quem": "aprovados"` abre o pedido a toda conta aprovada. O custo de um estudo depende quase
+  todo do número de buscas (cada resultado de busca é relido pelo modelo a cada passo); o consumo
+  de cada parte fica em `radar_estudos.<parte>.uso` e o total em `radar_estudos.uso`.
+- `GET` na função responde `{ ok, servico, versao }`, sem login: serve para conferir a instalação.
+
 ## Atualizar a página no aplicativo
 
 ```
 python3 app/montar.py --saida PASTA --alvo mcf        # PASTA precisa ter fonts/noto-*.json
 cp PASTA/index.html lovable/public/radar/index.html
-(cd lovable && sha256sum $(grep -v '^#' SHA256SUMS | awk '{print $2}') > SHA256SUMS)
+(cd lovable && sha256sum $(awk '{print $2}' SHA256SUMS) > SHA256SUMS.novo && mv SHA256SUMS.novo SHA256SUMS)
 ```
 
 Depois, no Lovable: pedir para baixar `lovable/public/radar/index.html` deste repositório (pelo
@@ -63,6 +109,10 @@ endereço com o commit) e conferir o resumo.
 
 - `app/testes/hospede.test.mjs PASTA_HOSPEDADA PASTA_DA_PAGINA_SOLTA`: a página hospedada com um
   aplicativo, um banco e uma IA de mentira (login, gravação por pessoa, fotos, IA, troca de rota).
+- `lovable/testes/avaliador.test.ts PASTA_DOS_DADOS` (Deno): a função `radar-avaliador` de verdade,
+  com o pacote da IA de verdade, contra banco, balde e IA de mentira (quem pode, o caminho inteiro,
+  links inventados, tetos, terreno, falhas e retomada, turno pausado, prazo, pedidos simultâneos).
+  `PASTA_DOS_DADOS` é a pasta `data/` de uma publicação (`meta.json` e `imoveis.json.gz`).
 - `lovable/testes/sincronizar.test.ts PASTA_PUBLICADA` (Deno): a função `radar-sincronizar` de
   verdade contra banco, balde e GitHub de mentira (primeira carga, versão nova, arquivo que não
   bate, mapa novo, limpeza, relato das listas).
