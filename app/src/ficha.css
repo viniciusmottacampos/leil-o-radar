@@ -533,6 +533,19 @@ i.lucro { background: var(--verde); }
 .eixo-marca.m-teto, .eixo-leg .m-teto i { background: #ff9f0a; }
 .eixo-marca.m-valor, .eixo-leg .m-valor i { background: var(--verde-tinta); }
 .eixo-marca.m-caixa, .eixo-leg .m-caixa i { background: var(--tinta-3); }
+.eixo-marca.m-reformado, .eixo-leg .m-reformado i { background: var(--verde); box-shadow: 0 0 0 1px var(--verde-tinta); }
+/* depois da reforma: como está e reformado, lado a lado */
+.reformado .frase-m b { color: var(--tinta); font-weight: 600; }
+.reformado.no-mercado { margin-top: 18px; }
+.reformado.no-mercado h3 { font-size: 17px; }
+.rf-linha { margin-top: 12px; }
+.rf-linha > p { margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--tinta); }
+.rf-barras { display: grid; gap: 4px; }
+.rf-b { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; min-width: 0; box-sizing: border-box; padding: 7px 10px; border-radius: 8px; font-size: 13px; line-height: 1.3; }
+.rf-b.antes { background: var(--papel-3); color: var(--tinta-2); }
+.rf-b.depois { width: 100%; background: var(--verde-fundo); color: var(--tinta); box-shadow: inset 3px 0 0 var(--verde); }
+.rf-b b { font-weight: 600; white-space: nowrap; }
+.rf-b small { font-size: 11px; color: var(--tinta-2); white-space: nowrap; }
 .eixo-pe { display: flex; justify-content: space-between; margin-top: 2px; font-size: 11px; line-height: 1.36; color: var(--tinta-3); font-variant-numeric: tabular-nums; }
 .eixo-leg { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; font-size: 13px; line-height: 1.38; }
 .eixo-leg li { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 8px; align-items: center; }

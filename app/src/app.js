@@ -1203,6 +1203,8 @@
     l.push(im.e);
     l.push('Preço mínimo: ' + reais(im.p) + ' (' + (MODO_CURTO[N(im.modo)] || im.modo) + (im.f ? ', aceita financiamento' : ', só à vista') + ')');
     l.push((temEstudo(im) ? 'Valor de mercado (estudo): ' : 'Valor de referência: ') + reais(im.vr));
+    var rfx = Motor.reformado(im, premDe(im));
+    if (rfx && rfx.ganho > 0) l.push('Reformado (' + Motor.REFORMA_NOME[rfx.nivel].toLowerCase() + '): ' + reais(Math.floor(rfx.venda / 100) * 100));
     l.push('Gasto total pelo mínimo: ' + reais(s.total) + (s.ecoPct > 0 ? ', ' + pct(s.ecoPct) + ' abaixo ' : ', ' + pct(-s.ecoPct) + ' acima ') + (temEstudo(im) ? 'do valor de mercado' : 'da referência'));
     l.push('Teto para morar: ' + reais(D.tetoMorar) + '. Teto para investir: ' + reais(D.tetoInvestir));
     if (D.aluguel) l.push('Aluguel estimado: ' + reais(D.aluguel.valor) + ' por mês');

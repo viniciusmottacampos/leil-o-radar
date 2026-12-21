@@ -129,6 +129,12 @@ mesmas.
 - **Usos e teto de lance** (`Motor.usos`): para cada uso, a conta à vista pelo lance mínimo e o
   maior lance que ainda bate a meta daquele uso (margem na revenda, retorno no aluguel e na
   temporada, não pagar mais do que vale para morar).
+- **Depois da reforma** (`Motor.reformado`): os anúncios do estudo misturam imóveis reformados e por
+  reformar, e o valor provável fica no meio. Com reforma na conta, a venda e o aluguel sobem: o ganho é
+  o maior entre uma parte do caminho até o topo da faixa do estudo (leve 50%, média 80%, pesada 100%)
+  e uma parte do custo da obra voltando no preço (60%, 70%, 80%), com teto de 15%, 25% e 35% sobre o
+  valor como está. O aluguel sobe pela faixa dele ou na mesma proporção da venda. A nota, os tetos e
+  a Viabilidade usam o valor reformado; a premissa "A reforma sobe a venda e o aluguel" desliga isso.
 - **O que conferir.** Com estudo, os avisos sobre a referência da lista dão lugar à distância
   entre a avaliação da Caixa e o valor de mercado, quando ela passa de 15%.
 - **O entorno no mapa** (`entorno.js`, só em tela larga, com a ficha aberta): uma pilha de

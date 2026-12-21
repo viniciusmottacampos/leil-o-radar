@@ -267,8 +267,8 @@ confere(r.pesquisa.join('|') === '5agentes|13buscas|2fontes lidas|4anúncios de 
   'a pesquisa aparece desenhada: os números, os sites, o eixo de preços, o do aluguel e a teia de cada parte', { pesquisa: r.pesquisa, eixos: r.eixos, teias: r.teias });
 confere(new RegExp('A nota final deste imóvel é ' + r.nota + '\\.').test(r.final) && r.nota > 0 && r.nota !== notaBasica && /A ficha inteira já parte destes valores/.test(r.base) && !r.usar,
   'o estudo pronto já entra na ficha inteira: a nota do topo vira a nota final, sem botão para levar os valores', { final: r.final, nota: r.nota, antes: notaBasica });
-confere(/abaixo do valor de mercado/.test(r.lote) && /pelo estudo de mercado/.test(r.lote) && /Nota final provisória \(falta a matrícula\), com o estudo de mercado/.test(r.lote) && /R\$\s690\.000/.test(r.lote) && /Estudado/.test(r.cartao),
-  'o topo da ficha e o cartão da lista passam a comparar com o valor de mercado', { lote: r.lote.slice(0, 400), cartao: r.cartao });
+confere(/abaixo do valor de mercado/.test(r.lote) && /Vale perto deR\$\s725\.000reformado, pelo estudo/.test(r.lote) && /Nota final provisória \(falta a matrícula\), com o estudo de mercado/.test(r.lote) && /Estudado/.test(r.cartao),
+  'o topo da ficha e o cartão da lista passam a comparar com o valor de mercado (reformado, com a reforma leve da conta)', { lote: r.lote.slice(0, 400), cartao: r.cartao });
 confere(/Vale perto de.*R\$\s690\.000/.test(r.estudo) && /31,7% abaixo/.test(r.estudo) && /19,1% acima do estudo/.test(r.estudo) && /R\$\s2\.800 por mês/.test(r.estudo) && /um ano dá 7,1% do lance mínimo/.test(r.estudo),
   'as contas usam o lance mínimo e a avaliação de hoje frente aos valores do estudo', r.estudo.slice(0, 900));
 confere(r.dobras.length === 6 && /^Valor de venda70 de 100/.test(r.dobras[0]) && /^Leitura como investimento65 de 100/.test(r.dobras[4]) && /De onde vem a nota 61/.test(r.dobras[5]), 'cada levantamento tem a sua dobra, com a nota, e a nota é explicada', r.dobras);
@@ -287,16 +287,18 @@ e = await estado(pg);
 confere(!e.meus.some(l => l.imovel_id === ID && l.user_id === ADMIN && (l.dados.venda || l.dados.aluguel)), 'nada é gravado nas premissas da pessoa: quem manda é o estudo, até ela escrever outro valor', e.meus);
 await naAba(quadro, 'viabilidade'); await espera(700);
 r = await quadro.evaluate(() => ({ t: document.querySelector('#painel').textContent, mer: !!document.querySelector('#mercado'), de: (document.querySelector('#de-onde') || {}).textContent || '', cens: [...document.querySelectorAll('[data-cen]')].map(b => b.textContent) }));
-confere(/Venda considerada\s*R\$\s690\.000\s*o valor do estudo de mercado/.test(r.t), 'a conta da Viabilidade usa sozinha a venda do estudo', r.t.slice(0, 500));
-confere(!r.mer && /Venda.*valor de mercado, pelo estudo: de R\$\s620\.000 a R\$\s760\.000/.test(r.de) && /Aluguel.*R\$\s2\.800 por mês/.test(r.de) && /Custo do mês parado.*R\$\s1\.125/.test(r.de) && r.cens.join() === 'Revender,Alugar,Morar',
+confere(/Venda considerada\s*R\$\s725\.000\s*o valor do estudo, reformado/.test(r.t), 'a conta da Viabilidade usa sozinha a venda do estudo, reformado', r.t.slice(0, 500));
+confere(!r.mer && /Venda.*como está, R\$\s690\.000; reformado com a reforma leve, mais perto do topo da faixa \(de R\$\s620\.000 a R\$\s760\.000\)R\$\s725\.000/.test(r.de) && /Aluguel.*como está, R\$\s2\.800.*R\$\s3\.050 por mês/.test(r.de) && /Custo do mês parado.*R\$\s1\.125/.test(r.de) && r.cens.join() === 'Revender,Alugar,Morar',
   'a Viabilidade diz de onde vêm a venda, o aluguel e o custo do mês (condomínio e IPTU do estudo); sem temporada onde o estudo diz que não cabe', { de: r.de, cens: r.cens });
 await quadro.evaluate(() => document.querySelector('#de-onde').scrollIntoView({ block: 'start' })); await espera(300); await foto(pg, '11-viab-de-onde');
 await naAba(quadro, 'resumo'); await espera(500);
 r = await tela(quadro);
-confere(/Um imóvel assim vale perto de R\$\s690\.000/.test(r.veredito) && /abaixo do valor de mercado/.test(r.veredito) && /Como investimento, a conta não fecha pelo preço mínimo: para revender, o lance teria de ficar em até R\$\s4\d\d\.\d00\. Para morar, vale: dá para ir até R\$\s621\.500/.test(r.veredito) && /Nota final provisória, de 0 a 100\. Nota dos agentes: 61/.test(r.veredito) && /Leitura dos agentes.*O lance mínimo fica bem abaixo/.test(r.veredito),
+confere(/Um imóvel assim vale perto de R\$\s690\.000 como está e de R\$\s725\.000 depois da reforma leve/.test(r.veredito) && /abaixo do valor reformado/.test(r.veredito) && /A vocação dele é revender: dá para ir até R\$\s4\d\d\.\d00 no lance\./.test(r.veredito) && /Nota final provisória, de 0 a 100\. Nota dos agentes: 61/.test(r.veredito) && /Leitura dos agentes.*O lance mínimo fica bem abaixo/.test(r.veredito),
   'o Resumo abre com a conclusão: a nota final, o valor de mercado, o gasto e a vocação com o teto', r.veredito.slice(0, 600));
-confere(r.usos.length === 3 && r.usos[0] === 'morar:melhor:Lance até' && r.usos.slice(1).every(u => /::Só fecha com lance até$/.test(u)) && r.usos.map(u => u.split(':')[0]).sort().join() === 'alugar,morar,revender' && /agentes: a favor/.test(r.estudo),
-  'cada uso tem o seu teto de lance; o que o estudo apontou (revender) não fecha pelo mínimo, e a ficha diz isso em vez de repetir o estudo', r.usos);
+confere(r.usos.length === 3 && r.usos[0] === 'revender:melhor:Lance até' && r.usos.includes('morar::Lance até') && r.usos.includes('alugar::Só fecha com lance até') && /agentes: a favor/.test(r.estudo),
+  'cada uso tem o seu teto de lance; com o valor reformado, a revenda (que o estudo apontou) fecha pelo mínimo e vira a vocação', r.usos);
+confere(/Depois da reforma.*A conta leva uma reforma leve \(R\$\s37\.600 em 94 m²\).*Venda\s*R\$\s690\.000como está\s*R\$\s725\.000reformado.*Aluguel\s*R\$\s2\.800 por mêscomo está\s*R\$\s3\.050 por mêsreformado/.test(r.estudo),
+  'o Resumo mostra o imóvel como está e reformado, na venda e no aluguel', (r.estudo.match(/Depois da reforma.{0,500}/) || [''])[0]);
 confere(/O que já entrou na análise1 de 4/.test(r.completa) && /Matrículafalta analisar/.test(r.completa) && /Dívidasfalta levantar/.test(r.completa) && /Sem a matrícula, a nota é provisória/.test(r.completa),
   'o Resumo mostra o que já entrou na análise e o que falta', r.completa);
 confere(/A pesquisa por trás destes números/.test(r.estudo) && r.pesquisa.length === 5 && /Pontos fortes.*Perto das barcas/.test(r.estudo) && /Pontos fracos.*Barulho/.test(r.estudo) && /Segurança do entorno/.test(r.estudo) && r.teias === 1 && r.eixos === 1 && /Riscos que o estudo levantou.*Pode estar ocupado/.test(r.estudo),
@@ -356,7 +358,7 @@ await quadro.evaluate(() => { const c = document.querySelector('#ficha .ficha-co
 await quadro.evaluate(() => { const c = document.querySelector('#ficha .ficha-corpo'), b = document.querySelector('#pesquisa'); c.scrollTop += b.getBoundingClientRect().top - c.getBoundingClientRect().top - 60; }); await espera(300); await foto(pg, '13-pesquisa-lugar');
 await quadro.evaluate(() => document.querySelector('#usos [data-uso="alugar"]').click()); await espera(900);
 r = await quadro.evaluate(() => ({ aba: (document.querySelector('#abas [aria-selected=true]') || {}).textContent, cen: (document.querySelector('[data-cen][aria-pressed=true]') || {}).textContent, t: document.querySelector('#painel').textContent }));
-confere(r.aba === 'Viabilidade' && r.cen === 'Alugar' && /Aluguel estimado, por mês\s*R\$\s2\.800/.test(r.t) && /Aluguel do estudo de mercado \(de R\$\s2\.400 a R\$\s3\.300\)/.test(r.t), '"Abrir a conta" de um uso leva à Viabilidade naquele cenário, com o aluguel do estudo', { aba: r.aba, cen: r.cen });
+confere(r.aba === 'Viabilidade' && r.cen === 'Alugar' && /Aluguel estimado, por mês\s*R\$\s3\.050/.test(r.t) && /Aluguel do estudo de mercado \(de R\$\s2\.400 a R\$\s3\.300\), reformado: como está, perto de R\$\s2\.800/.test(r.t), '"Abrir a conta" de um uso leva à Viabilidade naquele cenário, com o aluguel do estudo', { aba: r.aba, cen: r.cen });
 await naAba(quadro, 'mercado'); await espera(400);
 await quadro.evaluate(() => document.querySelector('#est-refazer').click()); await espera(200);
 r = await tela(quadro); e = await estado(pg);
@@ -478,6 +480,7 @@ if (process.env.RADAR_ESTUDO_REAL) {
     let k = 0; const tela2 = async rot => { await espera(350); await pg.screenshot({ path: `/tmp/real-${nome}-${++k}-${rot}.png` }); };
     await rolar(quadro, '#veredito-final'); await tela2('veredito');
     await rolar(quadro, '#usos'); await tela2('usos');
+    await rolar(quadro, '#reformado'); await tela2('reformado');
     await rolar(quadro, '#pesquisa'); await tela2('pesquisa');
     await rolar(quadro, '#lugar .pfs'); await tela2('lugar');
     await rolar(quadro, '#confira'); await tela2('confira');

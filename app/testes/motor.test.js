@@ -171,7 +171,7 @@ for (const { im, d } of ex) console.log(im.i, meta.cidades[im.c], im.b, 'p', im.
   assert(r.final && r.final.provisoria && r.final.itens.length === 7 && perto(r.final.pesos, 100), 'nota final com as sete partes e provisória sem a matrícula');
   assert(r.nota >= 0 && r.nota <= 100 && d.final.nota === r.nota && d.veredito.texto, 'nota final de 0 a 100, igual na ficha e na lista');
   // a mão: as sete partes pelos pesos
-  const preco = Math.max(0, Math.min(1, r.ecoPct / 0.4)), renda = Math.max(0, Math.min(1, mensal * 12 / r.total / 0.09));
+  const preco = Math.max(0, Math.min(1, r.ecoPct / 0.4)), renda = Math.max(0, Math.min(1, Motor.reformado(im, prem).aluguel * 12 / r.total / 0.09));
   const facil = antes.partes.facilidade, aMaoFinal = Math.round(35 * preco + 15 * renda + 15 * 0.42 + 10 * 0.63 + 5 * 0.42 + 15 * 0.5 + 5 * facil);
   assert(r.final.travas.length ? r.nota <= aMaoFinal : r.nota === aMaoFinal, `nota final refeita à mão: ${r.nota} x ${aMaoFinal}`);
   const limpa = Motor.resumir(im, prem, ctx, { mat: 'limpa' }), atencao = Motor.resumir(im, prem, ctx, { mat: 'atencao' }), grave = Motor.resumir(im, prem, ctx, { mat: 'grave' });
@@ -193,7 +193,7 @@ for (const { im, d } of ex) console.log(im.i, meta.cidades[im.c], im.b, 'p', im.
       const noTeto = Motor.viabilidade(im, prem, ctx, { cenario: u.chave, lance: u.teto }), acima = Motor.viabilidade(im, prem, ctx, { cenario: u.chave, lance: u.teto * 1.02 });
       if (u.chave === 'revender') assert(noTeto.roi >= prem.margem / 100 - 1e-4 && acima.roi < prem.margem / 100, 'teto de revender é o último lance que bate a margem');
       if (u.chave === 'alugar') assert(noTeto.yieldOnCost >= prem.metaAluguel / 100 - 1e-4 && acima.yieldOnCost < prem.metaAluguel / 100, 'teto de alugar é o último lance que bate a meta');
-      if (u.chave === 'morar') assert(noTeto.aquisicao <= valor + 1 && acima.aquisicao > valor, 'teto de morar é o último lance sem pagar mais do que vale');
+      if (u.chave === 'morar') assert(noTeto.aquisicao <= noTeto.valor + 1 && acima.aquisicao > noTeto.valor && noTeto.valor > valor, 'teto de morar é o último lance sem pagar mais do que vale (reformado)');
     }
   }
   const comTemporada = Object.assign(Object.create(apto), { es: Object.assign({}, es, { temporada: { cabe: true, receita: 0, diaria: 200, ocupacao: 50 } }), vr: valor });
@@ -209,9 +209,18 @@ for (const { im, d } of ex) console.log(im.i, meta.cidades[im.c], im.b, 'p', im.
   if (sg) {
     const real = Object.assign(Object.create(sg), { p: 80223.19, a: 208000, ar: 56.75, ap: 56.75, at: 0, vr: 145000,
       es: { em: Date.UTC(2026, 11, 21), nota: 51, venda: { min: 120000, provavel: 145000, max: 170000 }, aluguel: { min: 800, provavel: 950, max: 1100 }, partes: { venda: 63, aluguel: 53, bairro: 42, mercado: 42, investimento: 49 } } });
-    const rr = Motor.resumir(real, prem, ctx), uu = Motor.usos(real, prem, ctx, {});
+    const rr = Motor.resumir(real, prem, ctx), uu = Motor.usos(real, prem, ctx, {}), rf = Motor.reformado(real, prem);
+    console.log('caso real reformado: venda', Math.round(rf.venda), 'ganho', Math.round(rf.ganho), 'aluguel', Math.round(rf.aluguel), 'custo da reforma', Math.round(rf.custo));
+    // reforma leve de 56,75 m² custa R$ 22.700; 60% disso volta no preço (R$ 13.620), mais que metade da faixa (R$ 12.500); o aluguel sobe na mesma proporção
+    assert(perto(rf.custo, 22700, 1) && perto(rf.ganho, 13620, 1) && perto(rf.venda, 158620, 1) && perto(rf.aluguel, 950 * 158620 / 145000, 1), 'reformado do caso real');
+    const semReforma = Object.assign({}, prem, { reforma: 0 }), semValorizar = Object.assign({}, prem, { valorizaReforma: 0 }), pesada = Object.assign({}, prem, { reforma: 3 });
+    assert(Motor.reformado(real, semReforma).ganho === 0 && Motor.reformado(real, semValorizar).ganho === 0 && Motor.reformado(sg, prem).ganho === 0, 'sem reforma, sem a premissa ou sem estudo: nada sobe');
+    const rp = Motor.reformado(real, pesada);
+    assert(rp.ganho <= 145000 * 0.35 + 1 && rp.ganho >= 25000 && rp.aluguel <= 950 * 1.35 + 1, 'reforma pesada sobe mais, até o teto de 35%');
+    const rr0 = Motor.resumir(real, semValorizar, ctx);
+    assert(rr.ecoPct > rr0.ecoPct && rr.nota >= rr0.nota, 'com a reforma valorizando, o desconto e a nota sobem');
     console.log('caso real: gasto', Math.round(rr.total), 'desconto real', (100 * rr.ecoPct).toFixed(1) + '%', 'nota final', rr.nota, '| tetos', uu.map(u => u.chave + ' ' + Math.round(u.teto) + (u.bate ? '' : ' (não fecha)')).join(', '));
-    assert(perto(rr.total, 80223.19 * 1.04 + 400 * 56.75 + 6000, 1) && rr.nota >= 55 && rr.nota <= 70, 'caso real fora do esperado: ' + rr.nota);
+    assert(perto(rr.total, 80223.19 * 1.04 + 400 * 56.75 + 6000, 1) && rr.nota >= 55 && rr.nota <= 80, 'caso real fora do esperado: ' + rr.nota);
     // o que conferir: com estudo, a distância entre a avaliação da Caixa e o mercado entra no lugar dos avisos sobre a referência da lista
     const titulos = x => Motor.detalhar(x, prem, ctx).atencoes.map(t => t.titulo);
     assert(titulos(real).includes('Avaliação da Caixa 43% acima do mercado') && !titulos(real).some(t => /Sem imóveis parecidos|Metro quadrado bem acima/.test(t)), 'avisos do caso real: ' + titulos(real).join(' | '));

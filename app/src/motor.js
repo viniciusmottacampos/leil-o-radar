@@ -27,7 +27,8 @@
     admin: 10,             // % do aluguel para a administradora
     horizonte: 10,         // anos da conta de aluguel
     valorizacao: 0,        // % ao ano de valorização do imóvel na conta de aluguel (0 = não conta)
-    metaAluguel: 9         // % ao ano que o investidor quer de aluguel sobre tudo o que gastou
+    metaAluguel: 9,        // % ao ano que o investidor quer de aluguel sobre tudo o que gastou
+    valorizaReforma: 1     // 1 = com estudo de mercado, a reforma posta na conta sobe o valor de venda e o aluguel; 0 = não
   });
   var REFORMA_M2 = [0, 400, 900, 1600];
   var REFORMA_NOME = ['Sem reforma', 'Reforma leve', 'Reforma média', 'Reforma pesada'];
@@ -38,6 +39,14 @@
      o lugar, a força da venda, o momento do mercado, a matrícula e a facilidade de comprar. */
   var PESOS_FINAL = { preco: 35, renda: 15, lugar: 15, venda: 10, mercado: 5, juridico: 15, facilidade: 5 };
   var TRAVA_ACIMA = 30, TRAVA_JUSTO = 49, TRAVA_GRAVE = 39;
+  /* O imóvel depois da reforma. Os anúncios que o estudo achou misturam imóveis reformados e por reformar, e o valor
+     provável é o do meio. Quem compra da Caixa e reforma vende (e aluga) mais perto do topo da faixa. O ganho é o maior
+     de dois jeitos de medir, e nunca passa de um teto sobre o valor como está:
+     - pela faixa do estudo: uma parte da distância entre o valor provável e o topo da faixa (PESO_FAIXA);
+     - pelo custo: uma parte do que se gasta na reforma volta no preço (RECUPERA). */
+  var PESO_FAIXA = [0, 0.5, 0.8, 1];
+  var RECUPERA = [0, 0.6, 0.7, 0.8];
+  var TETO_GANHO = [0, 0.15, 0.25, 0.35];
 
   function norm(s) {
     return String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '')
@@ -101,6 +110,28 @@
              soma: reforma + desocupacao + prem.dividas };
   }
 
+  /* Valor de venda e aluguel com a reforma pronta. Só com estudo de mercado (é ele que mostra a faixa de preço da
+     região) e só para quem tem reforma na conta. Sem isso, devolve o valor como está. */
+  function reformadoDe(im, prem) {
+    var vr = im.vr > 0 ? im.vr : 0, es = im.es;
+    var nivel = !prem || prem.valorizaReforma === 0 || im.g === 2 || !(im.ar > 0) ? 0 : limitar(Math.round(prem.reforma || 0), 0, 3);
+    var r = { nivel: nivel, venda: vr, ganho: 0, ganhoPct: 0, aluguel: 0, ganhoAluguel: 0, comoEsta: vr, aluguelComoEsta: 0, custo: (REFORMA_M2[nivel] || 0) * (im.ar || 0) };
+    var al = es && es.aluguel && es.aluguel.provavel > 0 ? es.aluguel : null;
+    r.aluguel = r.aluguelComoEsta = al ? al.provavel : 0;
+    if (!nivel || !vr || !es || !es.venda || !(es.venda.provavel > 0)) return r;
+    var fx = es.venda, escala = vr / fx.provavel;                 // a pessoa pode ter mudado o valor: a faixa acompanha
+    var pelaFaixa = Math.max(0, (fx.max - fx.provavel) * escala) * PESO_FAIXA[nivel];
+    var peloCusto = r.custo * RECUPERA[nivel];
+    r.ganho = Math.min(Math.max(pelaFaixa, peloCusto), vr * TETO_GANHO[nivel]);
+    r.venda = vr + r.ganho; r.ganhoPct = r.ganho / vr;
+    if (al) {
+      var aFaixa = Math.max(0, al.max - al.provavel) * PESO_FAIXA[nivel];
+      r.ganhoAluguel = Math.min(Math.max(aFaixa, al.provavel * r.ganhoPct), al.provavel * TETO_GANHO[nivel]);
+      r.aluguel = al.provavel + r.ganhoAluguel;
+    }
+    return r;
+  }
+
   /* As quatro partes da nota, cada uma de 0 a 1. */
   function partesDaNota(im, ecoPct, ctx) {
     var preco = limitar(ecoPct / DESCONTO_CHEIO, 0, 1);
@@ -144,7 +175,7 @@
   function notaFinal(im, prem, total, ecoPct, partes, mat) {
     var es = im.es || {}, P = es.partes || {};
     var de100 = function (v) { return typeof v === 'number' && isFinite(v) ? limitar(v / 100, 0, 1) : null; };
-    var al = es.aluguel && es.aluguel.provavel > 0 && im.g !== 2 ? es.aluguel.provavel : 0;
+    var al = es.aluguel && es.aluguel.provavel > 0 && im.g !== 2 ? reformadoDe(im, prem).aluguel : 0;
     var itens = [
       { k: 'preco', v: limitar(ecoPct / DESCONTO_CHEIO, 0, 1) },
       { k: 'renda', v: al > 0 && total > 0 && prem.metaAluguel > 0 ? limitar(al * 12 / total / (prem.metaAluguel / 100), 0, 1) : null },
@@ -167,9 +198,9 @@
      extra.mat: o veredito da matrícula que a pessoa analisou ('limpa', 'atencao', 'grave' ou vazio). */
   function resumir(im, prem, ctx, extra) {
     var t = taxasDe(im, prem, ctx), f = fixosDe(im, prem);
-    var total = im.p * (1 + t.soma) + f.soma;
-    var eco = im.vr - total;
-    var ecoPct = im.vr > 0 ? eco / im.vr : -1;
+    var total = im.p * (1 + t.soma) + f.soma, vp = reformadoDe(im, prem).venda;
+    var eco = vp - total;
+    var ecoPct = vp > 0 ? eco / vp : -1;
     var partes = partesDaNota(im, ecoPct, ctx), mat = (extra && extra.mat) || '';
     if (im.es && im.es.venda) {
       var nf = notaFinal(im, prem, total, ecoPct, partes, mat);
@@ -193,7 +224,7 @@
     var d = es && es.em ? new Date(es.em) : null;
     return d && isFinite(d.getTime()) ? ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][d.getMonth()] + '/' + d.getFullYear() : '';
   }
-  function aluguelDe(im, ctx) {
+  function aluguelDe(im, ctx, prem) {
     if (im.g === 2 || !(im.vr > 0)) return null;
     var cid = ctx.cidadesN[im.c];
     var rent = ctx.ref.rentabilidade_aluguel_aa;
@@ -204,7 +235,8 @@
     // com estudo de mercado, vale o aluguel que os agentes acharam para um imóvel assim
     var doEstudo = im.es && im.es.aluguel;
     if (doEstudo && doEstudo.provavel > 0) {
-      return { valor: doEstudo.provavel, metodo: 'estudo', faixa: doEstudo, base: { v: im.ar > 0 ? doEstudo.provavel / im.ar : 0, fonte: 'estudo de mercado', mes: mesDoEstudo(im.es) }, rendimento: rendimento, ticket: ticket };
+      var rf = reformadoDe(im, prem);
+      return { valor: rf.aluguel || doEstudo.provavel, comoEsta: doEstudo.provavel, reforma: rf.ganhoAluguel > 0 ? rf : null, metodo: 'estudo', faixa: doEstudo, base: { v: im.ar > 0 ? doEstudo.provavel / im.ar : 0, fonte: 'estudo de mercado', mes: mesDoEstudo(im.es) }, rendimento: rendimento, ticket: ticket };
     }
     if (porBairro && im.g === 0 && im.ar > 0) {
       return { valor: im.ar * porBairro.v, metodo: 'bairro', base: porBairro, rendimento: rendimento, ticket: ticket };
@@ -239,7 +271,7 @@
     var total = lance * (1 + t.soma) + f.soma;
     var carrego = prem.meses * prem.custoMensal;
     var investido = total + carrego;
-    var vendaLiquida = im.vr * (1 - prem.corretagem / 100);
+    var vp = reformadoDe(im, prem).venda, vendaLiquida = vp * (1 - prem.corretagem / 100);
     var lucroBruto = vendaLiquida - investido;
     var imposto = lucroBruto > 0 ? lucroBruto * prem.ir / 100 : 0;
     var lucro = lucroBruto - imposto;
@@ -247,7 +279,7 @@
       lance: lance,
       itbi: lance * t.itbi, cartorio: lance * t.cartorio, leiloeiro: lance * t.leiloeiro,
       reforma: f.reforma, desocupacao: f.desocupacao, dividas: f.dividas,
-      total: total, eco: im.vr - total, ecoPct: im.vr > 0 ? (im.vr - total) / im.vr : -1,
+      total: total, eco: vp - total, ecoPct: vp > 0 ? (vp - total) / vp : -1,
       carrego: carrego, investido: investido, vendaLiquida: vendaLiquida,
       imposto: imposto, lucro: lucro, retorno: investido > 0 ? lucro / investido : 0
     };
@@ -275,14 +307,14 @@
     var r = resumir(im, prem, ctx, extra);
     var noMinimo = simular(im, prem, ctx, im.p);
     var ir = prem.ir / 100, margem = prem.margem / 100;
-    var carrego = prem.meses * prem.custoMensal;
-    var vendaLiquida = im.vr * (1 - prem.corretagem / 100);
+    var carrego = prem.meses * prem.custoMensal, reformado = reformadoDe(im, prem), vp = reformado.venda;
+    var vendaLiquida = vp * (1 - prem.corretagem / 100);
 
     // Até onde ir sem pagar mais do que vale (morar) e mantendo a margem (investir).
-    var tetoMorar = Math.max(0, (im.vr - f.soma) / (1 + t.soma));
+    var tetoMorar = Math.max(0, (vp - f.soma) / (1 + t.soma));
     var tetoInvestir = Math.max(0, (vendaLiquida * (1 - ir) / (1 - ir + margem) - f.soma - carrego) / (1 + t.soma));
 
-    var aluguel = aluguelDe(im, ctx);
+    var aluguel = aluguelDe(im, ctx, prem);
     if (aluguel) {
       aluguel.retorno = noMinimo.total > 0 ? aluguel.valor * 12 / noMinimo.total : 0;
       aluguel.anosParaPagar = aluguel.valor > 0 ? noMinimo.total / (aluguel.valor * 12) : 0;
@@ -295,7 +327,7 @@
     var valorizacao = (ctx.ref.valorizacao_12m && ctx.ref.valorizacao_12m.cidades[cid]) || null;
 
     return {
-      resumo: r, veredito: veredito(r.nota, r.ecoPct, !!(im.es && im.es.venda)), final: r.final, taxas: t, fixos: f, noMinimo: noMinimo,
+      resumo: r, veredito: veredito(r.nota, r.ecoPct, !!(im.es && im.es.venda)), final: r.final, taxas: t, fixos: f, noMinimo: noMinimo, reformado: reformado,
       tetoMorar: tetoMorar, tetoInvestir: tetoInvestir,
       folgaMorar: tetoMorar - im.p, folgaInvestir: tetoInvestir - im.p,
       aluguel: aluguel, temporada: temporada, mercado: mercado, mercadoCidade: mercadoCidade, valorizacao: valorizacao,
@@ -449,7 +481,7 @@
   var CENARIOS = ['revender', 'alugar', 'temporada', 'morar'];
   function viabilidade(im, prem, ctx, op) {
     op = op || {};
-    var t = taxasDe(im, prem, ctx), f = fixosDe(im, prem), k;
+    var t = taxasDe(im, prem, ctx), f = fixosDe(im, prem), k, rf = reformadoDe(im, prem), vp = rf.venda;
     var cen = CENARIOS.indexOf(op.cenario) >= 0 ? op.cenario : 'revender';
     var lance = op.lance > 0 ? op.lance : im.p;
     var dividas = op.dividas != null ? Math.max(0, +op.dividas || 0) : f.dividas;
@@ -467,18 +499,18 @@
     var parc = function (j) { return fin ? fin.parcela(j) : 0; };
     var r = { cenario: cen, lance: lance, itbi: itbi, cartorio: cartorio, leiloeiro: leiloeiro, dividas: dividas,
               desocupacao: f.desocupacao, reforma: f.reforma, aquisicao: aquisicao, entrada: entrada, hoje: hoje, fin: fin,
-              eco: im.vr - aquisicao, ecoPct: im.vr > 0 ? (im.vr - aquisicao) / im.vr : -1 };
+              eco: vp - aquisicao, ecoPct: vp > 0 ? (vp - aquisicao) / vp : -1, valor: vp, reformado: rf };
     var fluxo = [-hoje], carrego = 0, parcelas = 0, custoBase = lance + itbi + cartorio + leiloeiro + dividas + f.desocupacao + f.reforma;
 
     if (cen === 'morar') {
-      var al0 = aluguelDe(im, ctx);
+      var al0 = aluguelDe(im, ctx, prem);
       r.capital = hoje; r.fluxo = fluxo; r.parcela1 = parc(1); r.aluguelParecido = al0 ? al0.valor : 0;
       return r;
     }
 
     if (cen === 'revender') {
       var N = Math.max(1, Math.round(op.meses != null ? +op.meses : prem.meses));
-      var venda = op.venda > 0 ? +op.venda : im.vr;
+      var venda = op.venda > 0 ? +op.venda : vp;
       for (k = 1; k <= N; k++) { carrego += prem.custoMensal; parcelas += parc(k); fluxo.push(-(prem.custoMensal + parc(k))); }
       var corretagem = venda * prem.corretagem / 100, saldo = fin ? fin.saldoApos(N) : 0;
       var capital = hoje + carrego + parcelas;
@@ -504,7 +536,7 @@
       bruto = op.aluguel > 0 ? +op.aluguel : (tp && tp.nivel === 2 ? tp.brutoMes : 0);
       liq = bruto * (1 - prem.custoTemporada / 100);
     } else {
-      var al = aluguelDe(im, ctx);
+      var al = aluguelDe(im, ctx, prem);
       bruto = op.aluguel > 0 ? +op.aluguel : (al ? al.valor : 0);
       liq = bruto * (1 - (prem.vacancia + prem.admin) / 100);
     }
@@ -516,7 +548,7 @@
       acumulado += v;
       if (payback === null && acumulado >= 0) payback = k;
     }
-    var valorFinal = im.vr * Math.pow(1 + prem.valorizacao / 100, anos);
+    var valorFinal = vp * Math.pow(1 + prem.valorizacao / 100, anos);
     var corretF = valorFinal * prem.corretagem / 100, saldoF = fin ? fin.saldoApos(H) : 0;
     var ganho = valorFinal - corretF - custoBase;
     var irF = ganho > 0 ? ganho * prem.ir / 100 : 0;
@@ -529,7 +561,7 @@
     r.parcelaInicial = parc(obra + 1);
     r.sobraMes = liq - r.parcelaInicial;
     r.yieldOnCost = r.investimento > 0 ? bruto * 12 / r.investimento : 0;
-    r.capRate = im.vr > 0 ? liq * 12 / im.vr : 0;
+    r.capRate = vp > 0 ? liq * 12 / vp : 0;
     r.paybackMeses = payback;
     r.valorFinal = valorFinal;
     r.tirMes = tir(comVenda); r.tirAA = aoAno(r.tirMes);
@@ -546,11 +578,11 @@
     function serve(L) {
       var o = {}; for (var k in op) o[k] = op[k]; o.lance = L;
       var v = viabilidade(im, prem, ctx, o);
-      if (cen === 'morar') return v.aquisicao <= im.vr;
+      if (cen === 'morar') return v.aquisicao <= v.valor;
       if (cen === 'revender') return v.roi >= prem.margem / 100;
       return v.aluguel > 0 && v.yieldOnCost >= prem.metaAluguel / 100;
     }
-    var a = 1, b = Math.max(im.vr, im.a, im.p, 1) * 2;
+    var a = 1, b = Math.max(reformadoDe(im, prem).venda, im.vr, im.a, im.p, 1) * 2;
     if (!serve(a)) return 0;
     if (serve(b)) return b;
     for (var n = 0; n < 60; n++) { var m = (a + b) / 2; if (serve(m)) a = m; else b = m; }
@@ -560,7 +592,7 @@
   /* Revenda vista de nove jeitos: vendendo 10% abaixo, no valor ou 10% acima, em três prazos. */
   function sensibilidade(im, prem, ctx, op) {
     op = op || {};
-    var N = Math.max(1, Math.round(op.meses != null ? +op.meses : prem.meses)), base = op.venda > 0 ? +op.venda : im.vr;
+    var N = Math.max(1, Math.round(op.meses != null ? +op.meses : prem.meses)), base = op.venda > 0 ? +op.venda : reformadoDe(im, prem).venda;
     var prazos = [Math.max(1, Math.round(N / 2)), N, Math.max(N + 1, Math.round(N * 1.5))];
     var vendas = [-0.1, 0, 0.1];
     return {
@@ -607,7 +639,7 @@
     veredito: veredito, comoComprar: comoComprar,
     REGRAS_DIVIDA: REGRAS_DIVIDA, CENARIOS: CENARIOS, regraDeDividas: regraDeDividas, dividas: dividasDe, financiar: financiar, tir: tir, aoAno: aoAno,
     viabilidade: viabilidade, tetoParaMeta: tetoParaMeta, sensibilidade: sensibilidade, mapaDeLances: mapaDeLances,
-    aluguel: aluguelDe, temporada: temporadaDe
+    aluguel: aluguelDe, temporada: temporadaDe, reformado: reformadoDe, PESO_FAIXA: PESO_FAIXA, RECUPERA: RECUPERA, TETO_GANHO: TETO_GANHO
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Motor;
   else raiz.Motor = Motor;

@@ -169,7 +169,7 @@
       (im.a > 0 ? '<p class="lote-aval">Avaliação da Caixa: <s class="num">' + f.reais(im.a) + '</s></p>' : '') +
       '<div class="lote-conta" id="lote-conta">' +
       '<div><small>Gasto com tudo</small><b class="num">' + f.reais(s.total) + '</b><em>' + (dv.informado ? 'com as dívidas' : 'impostos e obra') + '</em></div>' +
-      '<div><small>Vale perto de</small><b class="num">' + (im.vr > 0 ? f.reais(im.vr) : 'sem base') + '</b><em>' + (real ? 'pelo estudo de mercado' : 'valor de referência') + '</em></div>' +
+      '<div><small>Vale perto de</small><b class="num">' + (im.vr > 0 ? f.reais(D.reformado && D.reformado.ganho > 0 ? centena(D.reformado.venda) : im.vr) : 'sem base') + '</b><em>' + (D.reformado && D.reformado.ganho > 0 ? 'reformado, pelo estudo' : real ? 'pelo estudo de mercado' : 'valor de referência') + '</em></div>' +
       sobraHtml + '</div>' +
       '<ol class="caminho" aria-label="Etapa da venda na Caixa">' + trilha + '</ol>' +
       '<p class="lote-regra">' + REGRA_MODO[k] + '</p>' +
@@ -208,6 +208,23 @@
   var NOME_FINAL = { preco: 'Preço frente ao valor de mercado', renda: 'Renda de aluguel', lugar: 'O lugar', venda: 'Força do valor de venda', mercado: 'Momento do mercado', juridico: 'Matrícula', facilidade: 'Facilidade de compra' };
   function juntar(lista) { return lista.length < 2 ? lista.join('') : lista.slice(0, -1).join(', ') + ' e ' + lista[lista.length - 1]; }
   function centena(v) { return Math.floor(v / 100) * 100; }
+  /* O imóvel reformado: valor de venda e aluguel com a reforma que está na conta (null se não sobe nada). */
+  function reformadoDaFicha(im) { var rf = Motor.reformado(im, I.premDe(im)); return rf && rf.ganho > 0 ? rf : null; }
+  function nomeDaReforma(rf) { return Motor.REFORMA_NOME[rf.nivel].toLowerCase(); }
+  /* Como está e reformado, lado a lado: o que a reforma da conta deve fazer com a venda e o aluguel. */
+  function htmlReformado(im, rf, comLink) {
+    var linha = function (nome, antes, depois, por) {
+      var w = Math.max(8, Math.round(antes / depois * 100)), arred = por ? Math.round : centena;      // aluguel não arredonda para a centena
+      return '<div class="rf-linha"><p>' + nome + '</p><div class="rf-barras"><span class="rf-b antes" style="width:' + w + '%"><b class="num">' + f.reais(arred(antes)) + por + '</b><small>como está</small></span>' +
+        '<span class="rf-b depois"><b class="num">' + f.reais(arred(depois)) + por + '</b><small>reformado</small></span></div></div>';
+    };
+    return '<div class="bloco reformado" id="reformado"><h3>Depois da reforma</h3>' +
+      '<p class="frase-m">A conta leva uma <b>' + nomeDaReforma(rf) + '</b> (' + f.reais(centena(rf.custo)) + ' em ' + f.num(Math.round(im.ar)) + ' m²). Os anúncios achados misturam imóveis reformados e por reformar. Reformado, este deve sair mais perto do topo da faixa:</p>' +
+      linha('Venda', rf.comoEsta, rf.venda, '') + (rf.aluguel > rf.aluguelComoEsta && im.g !== 2 ? linha('Aluguel', rf.aluguelComoEsta, rf.aluguel, ' por mês') : '') +
+      '<p class="nota-pe">Ganho de ' + f.reais(centena(rf.ganho)) + ' na venda (' + f.pct(rf.ganhoPct, 1) + '): o maior entre ' + f.num(Motor.PESO_FAIXA[rf.nivel] * 100) + '% do caminho até o topo da faixa do estudo e ' +
+      f.num(Motor.RECUPERA[rf.nivel] * 100) + '% do custo da obra voltando no preço, com teto de ' + f.num(Motor.TETO_GANHO[rf.nivel] * 100) + '%. A nota, os tetos de lance e a Viabilidade já usam o valor reformado.' +
+      (comLink ? ' <button type="button" class="link" data-aba="viabilidade" data-ir="premissas">Mudar a reforma ou não contar com isso</button>' : '') + '</p></div>';
+  }
   function melhorDoEstudo(e) { var inv = parteOk(e, 'investimento'); return inv && CAMINHO[inv.dados.melhor] ? inv.dados.melhor : ''; }
   function caminhoDoEstudo(e, qual) { var inv = parteOk(e, 'investimento'); return inv ? lst(inv.dados.caminhos).filter(function (x) { return x && x.qual === qual; })[0] || null : null; }
   function baseDosUsos(im) {
@@ -239,7 +256,7 @@
         conta += ' Se a venda sair pelo piso da faixa (' + f.reais(es.venda.min) + '), ' + (piso.lucro >= 0 ? 'sobram ' + f.reais(piso.lucro) + '.' : '<b class="ruim">faltam ' + f.reais(-piso.lucro) + '</b>.');
       }
     } else if (c === 'morar') {
-      conta = v.eco >= 0 ? 'Pelo mínimo você gasta ' + f.reais(v.aquisicao) + ' num imóvel de ' + f.reais(im.vr) + ': <b>economia de ' + f.reais(v.eco) + '</b> frente a comprar um igual no mercado.'
+      conta = v.eco >= 0 ? 'Pelo mínimo você gasta ' + f.reais(v.aquisicao) + ', com a obra, num imóvel que reformado vale ' + f.reais(centena(v.valor)) + ': <b>economia de ' + f.reais(v.eco) + '</b> frente a comprar um igual pronto.'
         : 'Pelo mínimo você já gasta <b class="ruim">' + f.reais(-v.eco) + ' a mais</b> do que ele vale.';
     } else {
       conta = (c === 'temporada' ? 'Receita perto de <b>' : 'Aluguel perto de <b>') + f.reais(v.aluguel) + ' por mês</b>. Pelo mínimo, um ano dá ' + f.pct(v.yieldOnCost, 1) + ' do que você gasta. Limpo, ficam ' + f.reais(v.aluguelLiq) + ' por mês.';
@@ -318,11 +335,14 @@
     var es = im.es || {};
     return htmlEixo({ rotulo: 'Lance mínimo, valor de mercado e avaliação da Caixa', faixa: es.venda, pontos: pontosDe(e, 'venda'),
       marcas: [{ v: im.p, nome: 'Lance mínimo', classe: 'lance' }, { v: teto > im.p ? teto : 0, nome: 'Seu teto na vocação', classe: 'teto' },
-        { v: es.venda ? es.venda.provavel : 0, nome: 'Valor de mercado', classe: 'valor' }, { v: im.a, nome: 'Avaliação da Caixa', classe: 'caixa' }] });
+        { v: es.venda ? es.venda.provavel : 0, nome: 'Valor de mercado, como está', classe: 'valor' }, { v: centena((reformadoDaFicha(im) || {}).venda || 0), nome: 'Reformado', classe: 'reformado' },
+        { v: im.a, nome: 'Avaliação da Caixa', classe: 'caixa' }] });
   }
   function eixoDoAluguel(im, e) {
     var es = im.es || {};
-    return es.aluguel ? htmlEixo({ rotulo: 'Aluguel de imóveis parecidos', por: ' por mês', faixa: es.aluguel, pontos: pontosDe(e, 'aluguel'), marcas: [{ v: es.aluguel.provavel, nome: 'Aluguel provável', classe: 'valor' }] }) : '';
+    var rf = reformadoDaFicha(im);
+    return es.aluguel ? htmlEixo({ rotulo: 'Aluguel de imóveis parecidos', por: ' por mês', faixa: es.aluguel, pontos: pontosDe(e, 'aluguel'),
+      marcas: [{ v: es.aluguel.provavel, nome: 'Aluguel provável, como está', classe: 'valor' }, { v: rf && rf.aluguel > rf.aluguelComoEsta ? rf.aluguel : 0, nome: 'Reformado', classe: 'reformado' }] }) : '';
   }
   /* Notas de 0 a 20 num gráfico de teia: cada ponta é um quesito. */
   function htmlTeia(a, p) {
@@ -396,8 +416,10 @@
   function htmlVeredito(im, D, usos) {
     var s = D.noMinimo, es = im.es, melhor = usos[0], e = eTerminado(im), inv = e && parteOk(e, 'investimento'), nf = D.final || {};
     var custos = ['impostos'].concat(s.reforma > 0 ? ['obra'] : [], s.desocupacao > 0 ? ['desocupação'] : [], s.dividas > 0 ? ['dívidas'] : []);
-    var frase = (im.g === 2 ? 'Um terreno assim vale perto de <b>' : 'Um imóvel assim vale perto de <b>') + f.reais(im.vr) + '</b>. Pelo preço mínimo, com ' + juntar(custos) + ', você gasta <b>' + f.reais(s.total) + '</b>: ' +
-      (s.ecoPct > 0 ? '<b>' + f.pct(s.ecoPct) + ' abaixo</b> do valor de mercado.' : '<b class="ruim">' + f.pct(-s.ecoPct) + ' acima</b> do valor de mercado.');
+    var rf = reformadoDaFicha(im), doValor = rf ? 'do valor reformado' : 'do valor de mercado';
+    var frase = (im.g === 2 ? 'Um terreno assim vale perto de <b>' : 'Um imóvel assim vale perto de <b>') + f.reais(im.vr) + '</b>' + (rf ? ' como está e de <b>' + f.reais(centena(rf.venda)) + '</b> depois da ' + nomeDaReforma(rf) : '') +
+      '. Pelo preço mínimo, com ' + juntar(custos) + ', você gasta <b>' + f.reais(s.total) + '</b>: ' +
+      (s.ecoPct > 0 ? '<b>' + f.pct(s.ecoPct) + ' abaixo</b> ' + doValor + '.' : '<b class="ruim">' + f.pct(-s.ecoPct) + ' acima</b> ' + doValor + '.');
     var perto = usos.filter(function (u) { return u.chave !== 'morar' && !u.bate; })[0];
     var voc = !melhor ? '' : !melhor.bate ? 'Pelo preço mínimo, a conta não fecha em nenhum uso. O que chega mais perto é ' + NOME_USO[melhor.chave].toLowerCase() + ', com lance até ' + f.reais(centena(melhor.teto)) + '.'
       : usos.semInvestimento ? 'Como investimento, a conta não fecha pelo preço mínimo' + (perto ? ': para ' + NOME_USO[perto.chave].toLowerCase() + ', o lance teria de ficar em até ' + f.reais(centena(perto.teto)) : '') +
@@ -453,7 +475,8 @@
   /* Com estudo: a conclusão, os usos com o teto de cada um, a pesquisa em números, o lugar e o que conferir. */
   function painelResumoEstudado(im, D) {
     var usos = usosDaFicha(im), e = eTerminado(im), h = blocoDoEstudoNoResumo(im);
-    h += htmlVeredito(im, D, usos) + htmlUsos(im, usos);
+    var rfR = reformadoDaFicha(im);
+    h += htmlVeredito(im, D, usos) + htmlUsos(im, usos) + (rfR ? htmlReformado(im, rfR, true) : '');
     if (e) h += '<div class="bloco" id="pesquisa"><h3>A pesquisa por trás destes números</h3>' + htmlPesquisa(e, true) + '</div>' + htmlLugar(im, e);
     h += htmlConfira(im, D, e) + htmlDoAnuncio(im);
     h += '<details class="dobra"><summary>Por que a nota final é ' + im.nota + '</summary>' + htmlNotaFinal(im, D) + '</details>';
@@ -462,6 +485,8 @@
   }
   function htmlReferenciaComEstudo(im, D) {
     var es = im.es, h = '<table class="tabela"><tr class="total"><td>Valor de mercado<small>pelo estudo' + (faixaTxt(es.venda) ? ', ' + faixaTxt(es.venda) : '') + '</small></td><td>' + f.reais(es.venda.provavel) + '</td></tr>';
+    var rfT = reformadoDaFicha(im);
+    if (rfT) h += '<tr><td>Depois da ' + nomeDaReforma(rfT) + '<small>o que a conta usa</small></td><td>' + f.reais(centena(rfT.venda)) + '</td></tr>';
     if (im.a > 0) h += '<tr><td>Avaliação da Caixa<small>' + frenteAo(es.venda.provavel, im.a, 'acima do estudo', 'abaixo do estudo') + '</small></td><td>' + f.reais(im.a) + '</td></tr>';
     if (im.vr0 > 0 && im.vr0 !== im.a) h += '<tr><td>Pelos parecidos da lista da Caixa<small>' + frenteAo(es.venda.provavel, im.vr0, 'acima do estudo', 'abaixo do estudo') + '</small></td><td>' + f.reais(im.vr0) + '</td></tr>';
     return h + '</table><p class="nota-pe">Antes do estudo, a ficha comparava o lance com a avaliação da Caixa e com os outros imóveis da própria lista. Com o estudo, a comparação é com o que o mercado pede por imóveis parecidos. Preço de anúncio é o que o vendedor pede, não o da venda fechada.</p>';
@@ -561,13 +586,13 @@
         '<p>' + (v.lucro >= 0 ? f.pct(v.roi) + ' sobre o seu dinheiro em ' + prazoTexto(v.meses) + '.' : 'Com esse lance e essas premissas, a conta não fecha.') + '</p></div><div class="kpis">' +
         kpi('Seu dinheiro na operação', f.reais(v.capital), v.fin ? 'entrada, custos e ' + f.plural(v.meses, 'parcela', 'parcelas') : 'compra, custos e meses parado') +
         kpi('Retorno ao ano', pctOuTraco(v.tirAA), 'taxa interna de retorno') +
-        kpi('Venda considerada', f.reais(v.venda), v.venda === im.vr ? (temEstudo(im) ? 'o valor do estudo de mercado' : 'o valor de referência') : 'valor que você informou') +
+        kpi('Venda considerada', f.reais(v.venda), v.venda === v.valor ? (v.reformado && v.reformado.ganho > 0 ? 'o valor do estudo, reformado' : temEstudo(im) ? 'o valor do estudo de mercado' : 'o valor de referência') : 'valor que você informou') +
         (v.fin ? kpi('Primeira parcela', f.reais(v.fin.primeira), (v.fin.sistema === 'sac' ? 'SAC' : 'Price') + ', ' + f.num(v.fin.jurosAA, 2) + '% ao ano') : kpi('Prazo até vender', prazoTexto(v.meses), 'muda nas premissas')) +
         '</div></div>';
       h += htmlFatias(v);
     } else if (cen === 'morar') {
       h += '<div class="resultado"><div class="topo"><small>' + (v.eco >= 0 ? 'Você economiza' : 'Você paga a mais') + '</small><b class="num' + (v.eco < 0 ? ' ruim' : '') + '">' + f.reais(Math.abs(v.eco)) + '</b>' +
-        '<p>Gasta ' + f.reais(v.aquisicao) + ' num imóvel que vale perto de ' + f.reais(im.vr) + '.</p></div><div class="kpis">' +
+        '<p>Gasta ' + f.reais(v.aquisicao) + ' num imóvel que vale perto de ' + f.reais(centena(v.valor)) + (v.reformado && v.reformado.ganho > 0 ? ' reformado' : '') + '.</p></div><div class="kpis">' +
         kpi('Para entrar', f.reais(v.hoje), v.fin ? 'entrada, impostos e obra' : 'tudo à vista') +
         (v.fin ? kpi('Primeira parcela', f.reais(v.parcela1), (v.fin.sistema === 'sac' ? 'SAC, vai caindo' : 'Price, fixa') + '; sem seguros e TR') : kpi('Financiamento', aceitaFin(im) ? 'aceita' : 'não aceita', aceitaFin(im) ? 'troque para Financiado, acima' : 'só à vista')) +
         (v.aluguelParecido > 0 ? kpi('Aluguel de um parecido', f.reais(v.aluguelParecido), 'estimativa por mês') : '') +
@@ -611,8 +636,12 @@
   /* Na Viabilidade de um imóvel estudado: de onde saem a venda, o aluguel e o custo do mês parado. */
   function htmlDeOndeVem(im) {
     var es = im.es, e = eTerminado(im), it = dados(), prem = I.premDe(im), linhas = [];
-    linhas.push(['Venda<small>' + (it.venda > 0 ? 'valor que você informou; o estudo achou ' + f.reais(es.venda.provavel) : 'valor de mercado, pelo estudo' + (faixaTxt(es.venda) ? ': ' + faixaTxt(es.venda) : '')) + '</small>', f.reais(it.venda > 0 ? it.venda : es.venda.provavel)]);
-    if (es.aluguel && im.g !== 2) linhas.push(['Aluguel<small>' + (it.aluguel > 0 ? 'valor que você informou; o estudo achou ' + f.reais(es.aluguel.provavel) : 'pelo estudo' + (faixaTxt(es.aluguel) ? ': ' + faixaTxt(es.aluguel) : '')) + '</small>', f.reais(it.aluguel > 0 ? it.aluguel : es.aluguel.provavel) + ' por mês']);
+    var rf = reformadoDaFicha(im), comoEsta = function (v) { return 'como está, ' + f.reais(centena(v)) + '; reformado com a ' + (rf ? nomeDaReforma(rf) : '') + ', mais perto do topo da faixa'; };
+    linhas.push(['Venda<small>' + (it.venda > 0 ? 'valor que você informou; o estudo achou ' + f.reais(es.venda.provavel) : rf ? comoEsta(es.venda.provavel) + (faixaTxt(es.venda) ? ' (' + faixaTxt(es.venda) + ')' : '') : 'valor de mercado, pelo estudo' + (faixaTxt(es.venda) ? ': ' + faixaTxt(es.venda) : '')) + '</small>',
+      f.reais(it.venda > 0 ? it.venda : rf ? centena(rf.venda) : es.venda.provavel)]);
+    var alRf = rf && rf.aluguel > rf.aluguelComoEsta;
+    if (es.aluguel && im.g !== 2) linhas.push(['Aluguel<small>' + (it.aluguel > 0 ? 'valor que você informou; o estudo achou ' + f.reais(es.aluguel.provavel) : alRf ? comoEsta(es.aluguel.provavel) : 'pelo estudo' + (faixaTxt(es.aluguel) ? ': ' + faixaTxt(es.aluguel) : '')) + '</small>',
+      f.reais(it.aluguel > 0 ? it.aluguel : alRf ? Math.round(rf.aluguel) : es.aluguel.provavel) + ' por mês']);
     if (prem.custoMensal !== E.prem.custoMensal) linhas.push(['Custo do mês parado<small>condomínio' + (es.iptu > 0 ? ' e IPTU' : '') + ' de um imóvel assim, pelo estudo</small>', f.reais(prem.custoMensal)]);
     return '<div class="bloco" id="de-onde"><h3>De onde vêm os valores</h3><table class="tabela est-conta">' + linhas.map(function (x) { return '<tr><td>' + x[0] + '</td><td>' + x[1] + '</td></tr>'; }).join('') + '</table>' +
       '<p class="nota-pe">' + (e ? 'Estudo de mercado de ' + diaDoEstudo(e) + '. ' : '') + 'Para usar outro valor, escreva nas premissas, logo abaixo. <button type="button" class="link" data-aba="mercado">Ver os anúncios achados</button></p></div>';
@@ -621,10 +650,11 @@
     var it = dados(), al = D.aluguel;
     var h = '<details class="premissas" id="premissas"' + (aberto ? ' open' : '') + '><summary>Mudar as premissas da conta</summary><div class="campos">';
     h += '<p class="grupo inteiro">Só deste imóvel</p>';
-    h += campoMeu('Venda esperada (R$)', 'venda', it.venda, milhar(im.vr)) + (im.g !== 2 ? campoMeu('Aluguel esperado (R$)', 'aluguel', it.aluguel, al ? milhar(al.valor) : '') : '');
+    h += campoMeu('Venda esperada (R$)', 'venda', it.venda, milhar(D.reformado && D.reformado.ganho > 0 ? centena(D.reformado.venda) : im.vr)) + (im.g !== 2 ? campoMeu('Aluguel esperado (R$)', 'aluguel', it.aluguel, al ? milhar(al.valor) : '') : '');
     h += '<p class="grupo inteiro">Compra</p>';
     h += '<div class="campo inteiro"><label for="p-reforma">Reforma</label><select id="p-reforma" data-p="reforma">' +
       Motor.REFORMA_NOME.map(function (n, k) { return '<option value="' + k + '"' + (E.prem.reforma === k ? ' selected' : '') + '>' + n + (k ? ', ' + f.reais(Motor.REFORMA_M2[k]) + ' por m²' : '') + '</option>'; }).join('') + '</select></div>';
+    h += '<div class="campo inteiro"><label for="p-valoriza">A reforma sobe a venda e o aluguel</label><select id="p-valoriza" data-p="valorizaReforma"><option value="1"' + (E.prem.valorizaReforma ? ' selected' : '') + '>Sim, com estudo de mercado</option><option value="0"' + (E.prem.valorizaReforma ? '' : ' selected') + '>Não, conta o imóvel como está</option></select></div>';
     h += campoP('Desocupação', 'desocupacao', 500, 'R$') + campoP('Dívidas, se não informar na aba', 'dividas', 500, 'R$');
     h += campoP('ITBI fora da tabela', 'itbiOutras', 0.1, '%') + campoP('Cartório', 'cartorio', 0.1, '%');
     h += campoP('Leiloeiro', 'leiloeiro', 0.5, '%') + '<p class="nota-pe inteiro">' + f.esc(I.textoTabelaItbi()) + '</p>';
@@ -659,7 +689,7 @@
     h += temEstudo(im) ? htmlDeOndeVem(im) : htmlMercado(im);
     if (F.cen === 'alugar' && D.aluguel) {
       var al = D.aluguel;
-      h += '<p class="nota-pe">' + (al.metodo === 'estudo' ? 'Aluguel do estudo de mercado' + (faixaTxt(al.faixa) ? ' (' + faixaTxt(al.faixa) + ')' : '') + '.'
+      h += '<p class="nota-pe">' + (al.metodo === 'estudo' ? 'Aluguel do estudo de mercado' + (faixaTxt(al.faixa) ? ' (' + faixaTxt(al.faixa) + ')' : '') + (al.reforma ? ', reformado: como está, perto de ' + f.reais(al.comoEsta) : '') + '.'
         : al.metodo === 'bairro' ? 'Aluguel de ' + f.reais(al.base.v) + ' por m² no bairro (' + f.esc(al.base.fonte) + ', ' + f.esc(al.base.mes) + ').'
         : 'Aluguel estimado pelo rendimento médio de aluguel aplicado ao valor de referência (' + f.esc(al.base.fonte) + ', ' + f.esc(al.base.mes) + ').') + ' Se você souber o aluguel de verdade, ponha nas premissas.</p>';
     }
@@ -978,6 +1008,8 @@
       if (p0 !== null && Math.abs(p0 - im.p) > 1) h += '<p class="nota-pe">O lance mínimo mudou depois do estudo: era ' + f.reais(p0) + '. As contas acima já usam o de hoje.</p>';
       var eDaConta = temEstudo(im) && Nuvem.estudoPronto(im.i) === e;
       if (eDaConta) h += '<h4>Onde o lance fica frente ao mercado</h4>' + eixoDaVenda(im, e, 0) + (V.mensal && im.g !== 2 ? '<h4>Aluguel de imóveis parecidos</h4>' + eixoDoAluguel(im, e) : '');
+      var rfM = eDaConta && reformadoDaFicha(im);
+      if (rfM) h += htmlReformado(im, rfM, true).replace('<div class="bloco reformado" id="reformado">', '<div class="reformado no-mercado" id="reformado-mercado">');
       h += eDaConta ? '<p class="nota-pe" id="est-base">A ficha inteira já parte destes valores: a nota final, a vocação, o teto de lance de cada uso e a conta da Viabilidade.' +
         (it.venda > 0 || it.aluguel > 0 ? ' Você escreveu outro valor nas premissas deste imóvel: na Viabilidade vale o seu.' : '') + ' <button type="button" class="link" data-aba="viabilidade">Ver a conta</button></p>' : '';
     }
@@ -1883,6 +1915,7 @@
       if (!im) return;
       if ((b = alvo.closest('[data-aba]'))) {
         var ir = b.getAttribute('data-ir');
+        if (ir === 'premissas') F.premAberto = true;
         irParaAba(b.getAttribute('data-aba'), true);
         if (ir) setTimeout(function () { var al = $('#' + ir); if (al) al.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 700);   // desce até o bloco pedido
         return;
@@ -2013,7 +2046,7 @@
         var n = parseFloat(String(alvo.value).replace(',', '.'));
         if (!isFinite(n) || n < 0) { alvo.value = E.prem[k]; return; }
         if (k === 'reforma') n = Math.min(3, Math.max(0, Math.round(n)));
-        if (k === 'price') n = n ? 1 : 0;
+        if (k === 'price' || k === 'valorizaReforma') n = n ? 1 : 0;
         if ((k === 'cambio' || k === 'anosFin' || k === 'horizonte') && n <= 0) { alvo.value = E.prem[k]; return; }
         if (k === 'anosFin') n = Math.min(35, Math.round(n));
         if (k === 'horizonte') n = Math.min(30, Math.round(n));
