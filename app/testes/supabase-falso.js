@@ -160,6 +160,19 @@
         T.radar_ia_pedidos.forEach(function (l) { if (l.id === corpo.cancelar && l.user_id === u.id && l.status !== 'pronto') l.status = 'cancelado'; });
         return Promise.resolve({ data: { ok: true }, error: null });
       }
+      // a análise de matrícula que vale para todos: uma por imóvel a cada 90 dias, sem CPF e sem nomes de devedores
+      var comum = function (id) { var l = T.radar_imovel_dados.filter(function (x) { return x.colecao === 'matricula' && x.imovel_id === id; })[0]; return l && Date.now() - Date.parse(l.dados.compartilhada_em) < 90 * 864e5 ? l : null; };
+      if (corpo.compartilhar) {
+        var c = corpo.compartilhar, ja = comum(c.imovel);
+        if (ja) return Promise.resolve({ data: { ok: false, erro: 'ja_analisada', dados: copia(ja.dados) }, error: null });
+        if (!T.radar_ia_pedidos.some(function (x) { return x.user_id === u.id && x.status === 'pronto'; })) return Promise.resolve({ data: { ok: false, erro: 'sem_leitura' }, error: null });
+        var limpo = JSON.parse(JSON.stringify(c.analise, function (k, v) { return k === 'devedores' || k === 'cpf' ? undefined : typeof v === 'string' ? v.replace(/\d{3}\.?\d{3}\.?\d{3}-?\d{2}/g, '[CPF]') : v; }));
+        limpo.compartilhada_em = new Date().toISOString();
+        T.radar_imovel_dados = T.radar_imovel_dados.filter(function (x) { return !(x.colecao === 'matricula' && x.imovel_id === c.imovel); });
+        T.radar_imovel_dados.push({ colecao: 'matricula', imovel_id: c.imovel, dados: limpo, atualizado_por: u.id });
+        return Promise.resolve({ data: { ok: true, dados: copia(limpo) }, error: null });
+      }
+      if (corpo.imovel && comum(corpo.imovel)) return Promise.resolve({ data: { erro: 'ja_analisada' }, error: null });
       var linha = { id: corpo.pedido, user_id: u.id, status: 'lendo', resposta: null, erro: null };
       T.radar_ia_pedidos.push(linha);
       setTimeout(function () {

@@ -1090,6 +1090,9 @@ i.lucro { background: var(--verde); }
 .ent-det a { color: var(--verde-tinta); font-weight: 600; text-decoration: none; margin-top: 2px; }
 .ent-det a:hover { text-decoration: underline; }
 
+/* análise de matrícula que vale para todos */
+.ia-comum { margin: 0 0 12px; padding: 9px 12px; border-radius: 10px; background: var(--papel-2); font-size: 13px; line-height: 1.38; color: var(--tinta-2); }
+
 /* ---------- home: palcos pretos com a cena 3D presa ao fundo de cada um, leitura em branco e cinza entre eles.
    A tela 3D é uma só: mora dentro do palco que está em cena (a história, o cartão aberto da sanfona ou o peça por peça). */
 #gl { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 1.1s ease; }
@@ -2038,11 +2041,12 @@ i.lucro { background: var(--verde); }
 
   /* ---------- banco: os mesmos caminhos da página solta, em duas tabelas
        data/users/<pessoa>/im-<imóvel>  ->  radar_meus_imoveis (só a própria pessoa lê e grava)
-       fotos|locais|mercado/im-<imóvel> ->  radar_imovel_dados (todos leem; só quem administra grava) */
+       fotos|locais|mercado/im-<imóvel> ->  radar_imovel_dados (todos leem; só quem administra grava)
+       matricula/im-<imóvel>            ->  radar_imovel_dados (todos leem; quem grava é a função radar-ia) */
   function partes(caminho) {
     var m;
     if ((m = /^data\/users\/([^/]+)(?:\/im-(\d{4,20}))?$/.exec(caminho))) return { meu: true, uid: m[1], id: m[2] || null };
-    if ((m = /^(fotos|locais|mercado)(?:\/im-(\d{4,20}))?$/.exec(caminho))) return { col: m[1], id: m[2] || null };
+    if ((m = /^(fotos|locais|mercado|matricula)(?:\/im-(\d{4,20}))?$/.exec(caminho))) return { col: m[1], id: m[2] || null };
     return null;
   }
   function retrato(nome, v) {
@@ -2075,12 +2079,12 @@ i.lucro { background: var(--verde); }
           .then(function (l) { return retrato(nome, l ? l.dados : null); });
       },
       set: function (v) {
-        if (!eu) return nao();
+        if (!eu || p.col === 'matricula') return nao();
         return pg(sb.from(T_COMUM).upsert({ colecao: p.col, imovel_id: p.id, dados: copia(v), atualizado_em: new Date().toISOString(), atualizado_por: eu.id }, { onConflict: 'colecao,imovel_id' }))
           .then(function () { });
       },
       delete: function () {
-        if (!eu) return nao();
+        if (!eu || p.col === 'matricula') return nao();
         return pg(sb.from(T_COMUM).delete().eq('colecao', p.col).eq('imovel_id', p.id)).then(function () { });
       }
     };
@@ -2163,7 +2167,9 @@ i.lucro { background: var(--verde); }
       }
       subir(0).then(function () {
         if (parado) return;
-        return Promise.resolve(sb.functions.invoke('radar-ia', { body: { pedido: pedido, texto: String(input), imagens: caminhos, nivel: op.modelTier || 'default' } })).then(function (r) {
+        var corpo = { pedido: pedido, texto: String(input), imagens: caminhos, nivel: op.modelTier || 'default' };
+        if (/^\d{4,20}$/.test(String(op.imovel || ''))) corpo.imovel = String(op.imovel);       // leitura de matrícula: a função confere se o imóvel já tem análise valendo
+        return Promise.resolve(sb.functions.invoke('radar-ia', { body: corpo })).then(function (r) {
           if (r && r.error) throw { code: codigoDaFuncao(r.error), message: r.error.message || 'a função não respondeu' };
           if (r && r.data && r.data.erro) throw { code: String(r.data.erro), message: String(r.data.erro) };
         });
@@ -2239,7 +2245,18 @@ i.lucro { background: var(--verde); }
     continuar: function (id, forcar) { return chamarAvaliador({ acao: 'continuar', estudo: String(id), forcar: !!forcar }); }
   } : null;
 
-  var tudo = { user: user, db: db, assets: assets, sample: sample, downloads: null, estudo: estudo };
+  /* ---------- análise de matrícula que vale para todos: a primeira pessoa que analisa manda a análise pronta para a
+     função radar-ia, que tira CPF e nomes de devedores e guarda em radar_imovel_dados. Outra só depois de 90 dias. */
+  var matricula = eu ? {
+    dias: 90,
+    compartilhar: function (id, analise) {
+      return Promise.resolve(sb.functions.invoke('radar-ia', { body: { compartilhar: { imovel: String(id), analise: analise } } })).then(function (r) {
+        if (r && r.error) throw { code: codigoDaFuncao(r.error), message: r.error.message || 'a função não respondeu' };
+        return r && r.data;
+      });
+    }
+  } : null;
+  var tudo = { user: user, db: db, assets: assets, sample: sample, downloads: null, estudo: estudo, matricula: matricula };
   raiz.claude = { use: function (nome) { return Promise.resolve(Object.prototype.hasOwnProperty.call(tudo, nome) ? tudo[nome] : null); } };
 })(typeof self !== 'undefined' ? self : this);
 
@@ -2451,6 +2468,11 @@ i.lucro { background: var(--verde); }
     var partes = partesDaNota(im, ecoPct, ctx), mat = (extra && extra.mat) || '';
     if (im.es && im.es.venda) {
       var nf = notaFinal(im, prem, total, ecoPct, partes, mat);
+      // depois do estudo, a nota do imóvel é a que os agentes deram; a conta da ficha fica guardada em daConta.
+      // A única coisa que mexe nela é pendência grave na matrícula, que trava a nota como sempre.
+      var ag = typeof im.es.nota === 'number' && isFinite(im.es.nota) ? Math.round(limitar(im.es.nota, 0, 100)) : null;
+      if (ag !== null) nf = { nota: mat === 'grave' ? Math.min(ag, TRAVA_GRAVE) : ag, agentes: ag, daConta: nf.nota, itens: nf.itens, pesos: nf.pesos,
+        travas: mat === 'grave' ? ['matricula'] : [], provisoria: false, mat: mat };
       return { total: total, eco: eco, ecoPct: ecoPct, nota: nf.nota, partes: partes, final: nf, mat: mat };
     }
     var n = notaDe(partes, ecoPct);
@@ -3459,8 +3481,9 @@ var Mapa = (function () {
     if (!raiz.claude || typeof raiz.claude.use !== 'function') { S.pronto = true; return Promise.resolve(); }
     // o estudo de mercado só existe com a página dentro de um aplicativo: a página solta nem pergunta por ele
     var hospedada = !!(raiz.RADAR_CFG && raiz.RADAR_CFG.hospedado);
-    return Promise.all([usar('user'), usar('db'), usar('assets'), usar('sample'), hospedada ? usar('estudo') : null]).then(function (r) {
+    return Promise.all([usar('user'), usar('db'), usar('assets'), usar('sample'), hospedada ? usar('estudo') : null, hospedada ? usar('matricula') : null]).then(function (r) {
       fora.user = r[0]; fora.db = r[1]; fora.assets = r[2]; fora.sample = r[3];
+      if (r[5] && typeof r[5].compartilhar === 'function') { fora.matricula = r[5]; if (r[1]) carregarMatriculas(); }
       if (r[4] && typeof r[4].pedir === 'function' && typeof r[4].ultimo === 'function') {
         fora.estudo = r[4];
         Promise.resolve(r[4].regras()).then(function (g) { S.estudo = g || null; avisarEstudo(null); if (S.estudo) carregarIndiceDeEstudos(); }, function () { S.estudo = null; });
@@ -3494,6 +3517,27 @@ var Mapa = (function () {
       }));
       return Promise.all(esperas.map(function (p) { return p.catch(function (e) { anotar('não respondeu: ' + (e && (e.code || e.message))); }); }));
     }).catch(function (e) { anotar('recursos de fora: ' + (e && e.message)); }).then(function () { S.pronto = true; avisar(null); });
+  }
+
+  /* ---------- matrícula que vale para todos: a análise que alguém já fez para o imóvel, lida por qualquer um.
+     Uma nova só pode ser feita depois de 90 dias (a função radar-ia confere). */
+  var matriculas = new Map();                     // id -> análise guardada para todos
+  var ouvintesDaMatricula = [];
+  function carregarMatriculas() {
+    return comPrazo(fora.db.collection('matricula').get(), 15000).then(function (foto) {
+      foto.docs.forEach(function (d) { var v = d.exists !== false && d.data && d.data(); if (v && typeof v === 'object' && d.id.indexOf('im-') === 0) matriculas.set(d.id.slice(3), v); });
+      anotar('matrículas analisadas para todos: ' + matriculas.size);
+      if (matriculas.size) ouvintesDaMatricula.forEach(function (f) { try { f('*'); } catch (e) { /* um ouvinte não derruba os outros */ } });
+    }).catch(function (e) { anotar('matrículas para todos não responderam: ' + (e && (e.code || e.message))); });
+  }
+  function diasDe(v) { var t = v && Date.parse(v.compartilhada_em || ''); return isFinite(t) ? (Date.now() - t) / 864e5 : Infinity; }
+  function compartilharMatricula(id, analise) {
+    id = String(id);
+    if (!fora.matricula) return Promise.resolve(null);
+    return fora.matricula.compartilhar(id, analise).then(function (r) {
+      if (r && r.dados) { matriculas.set(id, r.dados); ouvintesDaMatricula.forEach(function (f) { try { f(id); } catch (e) { /* idem */ } }); }
+      return r;
+    });
   }
 
   /* ---------- fotos: os arquivos ficam com a página; a lista de cada imóvel, num documento que todos leem */
@@ -3688,6 +3732,12 @@ var Mapa = (function () {
     estudoDe: function (id) { return estudos.get(String(id)); }, estudoPronto: estudoPronto,
     buscarEstudo: buscarEstudo, pedirEstudo: pedirEstudo,
     aoMudarEstudo: function (f) { ouvintesDoEstudo.push(f); },
+    /* A análise da matrícula guardada para todos (ou null), e se ela ainda trava uma nova (menos de 90 dias). */
+    matriculaComum: function (id) { return matriculas.get(String(id)) || null; },
+    matriculaTrava: function (id) { var v = matriculas.get(String(id)), dias = fora.matricula ? fora.matricula.dias : 90; return !!v && diasDe(v) < dias; },
+    matriculaLiberaEm: function (id) { var v = matriculas.get(String(id)), t = v && Date.parse(v.compartilhada_em || ''); return isFinite(t) ? t + (fora.matricula ? fora.matricula.dias : 90) * 864e5 : 0; },
+    compartilharMatricula: compartilharMatricula,
+    aoMudarMatricula: function (f) { ouvintesDaMatricula.push(f); },
     /* Grava (ou, com null, apaga) a posição que vale para todos. Só quem edita a página consegue. */
     gravarPosicao: function (id, pos) {
       id = String(id);
@@ -3955,6 +4005,12 @@ var Mapa = (function () {
         try { ligarExtras(); abrirPeloEndereco(); marcarSeguidos(); } catch (e) { anotar('extras: ' + (e && e.message)); }
         try {
           if (window.Nuvem && Nuvem.aoMudarEstudo) { Nuvem.aoMudarEstudo(estudoMudou); if (aplicarEstudos()) aplicarFiltros(); }
+          // a análise de matrícula guardada para todos entra na nota de quem abre o imóvel
+          if (window.Nuvem && Nuvem.aoMudarMatricula) Nuvem.aoMudarMatricula(function (id) {
+            if (id === '*') recalcular(); else { var im = E.porId.get(String(id)); if (im) recalcularUm(im); }
+            aplicarFiltros(); marcarCartao();
+            if (window.Ficha && Ficha.estudoMudou && E.aberto && (id === '*' || String(id) === String(E.aberto.i))) Ficha.estudoMudou(E.aberto.i, true);
+          });
           if (window.Nuvem) Nuvem.aoMudar(function (id) {
             var moveu = aplicarPosicoes();
             if (id !== null) { if (moveu) posicaoMudou(); return; }
@@ -4069,8 +4125,8 @@ var Mapa = (function () {
   }
   /* O que entra na nota além da lista e das premissas: a matrícula que a pessoa analisou. */
   function extraDe(im) {
-    var it = window.Nuvem && Nuvem.item(im.i);
-    return it && it.mat ? { mat: Motor.vereditoMatricula(it.mat) } : null;
+    var it = window.Nuvem && Nuvem.item(im.i), m = it && it.mat ? it.mat : window.Nuvem && Nuvem.matriculaComum ? Nuvem.matriculaComum(im.i) : null;
+    return m ? { mat: Motor.vereditoMatricula(m) } : null;
   }
   function recalcularUm(im) {
     var r = Motor.resumir(im, premDe(im), E.ctx, extraDe(im));
@@ -4079,7 +4135,7 @@ var Mapa = (function () {
   function recalcular() {
     var ctx = E.ctx, comDados = window.Nuvem ? Nuvem.todos().length : 0;
     E.imoveis.forEach(function (im) {
-      var meu = comDados || im.es;
+      var meu = comDados || im.es || (window.Nuvem && Nuvem.matriculaComum && Nuvem.matriculaComum(im.i));
       var r = Motor.resumir(im, meu ? premDe(im) : E.prem, ctx, meu ? extraDe(im) : null);
       im.nota = r.nota; im.ecoPct = r.ecoPct; im.total = r.total;
     });
@@ -4941,7 +4997,7 @@ var Mapa = (function () {
     l.push('Gasto total pelo mínimo: ' + reais(s.total) + (s.ecoPct > 0 ? ', ' + pct(s.ecoPct) + ' abaixo ' : ', ' + pct(-s.ecoPct) + ' acima ') + (temEstudo(im) ? 'do valor de mercado' : 'da referência'));
     l.push('Teto para morar: ' + reais(D.tetoMorar) + '. Teto para investir: ' + reais(D.tetoInvestir));
     if (D.aluguel) l.push('Aluguel estimado: ' + reais(D.aluguel.valor) + ' por mês');
-    l.push((temEstudo(im) ? 'Nota final' + (D.final && D.final.provisoria ? ' provisória' : '') + ': ' : 'Nota do Radar: ') + im.nota + ' de 100 (' + D.veredito.texto.toLowerCase() + ')');
+    l.push((temEstudo(im) ? (D.final && D.final.agentes != null ? 'Nota dos agentes: ' : 'Nota final' + (D.final && D.final.provisoria ? ' provisória' : '') + ': ') : 'Nota do Radar: ') + im.nota + ' de 100 (' + D.veredito.texto.toLowerCase() + ')');
     l.push('Anúncio: ' + linkCaixa(im));
     if (linkStreetView(im)) l.push('Rua no Street View: ' + linkStreetView(im));
     l.push('Estimativas com premissas. Confira edital, matrícula e ocupação.');
@@ -5346,7 +5402,12 @@ var Mapa = (function () {
     if (F.fotoK >= F.fotos.length) F.fotoK = 0;
   }
 
-  function dados() { return (F.im && Nuvem && Nuvem.item(F.im.i)) || {}; }
+  /* O que a pessoa guardou do imóvel. Sem análise de matrícula própria, vale a que já foi feita para todos. */
+  function dados() {
+    var it = (F.im && Nuvem && Nuvem.item(F.im.i)) || {}, comum = !it.mat && F.im && Nuvem && Nuvem.matriculaComum ? Nuvem.matriculaComum(F.im.i) : null;
+    return comum ? Object.assign({}, it, { mat: comum, matComum: true }) : it;
+  }
+  function dataBr(t) { return new Date(t).toLocaleDateString('pt-BR'); }
   function guardar(parcial) {
     if (!F.im || !Nuvem) return {};
     var antes = Nuvem.item(F.im.i);
@@ -5423,7 +5484,7 @@ var Mapa = (function () {
   function htmlLote(im, D) {
     var s = D.noMinimo, k = indiceDoModo(im);
     var real = temEstudo(im), baseDoSelo = real ? im.vr : im.a, deQue = real ? 'do valor de mercado' : 'da avaliação';
-    var pos = real ? 'Nota final' + (D.final && D.final.provisoria ? ' provisória (falta a matrícula)' : '') + ', com o estudo de mercado' : posicaoNaLista(im);
+    var pos = real ? (D.final && D.final.agentes != null ? 'Nota dos agentes do estudo de mercado' + (D.final.travas.length ? ', travada pela matrícula' : '') : 'Nota final' + (D.final && D.final.provisoria ? ' provisória (falta a matrícula)' : '') + ', com o estudo de mercado') : posicaoNaLista(im);
     var desc = baseDoSelo > 0 ? 1 - im.p / baseDoSelo : 0;
     var selo = desc >= 0.005 ? '<div class="selo-desc"><b class="num">' + f.pct(desc) + '</b><small>abaixo ' + deQue + '</small></div>'
       : desc <= -0.005 ? '<div class="selo-desc sem"><b class="num">' + f.pct(-desc) + '</b><small>acima ' + deQue + '</small></div>'
@@ -5679,12 +5740,21 @@ var Mapa = (function () {
     var feitos = passos.filter(function (x) { return x.ok; }).length;
     return '<div class="completa" id="completa"><p class="completa-t"><b>O que já entrou na análise</b><span>' + feitos + ' de ' + passos.length + '</span></p><ul>' + passos.map(function (x) {
       return '<li class="' + (x.ok ? 'ok' : 'falta') + '"><i></i><button type="button" class="link" data-aba="' + x.aba + '"' + (x.ir ? ' data-ir="' + x.ir + '"' : '') + '>' + x.nome + '</button><span>' + f.esc(x.txt) + '</span></li>'; }).join('') + '</ul>' +
+      (D.final && D.final.agentes != null && !vm ? '<p class="nota-pe">A nota é a dos agentes. Se a matrícula tiver pendência grave, ela cai para ' + Motor.TRAVA_GRAVE + ' ou menos.</p>' : '') +
       (D.final && D.final.provisoria ? '<p class="nota-pe">Sem a matrícula, a nota é provisória: uma pendência grave derruba a nota para ' + Motor.TRAVA_GRAVE + ' ou menos; matrícula limpa pode subir até ' + Math.round(Motor.PESOS_FINAL.juridico / 2) + ' pontos.</p>' : '') + '</div>';
   }
   /* De onde vem a nota final: cada parte, o peso e o que travou. */
   function htmlNotaFinal(im, D) {
     var nf = D.final;
     if (!nf) return '';
+    if (nf.agentes != null) {
+      var e = eTerminado(im), P = (e && e.resultado && e.resultado.partes) || {};
+      return '<table class="tabela fatos">' + PARTES.map(function (x) {
+        var pp = P[x[0]] || {};
+        return '<tr><td>' + x[1] + (nu(pp.peso) !== null ? '<small>peso ' + f.num(pp.peso) + '</small>' : '') + '</td><td>' + (nu(pp.nota) !== null ? pp.nota + ' de 100' : 'não saiu') + '</td></tr>'; }).join('') + '</table>' +
+        (nf.travas.length ? '<p class="nota-pe">Os agentes deram ' + nf.agentes + ', mas a matrícula tem pendência que pode travar a compra: a nota fica em ' + nf.nota + '.</p>' : '') +
+        '<p class="nota-pe">Depois do estudo, a nota do imóvel é a dos agentes: a média das cinco partes pelo peso de cada uma. A conta da ficha (desconto com a reforma, aluguel e o teto de cada uso) está nos usos, acima.</p>';
+    }
     var h = '<div class="barras">' + nf.itens.map(function (x) {
       if (x.v === null) return '<div class="barra-n fora"><span>' + NOME_FINAL[x.k] + '</span><i style="--v:0"></i><b class="num">não entra</b></div>';
       var peso = x.peso / nf.pesos * 100;
@@ -5709,7 +5779,7 @@ var Mapa = (function () {
         '. Para <b>morar</b>, vale: dá para ir até <b>' + f.reais(centena(melhor.teto)) + '</b> sem pagar mais do que ele vale.'
       : 'A vocação dele é <b>' + NOME_USO[melhor.chave].toLowerCase() + '</b>: dá para ir até <b>' + f.reais(centena(melhor.teto)) + '</b> no lance' + (melhor.chave === 'morar' ? ' sem pagar mais do que ele vale.' : '.');
     var h = '<div class="bloco vf" id="veredito-final"><h3>Vale a pena?</h3><div class="vf-topo"><div class="vf-nota" style="--cor:' + I.TOM_COR[D.veredito.tom] + ';--n:' + im.nota + '"><b class="num">' + im.nota + '</b></div>' +
-      '<div class="vf-txt"><p class="vf-titulo">' + D.veredito.texto + '</p><p class="vf-sub">Nota final' + (nf.provisoria ? ' provisória' : '') + ', de 0 a 100' + (nu(es.nota) !== null ? '. Nota dos agentes: ' + es.nota : '') + '</p></div></div>' +
+      '<div class="vf-txt"><p class="vf-titulo">' + D.veredito.texto + '</p><p class="vf-sub">' + (nf.agentes != null ? 'Nota dos agentes, de 0 a 100' + (nf.travas.length ? '. Eles deram ' + nf.agentes + '; a matrícula trava em ' + nf.nota : '') : 'Nota final' + (nf.provisoria ? ' provisória' : '') + ', de 0 a 100' + (nu(es.nota) !== null ? '. Nota dos agentes: ' + es.nota : '')) + '</p></div></div>' +
       '<p class="frase">' + frase + '</p>' + (voc ? '<p class="frase vf-voc">' + voc + '</p>' : '') + eixoDaVenda(im, e, melhor && melhor.bate ? centena(melhor.teto) : 0);
     if (inv && tx(inv.dados.parecer)) h += '<div class="vf-parecer"><small>Leitura dos agentes</small><p>' + f.esc(inv.dados.parecer) + '</p></div>';
     var g = regrasDoEstudo() || {};
@@ -5762,7 +5832,7 @@ var Mapa = (function () {
     h += htmlVeredito(im, D, usos) + htmlUsos(im, usos) + (rfR ? htmlReformado(im, rfR, true) : '');
     if (e) h += '<div class="bloco" id="pesquisa"><h3>A pesquisa por trás destes números</h3>' + htmlPesquisa(e, true) + '</div>' + htmlLugar(im, e);
     h += htmlConfira(im, D, e) + htmlDoAnuncio(im);
-    h += '<details class="dobra"><summary>Por que a nota final é ' + im.nota + '</summary>' + htmlNotaFinal(im, D) + '</details>';
+    h += '<details class="dobra"><summary>Por que a nota ' + (D.final && D.final.agentes != null ? '' : 'final ') + 'é ' + im.nota + '</summary>' + htmlNotaFinal(im, D) + '</details>';
     h += '<details class="dobra"><summary>O valor de mercado frente ao que a Caixa informa</summary>' + htmlReferenciaComEstudo(im, D) + '</details>';
     return h + htmlPeDoResumo(im);
   }
@@ -6481,13 +6551,17 @@ var Mapa = (function () {
   function painelMatricula(im) {
     var it = dados(), m = it.mat, S = Nuvem ? Nuvem.estado() : {}, link = I.linkMatricula(im), aqui = lendo && lendo.id === im.i, h = '<div class="bloco"><h3>Matrícula deste imóvel</h3>';
     if (F.erroLeitura && !aqui) h += '<p class="ia-alerta" id="mat-erro" role="alert">' + f.esc(F.erroLeitura) + '</p>';
+    var trava = Nuvem && Nuvem.matriculaTrava ? Nuvem.matriculaTrava(im.i) : false, comum = Nuvem && Nuvem.matriculaComum ? Nuvem.matriculaComum(im.i) : null;
     if (aqui) h += htmlLendo(lendo) + '<p class="nota-pe">Você pode olhar as outras abas ou outros imóveis: a análise continua e fica guardada neste imóvel.</p>';
-    else if (m) h += htmlParecer(im, m);
+    else if (m) h += (it.matComum ? '<p class="ia-comum">Análise feita em ' + dataBr(Date.parse(m.compartilhada_em) || m.em || Date.now()) + ' e guardada para todos que abrem este imóvel.' +
+      (trava ? ' Uma nova análise fica liberada em ' + dataBr(Nuvem.matriculaLiberaEm(im.i)) + '.' : '') + '</p>' : '') + htmlParecer(im, m);
     else h += '<p class="frase-m">A matrícula é a certidão do cartório com a história do imóvel: quem é o dono, o que pesa sobre ele e o que já foi baixado. A Caixa publica a de cada imóvel.</p>';
     h += '</div>';
     if (aqui) return h;
 
     var outro = lendo && lendo.id !== im.i;
+    if (trava && comum) return h + '<p class="nota-pe">A matrícula deste imóvel já foi analisada e a análise vale para todos por 90 dias. Assim ninguém paga duas vezes pela mesma leitura.' +
+      (link ? ' <a href="' + f.esc(link) + '" target="_blank" rel="noopener noreferrer">Baixar a matrícula na Caixa</a>' : '') + '</p>';
     h += '<div class="bloco"><h3>' + (m ? 'Analisar outro arquivo' : 'Em dois passos') + '</h3><ol class="passos">';
     h += '<li><b>Baixe o PDF na Caixa</b><p>O botão abre a certidão direto no site da Caixa. Salve o arquivo.</p>' +
       (link ? '<a class="botao sec' + (m ? '' : ' forte') + '" href="' + f.esc(link) + '" target="_blank" rel="noopener noreferrer" id="mat-baixar">Baixar a matrícula</a>' : '') +
@@ -6499,7 +6573,7 @@ var Mapa = (function () {
     else h += '<li><b>Leia com estes pontos na mão</b><p>' + (S.pronto ? 'A análise automática só funciona para quem entrou com a conta.' : 'A análise automática aparece quando a página termina de carregar.') +
       ' Na matrícula, procure por: penhora, arresto, indisponibilidade, hipoteca, usufruto, ação e execução fiscal. Veja se cada um tem um cancelamento depois. Penhora de condomínio ou da prefeitura é sinal de dívida.</p></li>';
     h += '</ol></div>';
-    if (m) h += '<p class="pe-mat"><button type="button" class="link" id="mat-apagar">Apagar esta análise</button></p>';
+    if (m && !it.matComum) h += '<p class="pe-mat"><button type="button" class="link" id="mat-apagar">Apagar esta análise</button></p>';
     return h;
   }
   /* Dentro da aba Dívidas: o que a análise da matrícula achou que cheira a dívida do imóvel. */
@@ -7049,6 +7123,7 @@ var Mapa = (function () {
   function ehPdf(a) { return a.type === 'application/pdf' || /\.pdf$/i.test(a.name || ''); }
   function ehFoto(a) { return /^image\/(jpeg|png|webp)$/.test(a.type); }
   var ERRO_DA_LEITURA = {
+    ja_analisada: 'A matrícula deste imóvel já foi analisada nos últimos 90 dias. A análise vale para todos e está aqui na aba.',
     not_granted: 'Entre com a sua conta para usar a análise automática.',
     session_expired: 'Sua sessão expirou. Entre de novo e tente outra vez.',
     rate_limited: 'O limite de análises por agora foi atingido. Tente mais tarde.',
@@ -7071,6 +7146,7 @@ var Mapa = (function () {
   function lerMatricula(arquivos) {
     var im = F.im, lista = [].slice.call(arquivos || []), S = Nuvem ? Nuvem.estado() : {};
     if (!im || !lista.length || lendo || !S.ia) return;
+    if (Nuvem.matriculaTrava && Nuvem.matriculaTrava(im.i)) { F.erroLeitura = ERRO_DA_LEITURA.ja_analisada; redesenharGuardandoOTexto(); return; }
     var maximo = S.iaImagens && S.iaImagens.maxCount > 0 ? S.iaImagens.maxCount : 0;          // imagens por pergunta
     var metades = maximo >= 4, cabem = Math.min(metades ? Math.floor(maximo / 2) : maximo, PAGINAS_NUMA_SO);   // páginas por pergunta
     var controle = new AbortController(), eu = lendo = { id: im.i, titulo: I.tituloCurto(im), passo: 'Abrindo o arquivo', detalhe: '', controle: controle };
@@ -7083,7 +7159,7 @@ var Mapa = (function () {
     }
     function vivo() { if (controle.signal.aborted) throw { code: 'cancelled' }; }
     function perguntar(texto, imagens, camada, aoEscrever) {
-      var op = { signal: controle.signal, modelTier: camada }, avisou = false;
+      var op = { signal: controle.signal, modelTier: camada, imovel: im.i }, avisou = false;
       if (imagens && imagens.length) op.images = imagens;
       if (aoEscrever) op.onText = function () { if (!avisou) { avisou = true; aoEscrever(); } };
       return Nuvem.perguntar(texto, op);
@@ -7174,6 +7250,8 @@ var Mapa = (function () {
       if (lendo === eu) lendo = null;
       var tem = Nuvem.item(im.i);
       Nuvem.gravar(im.i, Object.assign(tem && tem.snap ? {} : { snap: retrato(im) }, { mat: mat }));
+      // a primeira análise do imóvel fica para todos; a matrícula que não confere com o imóvel não vai
+      if (mat && mat.confere !== false && Nuvem.compartilharMatricula) Nuvem.compartilharMatricula(im.i, mat).catch(function (e) { if (window.Radar.anotar) Radar.anotar('matrícula para todos: ' + (e && (e.code || e.message))); });
       I.recalcularUm(im); I.marcarCartao();                              // a matrícula entra na nota
       if (!naTela() || F.aba !== 'matricula') I.avisar('Análise da matrícula pronta' + (naTela() ? '' : ': ' + eu.titulo), 6000);
       if (naTela()) redesenharGuardandoOTexto(); else if (F.im && E.aberto === F.im) pintar(false);

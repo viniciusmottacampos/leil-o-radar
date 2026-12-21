@@ -204,6 +204,11 @@
     var partes = partesDaNota(im, ecoPct, ctx), mat = (extra && extra.mat) || '';
     if (im.es && im.es.venda) {
       var nf = notaFinal(im, prem, total, ecoPct, partes, mat);
+      // depois do estudo, a nota do imóvel é a que os agentes deram; a conta da ficha fica guardada em daConta.
+      // A única coisa que mexe nela é pendência grave na matrícula, que trava a nota como sempre.
+      var ag = typeof im.es.nota === 'number' && isFinite(im.es.nota) ? Math.round(limitar(im.es.nota, 0, 100)) : null;
+      if (ag !== null) nf = { nota: mat === 'grave' ? Math.min(ag, TRAVA_GRAVE) : ag, agentes: ag, daConta: nf.nota, itens: nf.itens, pesos: nf.pesos,
+        travas: mat === 'grave' ? ['matricula'] : [], provisoria: false, mat: mat };
       return { total: total, eco: eco, ecoPct: ecoPct, nota: nf.nota, partes: partes, final: nf, mat: mat };
     }
     var n = notaDe(partes, ecoPct);

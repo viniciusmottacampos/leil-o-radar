@@ -63,7 +63,12 @@
     if (F.fotoK >= F.fotos.length) F.fotoK = 0;
   }
 
-  function dados() { return (F.im && Nuvem && Nuvem.item(F.im.i)) || {}; }
+  /* O que a pessoa guardou do imóvel. Sem análise de matrícula própria, vale a que já foi feita para todos. */
+  function dados() {
+    var it = (F.im && Nuvem && Nuvem.item(F.im.i)) || {}, comum = !it.mat && F.im && Nuvem && Nuvem.matriculaComum ? Nuvem.matriculaComum(F.im.i) : null;
+    return comum ? Object.assign({}, it, { mat: comum, matComum: true }) : it;
+  }
+  function dataBr(t) { return new Date(t).toLocaleDateString('pt-BR'); }
   function guardar(parcial) {
     if (!F.im || !Nuvem) return {};
     var antes = Nuvem.item(F.im.i);
@@ -140,7 +145,7 @@
   function htmlLote(im, D) {
     var s = D.noMinimo, k = indiceDoModo(im);
     var real = temEstudo(im), baseDoSelo = real ? im.vr : im.a, deQue = real ? 'do valor de mercado' : 'da avaliação';
-    var pos = real ? 'Nota final' + (D.final && D.final.provisoria ? ' provisória (falta a matrícula)' : '') + ', com o estudo de mercado' : posicaoNaLista(im);
+    var pos = real ? (D.final && D.final.agentes != null ? 'Nota dos agentes do estudo de mercado' + (D.final.travas.length ? ', travada pela matrícula' : '') : 'Nota final' + (D.final && D.final.provisoria ? ' provisória (falta a matrícula)' : '') + ', com o estudo de mercado') : posicaoNaLista(im);
     var desc = baseDoSelo > 0 ? 1 - im.p / baseDoSelo : 0;
     var selo = desc >= 0.005 ? '<div class="selo-desc"><b class="num">' + f.pct(desc) + '</b><small>abaixo ' + deQue + '</small></div>'
       : desc <= -0.005 ? '<div class="selo-desc sem"><b class="num">' + f.pct(-desc) + '</b><small>acima ' + deQue + '</small></div>'
@@ -396,12 +401,21 @@
     var feitos = passos.filter(function (x) { return x.ok; }).length;
     return '<div class="completa" id="completa"><p class="completa-t"><b>O que já entrou na análise</b><span>' + feitos + ' de ' + passos.length + '</span></p><ul>' + passos.map(function (x) {
       return '<li class="' + (x.ok ? 'ok' : 'falta') + '"><i></i><button type="button" class="link" data-aba="' + x.aba + '"' + (x.ir ? ' data-ir="' + x.ir + '"' : '') + '>' + x.nome + '</button><span>' + f.esc(x.txt) + '</span></li>'; }).join('') + '</ul>' +
+      (D.final && D.final.agentes != null && !vm ? '<p class="nota-pe">A nota é a dos agentes. Se a matrícula tiver pendência grave, ela cai para ' + Motor.TRAVA_GRAVE + ' ou menos.</p>' : '') +
       (D.final && D.final.provisoria ? '<p class="nota-pe">Sem a matrícula, a nota é provisória: uma pendência grave derruba a nota para ' + Motor.TRAVA_GRAVE + ' ou menos; matrícula limpa pode subir até ' + Math.round(Motor.PESOS_FINAL.juridico / 2) + ' pontos.</p>' : '') + '</div>';
   }
   /* De onde vem a nota final: cada parte, o peso e o que travou. */
   function htmlNotaFinal(im, D) {
     var nf = D.final;
     if (!nf) return '';
+    if (nf.agentes != null) {
+      var e = eTerminado(im), P = (e && e.resultado && e.resultado.partes) || {};
+      return '<table class="tabela fatos">' + PARTES.map(function (x) {
+        var pp = P[x[0]] || {};
+        return '<tr><td>' + x[1] + (nu(pp.peso) !== null ? '<small>peso ' + f.num(pp.peso) + '</small>' : '') + '</td><td>' + (nu(pp.nota) !== null ? pp.nota + ' de 100' : 'não saiu') + '</td></tr>'; }).join('') + '</table>' +
+        (nf.travas.length ? '<p class="nota-pe">Os agentes deram ' + nf.agentes + ', mas a matrícula tem pendência que pode travar a compra: a nota fica em ' + nf.nota + '.</p>' : '') +
+        '<p class="nota-pe">Depois do estudo, a nota do imóvel é a dos agentes: a média das cinco partes pelo peso de cada uma. A conta da ficha (desconto com a reforma, aluguel e o teto de cada uso) está nos usos, acima.</p>';
+    }
     var h = '<div class="barras">' + nf.itens.map(function (x) {
       if (x.v === null) return '<div class="barra-n fora"><span>' + NOME_FINAL[x.k] + '</span><i style="--v:0"></i><b class="num">não entra</b></div>';
       var peso = x.peso / nf.pesos * 100;
@@ -426,7 +440,7 @@
         '. Para <b>morar</b>, vale: dá para ir até <b>' + f.reais(centena(melhor.teto)) + '</b> sem pagar mais do que ele vale.'
       : 'A vocação dele é <b>' + NOME_USO[melhor.chave].toLowerCase() + '</b>: dá para ir até <b>' + f.reais(centena(melhor.teto)) + '</b> no lance' + (melhor.chave === 'morar' ? ' sem pagar mais do que ele vale.' : '.');
     var h = '<div class="bloco vf" id="veredito-final"><h3>Vale a pena?</h3><div class="vf-topo"><div class="vf-nota" style="--cor:' + I.TOM_COR[D.veredito.tom] + ';--n:' + im.nota + '"><b class="num">' + im.nota + '</b></div>' +
-      '<div class="vf-txt"><p class="vf-titulo">' + D.veredito.texto + '</p><p class="vf-sub">Nota final' + (nf.provisoria ? ' provisória' : '') + ', de 0 a 100' + (nu(es.nota) !== null ? '. Nota dos agentes: ' + es.nota : '') + '</p></div></div>' +
+      '<div class="vf-txt"><p class="vf-titulo">' + D.veredito.texto + '</p><p class="vf-sub">' + (nf.agentes != null ? 'Nota dos agentes, de 0 a 100' + (nf.travas.length ? '. Eles deram ' + nf.agentes + '; a matrícula trava em ' + nf.nota : '') : 'Nota final' + (nf.provisoria ? ' provisória' : '') + ', de 0 a 100' + (nu(es.nota) !== null ? '. Nota dos agentes: ' + es.nota : '')) + '</p></div></div>' +
       '<p class="frase">' + frase + '</p>' + (voc ? '<p class="frase vf-voc">' + voc + '</p>' : '') + eixoDaVenda(im, e, melhor && melhor.bate ? centena(melhor.teto) : 0);
     if (inv && tx(inv.dados.parecer)) h += '<div class="vf-parecer"><small>Leitura dos agentes</small><p>' + f.esc(inv.dados.parecer) + '</p></div>';
     var g = regrasDoEstudo() || {};
@@ -479,7 +493,7 @@
     h += htmlVeredito(im, D, usos) + htmlUsos(im, usos) + (rfR ? htmlReformado(im, rfR, true) : '');
     if (e) h += '<div class="bloco" id="pesquisa"><h3>A pesquisa por trás destes números</h3>' + htmlPesquisa(e, true) + '</div>' + htmlLugar(im, e);
     h += htmlConfira(im, D, e) + htmlDoAnuncio(im);
-    h += '<details class="dobra"><summary>Por que a nota final é ' + im.nota + '</summary>' + htmlNotaFinal(im, D) + '</details>';
+    h += '<details class="dobra"><summary>Por que a nota ' + (D.final && D.final.agentes != null ? '' : 'final ') + 'é ' + im.nota + '</summary>' + htmlNotaFinal(im, D) + '</details>';
     h += '<details class="dobra"><summary>O valor de mercado frente ao que a Caixa informa</summary>' + htmlReferenciaComEstudo(im, D) + '</details>';
     return h + htmlPeDoResumo(im);
   }
@@ -1198,13 +1212,17 @@
   function painelMatricula(im) {
     var it = dados(), m = it.mat, S = Nuvem ? Nuvem.estado() : {}, link = I.linkMatricula(im), aqui = lendo && lendo.id === im.i, h = '<div class="bloco"><h3>Matrícula deste imóvel</h3>';
     if (F.erroLeitura && !aqui) h += '<p class="ia-alerta" id="mat-erro" role="alert">' + f.esc(F.erroLeitura) + '</p>';
+    var trava = Nuvem && Nuvem.matriculaTrava ? Nuvem.matriculaTrava(im.i) : false, comum = Nuvem && Nuvem.matriculaComum ? Nuvem.matriculaComum(im.i) : null;
     if (aqui) h += htmlLendo(lendo) + '<p class="nota-pe">Você pode olhar as outras abas ou outros imóveis: a análise continua e fica guardada neste imóvel.</p>';
-    else if (m) h += htmlParecer(im, m);
+    else if (m) h += (it.matComum ? '<p class="ia-comum">Análise feita em ' + dataBr(Date.parse(m.compartilhada_em) || m.em || Date.now()) + ' e guardada para todos que abrem este imóvel.' +
+      (trava ? ' Uma nova análise fica liberada em ' + dataBr(Nuvem.matriculaLiberaEm(im.i)) + '.' : '') + '</p>' : '') + htmlParecer(im, m);
     else h += '<p class="frase-m">A matrícula é a certidão do cartório com a história do imóvel: quem é o dono, o que pesa sobre ele e o que já foi baixado. A Caixa publica a de cada imóvel.</p>';
     h += '</div>';
     if (aqui) return h;
 
     var outro = lendo && lendo.id !== im.i;
+    if (trava && comum) return h + '<p class="nota-pe">A matrícula deste imóvel já foi analisada e a análise vale para todos por 90 dias. Assim ninguém paga duas vezes pela mesma leitura.' +
+      (link ? ' <a href="' + f.esc(link) + '" target="_blank" rel="noopener noreferrer">Baixar a matrícula na Caixa</a>' : '') + '</p>';
     h += '<div class="bloco"><h3>' + (m ? 'Analisar outro arquivo' : 'Em dois passos') + '</h3><ol class="passos">';
     h += '<li><b>Baixe o PDF na Caixa</b><p>O botão abre a certidão direto no site da Caixa. Salve o arquivo.</p>' +
       (link ? '<a class="botao sec' + (m ? '' : ' forte') + '" href="' + f.esc(link) + '" target="_blank" rel="noopener noreferrer" id="mat-baixar">Baixar a matrícula</a>' : '') +
@@ -1216,7 +1234,7 @@
     else h += '<li><b>Leia com estes pontos na mão</b><p>' + (S.pronto ? 'A análise automática só funciona com a página aberta dentro do Claude, na sua conta.' : 'A análise automática aparece quando a página termina de carregar.') +
       ' Na matrícula, procure por: penhora, arresto, indisponibilidade, hipoteca, usufruto, ação e execução fiscal. Veja se cada um tem um cancelamento depois. Penhora de condomínio ou da prefeitura é sinal de dívida.</p></li>';
     h += '</ol></div>';
-    if (m) h += '<p class="pe-mat"><button type="button" class="link" id="mat-apagar">Apagar esta análise</button></p>';
+    if (m && !it.matComum) h += '<p class="pe-mat"><button type="button" class="link" id="mat-apagar">Apagar esta análise</button></p>';
     return h;
   }
   /* Dentro da aba Dívidas: o que a análise da matrícula achou que cheira a dívida do imóvel. */
@@ -1766,6 +1784,7 @@
   function ehPdf(a) { return a.type === 'application/pdf' || /\.pdf$/i.test(a.name || ''); }
   function ehFoto(a) { return /^image\/(jpeg|png|webp)$/.test(a.type); }
   var ERRO_DA_LEITURA = {
+    ja_analisada: 'A matrícula deste imóvel já foi analisada nos últimos 90 dias. A análise vale para todos e está aqui na aba.',
     not_granted: 'Sem a sua permissão para usar o Claude nesta página, a análise fica desligada nesta visita.',
     session_expired: 'Sua sessão no Claude expirou. Entre de novo e tente outra vez.',
     rate_limited: 'Você chegou ao limite de uso do Claude por agora. Tente mais tarde.',
@@ -1788,6 +1807,7 @@
   function lerMatricula(arquivos) {
     var im = F.im, lista = [].slice.call(arquivos || []), S = Nuvem ? Nuvem.estado() : {};
     if (!im || !lista.length || lendo || !S.ia) return;
+    if (Nuvem.matriculaTrava && Nuvem.matriculaTrava(im.i)) { F.erroLeitura = ERRO_DA_LEITURA.ja_analisada; redesenharGuardandoOTexto(); return; }
     var maximo = S.iaImagens && S.iaImagens.maxCount > 0 ? S.iaImagens.maxCount : 0;          // imagens por pergunta
     var metades = maximo >= 4, cabem = Math.min(metades ? Math.floor(maximo / 2) : maximo, PAGINAS_NUMA_SO);   // páginas por pergunta
     var controle = new AbortController(), eu = lendo = { id: im.i, titulo: I.tituloCurto(im), passo: 'Abrindo o arquivo', detalhe: '', controle: controle };
@@ -1800,7 +1820,7 @@
     }
     function vivo() { if (controle.signal.aborted) throw { code: 'cancelled' }; }
     function perguntar(texto, imagens, camada, aoEscrever) {
-      var op = { signal: controle.signal, modelTier: camada }, avisou = false;
+      var op = { signal: controle.signal, modelTier: camada, imovel: im.i }, avisou = false;
       if (imagens && imagens.length) op.images = imagens;
       if (aoEscrever) op.onText = function () { if (!avisou) { avisou = true; aoEscrever(); } };
       return Nuvem.perguntar(texto, op);
@@ -1891,6 +1911,8 @@
       if (lendo === eu) lendo = null;
       var tem = Nuvem.item(im.i);
       Nuvem.gravar(im.i, Object.assign(tem && tem.snap ? {} : { snap: retrato(im) }, { mat: mat }));
+      // a primeira análise do imóvel fica para todos; a matrícula que não confere com o imóvel não vai
+      if (mat && mat.confere !== false && Nuvem.compartilharMatricula) Nuvem.compartilharMatricula(im.i, mat).catch(function (e) { if (window.Radar.anotar) Radar.anotar('matrícula para todos: ' + (e && (e.code || e.message))); });
       I.recalcularUm(im); I.marcarCartao();                              // a matrícula entra na nota
       if (!naTela() || F.aba !== 'matricula') I.avisar('Análise da matrícula pronta' + (naTela() ? '' : ': ' + eu.titulo), 6000);
       if (naTela()) redesenharGuardandoOTexto(); else if (F.im && E.aberto === F.im) pintar(false);

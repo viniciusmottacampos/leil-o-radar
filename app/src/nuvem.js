@@ -69,8 +69,9 @@
     if (!raiz.claude || typeof raiz.claude.use !== 'function') { S.pronto = true; return Promise.resolve(); }
     // o estudo de mercado só existe com a página dentro de um aplicativo: a página solta nem pergunta por ele
     var hospedada = !!(raiz.RADAR_CFG && raiz.RADAR_CFG.hospedado);
-    return Promise.all([usar('user'), usar('db'), usar('assets'), usar('sample'), hospedada ? usar('estudo') : null]).then(function (r) {
+    return Promise.all([usar('user'), usar('db'), usar('assets'), usar('sample'), hospedada ? usar('estudo') : null, hospedada ? usar('matricula') : null]).then(function (r) {
       fora.user = r[0]; fora.db = r[1]; fora.assets = r[2]; fora.sample = r[3];
+      if (r[5] && typeof r[5].compartilhar === 'function') { fora.matricula = r[5]; if (r[1]) carregarMatriculas(); }
       if (r[4] && typeof r[4].pedir === 'function' && typeof r[4].ultimo === 'function') {
         fora.estudo = r[4];
         Promise.resolve(r[4].regras()).then(function (g) { S.estudo = g || null; avisarEstudo(null); if (S.estudo) carregarIndiceDeEstudos(); }, function () { S.estudo = null; });
@@ -104,6 +105,27 @@
       }));
       return Promise.all(esperas.map(function (p) { return p.catch(function (e) { anotar('não respondeu: ' + (e && (e.code || e.message))); }); }));
     }).catch(function (e) { anotar('recursos de fora: ' + (e && e.message)); }).then(function () { S.pronto = true; avisar(null); });
+  }
+
+  /* ---------- matrícula que vale para todos: a análise que alguém já fez para o imóvel, lida por qualquer um.
+     Uma nova só pode ser feita depois de 90 dias (a função radar-ia confere). */
+  var matriculas = new Map();                     // id -> análise guardada para todos
+  var ouvintesDaMatricula = [];
+  function carregarMatriculas() {
+    return comPrazo(fora.db.collection('matricula').get(), 15000).then(function (foto) {
+      foto.docs.forEach(function (d) { var v = d.exists !== false && d.data && d.data(); if (v && typeof v === 'object' && d.id.indexOf('im-') === 0) matriculas.set(d.id.slice(3), v); });
+      anotar('matrículas analisadas para todos: ' + matriculas.size);
+      if (matriculas.size) ouvintesDaMatricula.forEach(function (f) { try { f('*'); } catch (e) { /* um ouvinte não derruba os outros */ } });
+    }).catch(function (e) { anotar('matrículas para todos não responderam: ' + (e && (e.code || e.message))); });
+  }
+  function diasDe(v) { var t = v && Date.parse(v.compartilhada_em || ''); return isFinite(t) ? (Date.now() - t) / 864e5 : Infinity; }
+  function compartilharMatricula(id, analise) {
+    id = String(id);
+    if (!fora.matricula) return Promise.resolve(null);
+    return fora.matricula.compartilhar(id, analise).then(function (r) {
+      if (r && r.dados) { matriculas.set(id, r.dados); ouvintesDaMatricula.forEach(function (f) { try { f(id); } catch (e) { /* idem */ } }); }
+      return r;
+    });
   }
 
   /* ---------- fotos: os arquivos ficam com a página; a lista de cada imóvel, num documento que todos leem */
@@ -298,6 +320,12 @@
     estudoDe: function (id) { return estudos.get(String(id)); }, estudoPronto: estudoPronto,
     buscarEstudo: buscarEstudo, pedirEstudo: pedirEstudo,
     aoMudarEstudo: function (f) { ouvintesDoEstudo.push(f); },
+    /* A análise da matrícula guardada para todos (ou null), e se ela ainda trava uma nova (menos de 90 dias). */
+    matriculaComum: function (id) { return matriculas.get(String(id)) || null; },
+    matriculaTrava: function (id) { var v = matriculas.get(String(id)), dias = fora.matricula ? fora.matricula.dias : 90; return !!v && diasDe(v) < dias; },
+    matriculaLiberaEm: function (id) { var v = matriculas.get(String(id)), t = v && Date.parse(v.compartilhada_em || ''); return isFinite(t) ? t + (fora.matricula ? fora.matricula.dias : 90) * 864e5 : 0; },
+    compartilharMatricula: compartilharMatricula,
+    aoMudarMatricula: function (f) { ouvintesDaMatricula.push(f); },
     /* Grava (ou, com null, apaga) a posição que vale para todos. Só quem edita a página consegue. */
     gravarPosicao: function (id, pos) {
       id = String(id);

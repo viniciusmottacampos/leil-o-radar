@@ -222,6 +222,12 @@
         try { ligarExtras(); abrirPeloEndereco(); marcarSeguidos(); } catch (e) { anotar('extras: ' + (e && e.message)); }
         try {
           if (window.Nuvem && Nuvem.aoMudarEstudo) { Nuvem.aoMudarEstudo(estudoMudou); if (aplicarEstudos()) aplicarFiltros(); }
+          // a análise de matrícula guardada para todos entra na nota de quem abre o imóvel
+          if (window.Nuvem && Nuvem.aoMudarMatricula) Nuvem.aoMudarMatricula(function (id) {
+            if (id === '*') recalcular(); else { var im = E.porId.get(String(id)); if (im) recalcularUm(im); }
+            aplicarFiltros(); marcarCartao();
+            if (window.Ficha && Ficha.estudoMudou && E.aberto && (id === '*' || String(id) === String(E.aberto.i))) Ficha.estudoMudou(E.aberto.i, true);
+          });
           if (window.Nuvem) Nuvem.aoMudar(function (id) {
             var moveu = aplicarPosicoes();
             if (id !== null) { if (moveu) posicaoMudou(); return; }
@@ -336,8 +342,8 @@
   }
   /* O que entra na nota além da lista e das premissas: a matrícula que a pessoa analisou. */
   function extraDe(im) {
-    var it = window.Nuvem && Nuvem.item(im.i);
-    return it && it.mat ? { mat: Motor.vereditoMatricula(it.mat) } : null;
+    var it = window.Nuvem && Nuvem.item(im.i), m = it && it.mat ? it.mat : window.Nuvem && Nuvem.matriculaComum ? Nuvem.matriculaComum(im.i) : null;
+    return m ? { mat: Motor.vereditoMatricula(m) } : null;
   }
   function recalcularUm(im) {
     var r = Motor.resumir(im, premDe(im), E.ctx, extraDe(im));
@@ -346,7 +352,7 @@
   function recalcular() {
     var ctx = E.ctx, comDados = window.Nuvem ? Nuvem.todos().length : 0;
     E.imoveis.forEach(function (im) {
-      var meu = comDados || im.es;
+      var meu = comDados || im.es || (window.Nuvem && Nuvem.matriculaComum && Nuvem.matriculaComum(im.i));
       var r = Motor.resumir(im, meu ? premDe(im) : E.prem, ctx, meu ? extraDe(im) : null);
       im.nota = r.nota; im.ecoPct = r.ecoPct; im.total = r.total;
     });
@@ -1208,7 +1214,7 @@
     l.push('Gasto total pelo mínimo: ' + reais(s.total) + (s.ecoPct > 0 ? ', ' + pct(s.ecoPct) + ' abaixo ' : ', ' + pct(-s.ecoPct) + ' acima ') + (temEstudo(im) ? 'do valor de mercado' : 'da referência'));
     l.push('Teto para morar: ' + reais(D.tetoMorar) + '. Teto para investir: ' + reais(D.tetoInvestir));
     if (D.aluguel) l.push('Aluguel estimado: ' + reais(D.aluguel.valor) + ' por mês');
-    l.push((temEstudo(im) ? 'Nota final' + (D.final && D.final.provisoria ? ' provisória' : '') + ': ' : 'Nota do Radar: ') + im.nota + ' de 100 (' + D.veredito.texto.toLowerCase() + ')');
+    l.push((temEstudo(im) ? (D.final && D.final.agentes != null ? 'Nota dos agentes: ' : 'Nota final' + (D.final && D.final.provisoria ? ' provisória' : '') + ': ') : 'Nota do Radar: ') + im.nota + ' de 100 (' + D.veredito.texto.toLowerCase() + ')');
     l.push('Anúncio: ' + linkCaixa(im));
     if (linkStreetView(im)) l.push('Rua no Street View: ' + linkStreetView(im));
     l.push('Estimativas com premissas. Confira edital, matrícula e ocupação.');

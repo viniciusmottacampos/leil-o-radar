@@ -138,6 +138,18 @@ await pg.evaluate(() => { window.__sb_cfg.erroDaIa = ''; window.__sb_estado.falh
 r = await quadro.evaluate(() => window.Nuvem.perguntar('Sem limite.', {}).then(() => 'respondeu', x => x.code));
 confere(r === 'rate_limited', 'limite de uso da IA vira o aviso de limite', r);
 await pg.evaluate(() => { window.__sb_estado.falhas.funcao = 0; });
+// a primeira análise de matrícula de um imóvel fica para todos, sem CPF e sem nomes de devedores; outra só depois de 90 dias
+r = await quadro.evaluate(async id => {
+  const ida = await window.Nuvem.compartilharMatricula(id, { confere: true, veredito: 'grave', resumo: 'Proprietário de CPF 123.456.789-00.', devedores: ['FULANO DE TAL'], onus: [{ tipo: 'penhora', situacao: 'ativo', quem: 'Prefeitura' }], legivel: 'boa', em: Date.now() });
+  const volta = await window.Nuvem.compartilharMatricula(id, { confere: true, veredito: 'limpa', onus: [] });
+  const nova = await window.Nuvem.perguntar('Leia a matrícula de novo.', { imovel: id }).then(() => 'respondeu', x => x.code);
+  return { ida, volta, trava: window.Nuvem.matriculaTrava(id), comum: window.Nuvem.matriculaComum(id), nova };
+}, ID);
+e = await estado(pg);
+const linhaMat = e.comum.filter(l => l.colecao === 'matricula');
+confere(r.ida && r.ida.ok && linhaMat.length === 1 && !('devedores' in linhaMat[0].dados) && !/\d{3}\.\d{3}\.\d{3}-\d{2}/.test(JSON.stringify(linhaMat[0].dados)) && linhaMat[0].dados.veredito === 'grave' && r.trava &&
+  r.volta && r.volta.erro === 'ja_analisada' && r.comum.veredito === 'grave' && r.nova === 'ja_analisada',
+  'a análise da matrícula fica para todos (sem CPF e sem devedores); outra análise do mesmo imóvel é recusada por 90 dias', { r, linhaMat });
 
 r = await quadro.evaluate(async id => { const lista = await window.Nuvem.tirarFoto(id, window.Nuvem.capa(id).id); return lista.length; }, ID);
 e = await estado(pg);
@@ -168,6 +180,14 @@ await quadro.evaluate(id => { window.Nuvem.gravar(id, { nota: 'sem permissão' }
 await espera(1700);
 r = await quadro.evaluate(id => ({ S: window.Nuvem.estado().onde, nota: window.Nuvem.item(id).nota }), ID);
 confere(r.S === 'navegador' && r.nota === 'sem permissão', 'se a gravação na conta é recusada, a anotação continua valendo neste navegador', r);
+await pg.close();
+// outra pessoa abre um imóvel com matrícula já analisada: vê a análise, não paga outra, e a pendência grave entra na nota
+({ pg, quadro } = await abrir('?vista=radar&usuario=comum', '#imovel-' + ID, { semente: `function (s) { s.tabelas().radar_imovel_dados.push({ colecao: 'matricula', imovel_id: '${ID}', dados: { confere: true, veredito: 'grave', resumo: 'Análise de outra pessoa.', onus: [{ tipo: 'indisponibilidade de bens', situacao: 'ativo', quem: 'Justiça do Trabalho', ato: 'AV-9', valor: '', data: '', obs: '' }], legivel: 'boa', em: Date.now() - 864e5, compartilhada_em: new Date(Date.now() - 10 * 864e5).toISOString() } }); }` }));
+await espera(2500);
+await quadro.evaluate(() => document.querySelector('#aba-matricula').click()); await espera(600);
+r = await quadro.evaluate(id => ({ t: document.querySelector('#painel').textContent, soltar: !!document.querySelector('#ia-arquivo'), apagar: !!document.querySelector('#mat-apagar'), nota: window.__E.porId.get(id).nota, meu: window.Nuvem.item(id) }), ID);
+confere(/guardada para todos que abrem este imóvel/.test(r.t) && /Uma nova análise fica liberada em/.test(r.t) && /Análise de outra pessoa/.test(r.t) && !r.soltar && !r.apagar && r.nota <= 39 && !(r.meu && r.meu.mat),
+  'quem abre o imóvel depois vê a análise de matrícula que já existe, sem pagar outra, e a pendência grave trava a nota', { nota: r.nota, soltar: r.soltar, apagar: r.apagar, t: r.t.slice(0, 300) });
 await pg.close();
 
 // ---------- 3. visitante sem login, na apresentação
@@ -267,7 +287,7 @@ confere(r.pesquisa.join('|') === '5agentes|13buscas|2fontes lidas|4anúncios de 
   'a pesquisa aparece desenhada: os números, os sites, o eixo de preços, o do aluguel e a teia de cada parte', { pesquisa: r.pesquisa, eixos: r.eixos, teias: r.teias });
 confere(new RegExp('A nota final deste imóvel é ' + r.nota + '\\.').test(r.final) && r.nota > 0 && r.nota !== notaBasica && /A ficha inteira já parte destes valores/.test(r.base) && !r.usar,
   'o estudo pronto já entra na ficha inteira: a nota do topo vira a nota final, sem botão para levar os valores', { final: r.final, nota: r.nota, antes: notaBasica });
-confere(/abaixo do valor de mercado/.test(r.lote) && /Vale perto deR\$\s725\.000reformado, pelo estudo/.test(r.lote) && /Nota final provisória \(falta a matrícula\), com o estudo de mercado/.test(r.lote) && /Estudado/.test(r.cartao),
+confere(/abaixo do valor de mercado/.test(r.lote) && /Vale perto deR\$\s725\.000reformado, pelo estudo/.test(r.lote) && /Nota dos agentes do estudo de mercado/.test(r.lote) && r.nota === 61 && /Estudado/.test(r.cartao),
   'o topo da ficha e o cartão da lista passam a comparar com o valor de mercado (reformado, com a reforma leve da conta)', { lote: r.lote.slice(0, 400), cartao: r.cartao });
 confere(/Vale perto de.*R\$\s690\.000/.test(r.estudo) && /31,7% abaixo/.test(r.estudo) && /19,1% acima do estudo/.test(r.estudo) && /R\$\s2\.800 por mês/.test(r.estudo) && /um ano dá 7,1% do lance mínimo/.test(r.estudo),
   'as contas usam o lance mínimo e a avaliação de hoje frente aos valores do estudo', r.estudo.slice(0, 900));
@@ -293,17 +313,17 @@ confere(!r.mer && /Venda.*como está, R\$\s690\.000; reformado com a reforma lev
 await quadro.evaluate(() => document.querySelector('#de-onde').scrollIntoView({ block: 'start' })); await espera(300); await foto(pg, '11-viab-de-onde');
 await naAba(quadro, 'resumo'); await espera(500);
 r = await tela(quadro);
-confere(/Um imóvel assim vale perto de R\$\s690\.000 como está e de R\$\s725\.000 depois da reforma leve/.test(r.veredito) && /abaixo do valor reformado/.test(r.veredito) && /A vocação dele é revender: dá para ir até R\$\s4\d\d\.\d00 no lance\./.test(r.veredito) && /Nota final provisória, de 0 a 100\. Nota dos agentes: 61/.test(r.veredito) && /Leitura dos agentes.*O lance mínimo fica bem abaixo/.test(r.veredito),
+confere(/Um imóvel assim vale perto de R\$\s690\.000 como está e de R\$\s725\.000 depois da reforma leve/.test(r.veredito) && /abaixo do valor reformado/.test(r.veredito) && /A vocação dele é revender: dá para ir até R\$\s4\d\d\.\d00 no lance\./.test(r.veredito) && /Nota dos agentes, de 0 a 100/.test(r.veredito) && /Leitura dos agentes.*O lance mínimo fica bem abaixo/.test(r.veredito),
   'o Resumo abre com a conclusão: a nota final, o valor de mercado, o gasto e a vocação com o teto', r.veredito.slice(0, 600));
 confere(r.usos.length === 3 && r.usos[0] === 'revender:melhor:Lance até' && r.usos.includes('morar::Lance até') && r.usos.includes('alugar::Só fecha com lance até') && /agentes: a favor/.test(r.estudo),
   'cada uso tem o seu teto de lance; com o valor reformado, a revenda (que o estudo apontou) fecha pelo mínimo e vira a vocação', r.usos);
 confere(/Depois da reforma.*A conta leva uma reforma leve \(R\$\s37\.600 em 94 m²\).*Venda\s*R\$\s690\.000como está\s*R\$\s725\.000reformado.*Aluguel\s*R\$\s2\.800 por mêscomo está\s*R\$\s3\.050 por mêsreformado/.test(r.estudo),
   'o Resumo mostra o imóvel como está e reformado, na venda e no aluguel', (r.estudo.match(/Depois da reforma.{0,500}/) || [''])[0]);
-confere(/O que já entrou na análise1 de 4/.test(r.completa) && /Matrículafalta analisar/.test(r.completa) && /Dívidasfalta levantar/.test(r.completa) && /Sem a matrícula, a nota é provisória/.test(r.completa),
+confere(/O que já entrou na análise1 de 4/.test(r.completa) && /Matrículafalta analisar/.test(r.completa) && /Dívidasfalta levantar/.test(r.completa) && /A nota é a dos agentes\. Se a matrícula tiver pendência grave, ela cai para 39/.test(r.completa),
   'o Resumo mostra o que já entrou na análise e o que falta', r.completa);
 confere(/A pesquisa por trás destes números/.test(r.estudo) && r.pesquisa.length === 5 && /Pontos fortes.*Perto das barcas/.test(r.estudo) && /Pontos fracos.*Barulho/.test(r.estudo) && /Segurança do entorno/.test(r.estudo) && r.teias === 1 && r.eixos === 1 && /Riscos que o estudo levantou.*Pode estar ocupado/.test(r.estudo),
   'o Resumo traz a pesquisa em números, o lugar (teia, pontos fortes e fracos, segurança) e os riscos do estudo', { pesquisa: r.pesquisa, teias: r.teias, eixos: r.eixos });
-confere(r.dobras.some(x => /Por que a nota final é \d+/.test(x)) && /Preço frente ao valor de mercado/.test(r.estudo) && /Matrícula \(falta analisar\)/.test(r.estudo), 'a nota final é explicada parte por parte', r.dobras);
+confere(r.dobras.some(x => /Por que a nota é 61/.test(x)) && /Valor de venda.*peso 25.*de 100/.test(r.estudo) && /a nota do imóvel é a dos agentes/.test(r.estudo), 'a nota é explicada pelas partes do estudo', r.dobras);
 r.confira = await quadro.evaluate(() => (document.querySelector('#confira') || {}).textContent || '');
 confere(/Avaliação da Caixa 19% acima do mercado/.test(r.confira) && /A conta aqui usa o valor do estudo\.\s*Ver o estudo/.test(r.confira) && !/só a avaliação da Caixa|Metro quadrado bem acima/.test(r.confira),
   'com estudo, "Confira antes de dar o lance" compara a avaliação da Caixa com o mercado e deixa de falar da referência da lista', r.confira.slice(0, 600));
@@ -434,14 +454,14 @@ const comMatricula = v => semente5(`s.tabelas().radar_estudos.push(${JSON.string
 ({ pg, quadro } = await abrir('?vista=radar&usuario=admin', '#imovel-' + ID, { semente: comMatricula('grave') }));
 await espera(900);
 r = await tela(quadro);
-confere(r.nota > 0 && r.nota <= 39 && /Nota final, com o estudo de mercado/.test(r.lote) && !/provisória/.test(r.lote) && /Matrículapendência grave/.test(r.completa) && /2 de 4/.test(r.completa), 'matrícula com pendência grave trava a nota final em 39 ou menos', { nota: r.nota, completa: r.completa });
-r = await quadro.evaluate(() => { const d = [...document.querySelectorAll('#painel details.dobra')].find(x => /Por que a nota final/.test(x.textContent)); return d ? d.textContent : ''; });
-confere(/A matrícula tem pendência que pode travar a compra: a nota fica travada em 39/.test(r), 'e a explicação da nota diz por quê', r.slice(0, 300));
+confere(r.nota === 39 && /Nota dos agentes do estudo de mercado, travada pela matrícula/.test(r.lote) && /Matrículapendência grave/.test(r.completa) && /2 de 4/.test(r.completa), 'matrícula com pendência grave trava a nota dos agentes em 39', { nota: r.nota, completa: r.completa });
+r = await quadro.evaluate(() => { const d = [...document.querySelectorAll('#painel details.dobra')].find(x => /Por que a nota é/.test(x.textContent)); return d ? d.textContent : ''; });
+confere(/Os agentes deram 61, mas a matrícula tem pendência que pode travar a compra: a nota fica em 39/.test(r), 'e a explicação da nota diz por quê', r.slice(0, 300));
 await pg.close();
 ({ pg, quadro } = await abrir('?vista=radar&usuario=admin', '#imovel-' + ID, { semente: comMatricula('limpa') }));
 await espera(900);
 r = await tela(quadro);
-confere(r.nota > 60 && !/provisória/.test(r.lote) && !/provisória/.test(r.veredito) && /Matrículasem pendência ativa/.test(r.completa), 'matrícula limpa: a nota final deixa de ser provisória e sobe', { nota: r.nota, completa: r.completa });
+confere(r.nota === 61 && !/provisória/.test(r.lote) && !/provisória/.test(r.veredito) && /Matrículasem pendência ativa/.test(r.completa), 'matrícula limpa: a nota fica a dos agentes', { nota: r.nota, completa: r.completa });
 await pg.close();
 
 // no celular

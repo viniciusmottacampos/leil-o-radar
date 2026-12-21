@@ -166,7 +166,13 @@ for (const { im, d } of ex) console.log(im.i, meta.cidades[im.c], im.b, 'p', im.
   const valor = Math.round(apto.p * 1.8), mensal = Math.round(valor * 0.0065);
   const es = { em: Date.UTC(2026, 11, 20), nota: 51, grau: 'C', leitura: 'cautela', venda: { min: valor * 0.85, provavel: valor, max: valor * 1.15 }, aluguel: { min: mensal * 0.85, provavel: mensal, max: mensal * 1.15 },
     partes: { venda: 63, aluguel: 53, bairro: 42, mercado: 42, investimento: 49 }, temporada: { cabe: false, receita: 0, diaria: 0, ocupacao: 0 }, cond: 500, iptu: 600 };
-  const im = Object.assign(Object.create(apto), { es, vr: valor });
+  // com a nota dos agentes, ela é a nota do imóvel; a conta da ficha (as sete partes) fica em final.daConta
+  const comAgentes = Object.assign(Object.create(apto), { es, vr: valor }), ra = Motor.resumir(comAgentes, prem, ctx);
+  assert(ra.nota === 51 && ra.final.agentes === 51 && typeof ra.final.daConta === 'number' && !ra.final.provisoria, 'depois do estudo, a nota é a dos agentes');
+  assert(Motor.resumir(comAgentes, prem, ctx, { mat: 'limpa' }).nota === 51 && Motor.resumir(comAgentes, prem, ctx, { mat: 'atencao' }).nota === 51 && Motor.resumir(comAgentes, prem, ctx, { mat: 'grave' }).nota === Motor.TRAVA_GRAVE,
+    'com a nota dos agentes, só a pendência grave na matrícula mexe nela');
+  // a conta da ficha, parte por parte (é a nota quando o estudo não traz a dos agentes)
+  const im = Object.assign(Object.create(apto), { es: Object.assign({}, es, { nota: null }), vr: valor });
   const r = Motor.resumir(im, prem, ctx), d = Motor.detalhar(im, prem, ctx);
   assert(r.final && r.final.provisoria && r.final.itens.length === 7 && perto(r.final.pesos, 100), 'nota final com as sete partes e provisória sem a matrícula');
   assert(r.nota >= 0 && r.nota <= 100 && d.final.nota === r.nota && d.veredito.texto, 'nota final de 0 a 100, igual na ficha e na lista');
@@ -179,7 +185,7 @@ for (const { im, d } of ex) console.log(im.i, meta.cidades[im.c], im.b, 'p', im.
   assert(grave.nota <= Motor.TRAVA_GRAVE && grave.final.travas.includes('matricula'), 'matrícula grave trava a nota final');
   assert(Motor.resumir(apto, prem, ctx, { mat: 'grave' }).nota <= Motor.TRAVA_GRAVE && Motor.resumir(apto, prem, ctx, { mat: 'limpa' }).nota === antes.nota, 'sem estudo, só a pendência grave mexe na nota');
   // valor de mercado acima do gasto total por pouco, ou abaixo: as travas de sempre
-  const caro = Object.assign(Object.create(apto), { es: Object.assign({}, es, { venda: { min: apto.p * 0.9, provavel: apto.p, max: apto.p * 1.1 } }), vr: apto.p });
+  const caro = Object.assign(Object.create(apto), { es: Object.assign({}, es, { nota: null, venda: { min: apto.p * 0.9, provavel: apto.p, max: apto.p * 1.1 } }), vr: apto.p });
   assert(Motor.resumir(caro, prem, ctx).nota <= Motor.TRAVA_ACIMA && Motor.detalhar(caro, prem, ctx).veredito.texto === 'Acima do valor de mercado', 'gasto acima do valor de mercado trava a nota');
   // aluguel e temporada do estudo
   const al = Motor.aluguel(im, ctx);
@@ -218,9 +224,9 @@ for (const { im, d } of ex) console.log(im.i, meta.cidades[im.c], im.b, 'p', im.
     const rp = Motor.reformado(real, pesada);
     assert(rp.ganho <= 145000 * 0.35 + 1 && rp.ganho >= 25000 && rp.aluguel <= 950 * 1.35 + 1, 'reforma pesada sobe mais, até o teto de 35%');
     const rr0 = Motor.resumir(real, semValorizar, ctx);
-    assert(rr.ecoPct > rr0.ecoPct && rr.nota >= rr0.nota, 'com a reforma valorizando, o desconto e a nota sobem');
-    console.log('caso real: gasto', Math.round(rr.total), 'desconto real', (100 * rr.ecoPct).toFixed(1) + '%', 'nota final', rr.nota, '| tetos', uu.map(u => u.chave + ' ' + Math.round(u.teto) + (u.bate ? '' : ' (não fecha)')).join(', '));
-    assert(perto(rr.total, 80223.19 * 1.04 + 400 * 56.75 + 6000, 1) && rr.nota >= 55 && rr.nota <= 80, 'caso real fora do esperado: ' + rr.nota);
+    assert(rr.ecoPct > rr0.ecoPct && rr.final.daConta >= rr0.final.daConta, 'com a reforma valorizando, o desconto e a conta da ficha sobem');
+    console.log('caso real: gasto', Math.round(rr.total), 'desconto real', (100 * rr.ecoPct).toFixed(1) + '%', 'nota', rr.nota, '(conta da ficha', rr.final.daConta + ')', '| tetos', uu.map(u => u.chave + ' ' + Math.round(u.teto) + (u.bate ? '' : ' (não fecha)')).join(', '));
+    assert(perto(rr.total, 80223.19 * 1.04 + 400 * 56.75 + 6000, 1) && rr.nota === 51 && rr.final.daConta >= 55 && rr.final.daConta <= 80, 'caso real fora do esperado: ' + rr.nota + ' / ' + rr.final.daConta);
     // o que conferir: com estudo, a distância entre a avaliação da Caixa e o mercado entra no lugar dos avisos sobre a referência da lista
     const titulos = x => Motor.detalhar(x, prem, ctx).atencoes.map(t => t.titulo);
     assert(titulos(real).includes('Avaliação da Caixa 43% acima do mercado') && !titulos(real).some(t => /Sem imóveis parecidos|Metro quadrado bem acima/.test(t)), 'avisos do caso real: ' + titulos(real).join(' | '));

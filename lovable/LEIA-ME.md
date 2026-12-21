@@ -111,6 +111,18 @@ a página lê a linha a cada 3 s; se nada muda por minutos, manda "continuar"
   de cada parte fica em `radar_estudos.<parte>.uso` e o total em `radar_estudos.uso`.
 - `GET` na função responde `{ ok, servico, versao }`, sem login: serve para conferir a instalação.
 
+### Um estudo e uma matrícula por imóvel, para todos, a cada 90 dias
+
+- **Estudo de mercado:** `radar_config.avaliador.validade_dias = 90` (gravado em 21/12/2026). Quem abre um
+  imóvel já estudado lê o estudo sem gastar; outro só pode ser pedido depois de 90 dias.
+- **Análise da matrícula:** a primeira pessoa que analisa manda a análise pronta para `radar-ia`
+  (`{ compartilhar: { imovel, analise } }`). A função tira nomes de devedores e CPF e guarda em
+  `radar_imovel_dados` (coleção `matricula`, com `compartilhada_em`). Todos leem; a página mostra essa
+  análise a quem não tem uma própria e ela entra na nota. Pedido de leitura com `imovel` de um imóvel
+  analisado há menos de 90 dias volta com `{ erro: "ja_analisada" }`, sem chamar o modelo.
+- **Nota depois do estudo:** é a nota dos agentes (`resultado.nota`). Só a pendência grave na matrícula
+  mexe nela (trava em 39). A conta da ficha, parte por parte, fica em `final.daConta`.
+
 ### A ficha parte do estudo
 
 Nada disto pede instalação além da página (`public/radar/index.html`): a função e a tabela são as

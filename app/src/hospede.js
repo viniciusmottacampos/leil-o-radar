@@ -72,11 +72,12 @@
 
   /* ---------- banco: os mesmos caminhos da página solta, em duas tabelas
        data/users/<pessoa>/im-<imóvel>  ->  radar_meus_imoveis (só a própria pessoa lê e grava)
-       fotos|locais|mercado/im-<imóvel> ->  radar_imovel_dados (todos leem; só quem administra grava) */
+       fotos|locais|mercado/im-<imóvel> ->  radar_imovel_dados (todos leem; só quem administra grava)
+       matricula/im-<imóvel>            ->  radar_imovel_dados (todos leem; quem grava é a função radar-ia) */
   function partes(caminho) {
     var m;
     if ((m = /^data\/users\/([^/]+)(?:\/im-(\d{4,20}))?$/.exec(caminho))) return { meu: true, uid: m[1], id: m[2] || null };
-    if ((m = /^(fotos|locais|mercado)(?:\/im-(\d{4,20}))?$/.exec(caminho))) return { col: m[1], id: m[2] || null };
+    if ((m = /^(fotos|locais|mercado|matricula)(?:\/im-(\d{4,20}))?$/.exec(caminho))) return { col: m[1], id: m[2] || null };
     return null;
   }
   function retrato(nome, v) {
@@ -109,12 +110,12 @@
           .then(function (l) { return retrato(nome, l ? l.dados : null); });
       },
       set: function (v) {
-        if (!eu) return nao();
+        if (!eu || p.col === 'matricula') return nao();
         return pg(sb.from(T_COMUM).upsert({ colecao: p.col, imovel_id: p.id, dados: copia(v), atualizado_em: new Date().toISOString(), atualizado_por: eu.id }, { onConflict: 'colecao,imovel_id' }))
           .then(function () { });
       },
       delete: function () {
-        if (!eu) return nao();
+        if (!eu || p.col === 'matricula') return nao();
         return pg(sb.from(T_COMUM).delete().eq('colecao', p.col).eq('imovel_id', p.id)).then(function () { });
       }
     };
@@ -197,7 +198,9 @@
       }
       subir(0).then(function () {
         if (parado) return;
-        return Promise.resolve(sb.functions.invoke('radar-ia', { body: { pedido: pedido, texto: String(input), imagens: caminhos, nivel: op.modelTier || 'default' } })).then(function (r) {
+        var corpo = { pedido: pedido, texto: String(input), imagens: caminhos, nivel: op.modelTier || 'default' };
+        if (/^\d{4,20}$/.test(String(op.imovel || ''))) corpo.imovel = String(op.imovel);       // leitura de matrícula: a função confere se o imóvel já tem análise valendo
+        return Promise.resolve(sb.functions.invoke('radar-ia', { body: corpo })).then(function (r) {
           if (r && r.error) throw { code: codigoDaFuncao(r.error), message: r.error.message || 'a função não respondeu' };
           if (r && r.data && r.data.erro) throw { code: String(r.data.erro), message: String(r.data.erro) };
         });
@@ -273,6 +276,17 @@
     continuar: function (id, forcar) { return chamarAvaliador({ acao: 'continuar', estudo: String(id), forcar: !!forcar }); }
   } : null;
 
-  var tudo = { user: user, db: db, assets: assets, sample: sample, downloads: null, estudo: estudo };
+  /* ---------- análise de matrícula que vale para todos: a primeira pessoa que analisa manda a análise pronta para a
+     função radar-ia, que tira CPF e nomes de devedores e guarda em radar_imovel_dados. Outra só depois de 90 dias. */
+  var matricula = eu ? {
+    dias: 90,
+    compartilhar: function (id, analise) {
+      return Promise.resolve(sb.functions.invoke('radar-ia', { body: { compartilhar: { imovel: String(id), analise: analise } } })).then(function (r) {
+        if (r && r.error) throw { code: codigoDaFuncao(r.error), message: r.error.message || 'a função não respondeu' };
+        return r && r.data;
+      });
+    }
+  } : null;
+  var tudo = { user: user, db: db, assets: assets, sample: sample, downloads: null, estudo: estudo, matricula: matricula };
   raiz.claude = { use: function (nome) { return Promise.resolve(Object.prototype.hasOwnProperty.call(tudo, nome) ? tudo[nome] : null); } };
 })(typeof self !== 'undefined' ? self : this);
