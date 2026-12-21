@@ -12,8 +12,13 @@ import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
  * tudo no lugar, troca a versão no ar em radar_config. Também atualiza a situação das listas
  * enviadas (radar_listas) pelo relato que o processamento publica (estado.json).
  *
+ * Lista nova esperando na fila: com o segredo RADAR_GITHUB_PARTIDA (um token do GitHub que só tem a
+ * permissão de Actions neste repositório), a função chama o processamento na hora, em vez de esperar
+ * o relógio do GitHub Actions, que atrasa horas. Sem o segredo, nada muda: a lista espera o relógio.
+ *
  * É pública e não recebe parâmetro que mude o que ela faz: a origem (repositório e ramos) vem de
- * radar_config. Pode ser chamada pelo Admin, pelo agendamento e pelo próprio processamento.
+ * radar_config. Pode ser chamada pelo Admin (no envio da lista e no botão), pelo agendamento e pelo
+ * próprio processamento.
  */
 
 const BALDE = "radar";
@@ -25,6 +30,11 @@ const CAMINHO_OK = /^(data|mapa)\/[A-Za-z0-9._-]{1,80}$/;
 const NOME_OK = /^[A-Za-z0-9._-]{3,40}$/;
 const SHA_OK = /^[0-9a-f]{64}$/;
 const UUID_OK = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const REPO_OK = /^[A-Za-z0-9._-]{1,60}\/[A-Za-z0-9._-]{1,80}$/;
+const FLUXO = "lista.yml"; // o processamento da lista, no repositório do Radar
+const RAMO_DO_FLUXO = "main";
+const MARCA_DA_PARTIDA = "Processamento chamado";
+const PARTIDA_DE_NOVO_MS = 6 * 60_000; // chamada sem resposta do processamento: tenta de novo depois disso
 
 interface Arquivo {
   caminho: string;
@@ -128,6 +138,81 @@ async function atualizarListas(admin: SupabaseClient, endereco: string, cab: Hea
   }
 }
 
+/**
+ * A ponta (commit) de cada ramo do repositório, lida do servidor git do GitHub: é a resposta do momento.
+ * O endereço "raw" por nome de ramo guarda cópia por uns cinco minutos; pelo commit, entrega na hora o que
+ * acabou de ser publicado. Se a leitura falhar, devolve vazio e a função segue pelos nomes dos ramos.
+ */
+async function pontasDosRamos(repositorio: string, tokenDeLeitura: string | undefined): Promise<Map<string, string>> {
+  const pontas = new Map<string, string>();
+  try {
+    const cab: Record<string, string> = { "User-Agent": "git/2.43.0" };
+    if (tokenDeLeitura) cab.Authorization = `Basic ${btoa(`x-access-token:${tokenDeLeitura}`)}`;
+    const r = await fetch(`https://github.com/${repositorio}.git/info/refs?service=git-upload-pack`, { headers: cab, signal: AbortSignal.timeout(8000) });
+    if (!r.ok) {
+      await r.body?.cancel();
+      return pontas;
+    }
+    const texto = (await r.text()).slice(0, 400_000);
+    for (const m of texto.matchAll(/([0-9a-f]{40}) refs\/heads\/([A-Za-z0-9._-]{1,80})(?=[\n\0])/g)) pontas.set(m[2], m[1]);
+  } catch {
+    // sem a lista de pontas, vale o caminho antigo
+  }
+  return pontas;
+}
+
+/**
+ * Há lista na fila e o processamento ainda não foi chamado para ela: chama o GitHub Actions.
+ * A marca fica na própria linha da lista (detalhe e atualizada_em), e quem marca primeiro é quem chama:
+ * o envio pelo Admin e o agendamento podem chegar juntos sem dar duas partidas.
+ */
+async function darPartida(admin: SupabaseClient, repositorio: string): Promise<"chamado" | "esperando" | "recusado" | null> {
+  const token = Deno.env.get("RADAR_GITHUB_PARTIDA");
+  if (!token) return null;
+  const { data } = await admin.from("radar_listas").select("id, detalhe, atualizada_em").eq("status", "pendente")
+    .order("data_geracao", { ascending: false, nullsFirst: false }).order("enviada_em", { ascending: false }).limit(1);
+  const l = (data ?? [])[0] as { id: string; detalhe: string | null; atualizada_em: string } | undefined;
+  if (!l) return null;
+  const agora = new Date();
+  const corte = new Date(agora.getTime() - PARTIDA_DE_NOVO_MS).toISOString();
+  const hora = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" }).format(agora);
+  const marca = { detalhe: `${MARCA_DA_PARTIDA} às ${hora}.`, atualizada_em: agora.toISOString() };
+  const minha = admin.from("radar_listas").update(marca).eq("id", l.id).eq("status", "pendente");
+  const dona = l.detalhe == null ? await minha.is("detalhe", null).select("id")
+    : Date.parse(l.atualizada_em) < Date.parse(corte) ? await minha.lt("atualizada_em", corte).select("id")
+    : null;
+  if (!dona || dona.error || !dona.data?.length) return "esperando";
+
+  let status = 0;
+  try {
+    const r = await fetch(`https://api.github.com/repos/${repositorio}/actions/workflows/${FLUXO}/dispatches`, {
+      method: "POST",
+      headers: {
+        Accept: "application/vnd.github+json",
+        Authorization: `Bearer ${token}`,
+        "X-GitHub-Api-Version": "2022-11-28",
+        "Content-Type": "application/json",
+        "User-Agent": "radar-leiloes",
+      },
+      body: JSON.stringify({ ref: RAMO_DO_FLUXO }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    status = r.status;
+    await r.body?.cancel();
+  } catch {
+    status = 0;
+  }
+  if (status >= 200 && status < 300) return "chamado";
+  const motivo = status === 401 ? "o token do GitHub não vale mais (venceu ou foi apagado)"
+    : status === 403 || status === 404 ? "o token do GitHub não tem a permissão de Actions neste repositório"
+    : status ? `o GitHub respondeu ${status}` : "o GitHub não respondeu";
+  await admin.from("radar_listas").update({
+    detalhe: `Não consegui chamar o processamento: ${motivo}. A lista entra na próxima rodada automática do GitHub, que pode demorar horas.`,
+    atualizada_em: new Date().toISOString(),
+  }).eq("id", l.id).eq("status", "pendente");
+  return "recusado";
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   const inicio = Date.now();
@@ -141,28 +226,36 @@ Deno.serve(async (req) => {
   if (error || !cfg) return json({ erro: "A configuração do Radar não foi encontrada." }, 500);
   const noAr = (cfg.manifesto ?? null) as Manifesto | null;
   const antes = (cfg.manifesto_anterior ?? null) as Manifesto | null;
+  if (typeof cfg.repositorio !== "string" || !REPO_OK.test(cfg.repositorio)) return json({ erro: "O repositório do Radar na configuração está fora do formato." }, 500);
+
+  // lista na fila: chama o processamento antes de qualquer outra coisa (é o que a pessoa está esperando)
+  const partida = await darPartida(admin, cfg.repositorio).catch(() => null);
+  const sai = (corpo: Record<string, unknown>, status = 200) => json(partida ? { ...corpo, partida } : corpo, status);
 
   // uma cópia por vez: outra chamada deu sinal de vida há menos de 40 s
   const estado = (cfg.copia_estado ?? {}) as { trabalhando?: boolean; batida_em?: string; feitos?: number; total?: number; limpar?: boolean };
   if (estado.trabalhando && estado.batida_em && Date.now() - Date.parse(estado.batida_em) < 40_000) {
-    return json({ continua: true, ocupado: true, feitos: estado.feitos ?? 0, total: estado.total ?? 0 });
+    return sai({ continua: true, ocupado: true, feitos: estado.feitos ?? 0, total: estado.total ?? 0 });
   }
 
   // conferência feita há instantes e nada pendente: não vai ao GitHub de novo
   if (!cfg.copia_estado && cfg.conferido_em && Date.now() - Date.parse(cfg.conferido_em) < 15_000) {
-    return json({ continua: false, em_dia: true, versao: cfg.versao_atual, recente: true });
+    return sai({ continua: false, em_dia: true, versao: cfg.versao_atual, recente: true });
   }
 
   const raw = `https://raw.githubusercontent.com/${cfg.repositorio}/`;
   const cab: HeadersInit = {};
   const token = Deno.env.get("RADAR_GITHUB_TOKEN"); // só é preciso se o repositório do Radar ficar privado
   if (token) cab.Authorization = `Bearer ${token}`;
+  // cada ramo é lido pelo commit em que ele está agora; sem a lista de pontas, pelo nome (com a demora do GitHub)
+  const pontas = await pontasDosRamos(cfg.repositorio, token);
+  const de = (ramo: string) => `${raw}${pontas.get(ramo) ?? ramo}/`;
 
-  await atualizarListas(admin, `${raw}${cfg.ramo_estado}/estado.json`, cab, cfg.versao_atual).catch(() => undefined);
+  await atualizarListas(admin, `${de(cfg.ramo_estado)}estado.json`, cab, cfg.versao_atual).catch(() => undefined);
 
   let man: Manifesto;
   try {
-    const r = await fetch(`${raw}${cfg.ramo}/manifesto.json?t=${Date.now()}`, { headers: cab });
+    const r = await fetch(`${de(cfg.ramo)}manifesto.json?t=${Date.now()}`, { headers: cab });
     if (!r.ok) throw new Error(`o manifesto respondeu ${r.status}`);
     const lido = await r.json();
     if (!manifestoValido(lido)) throw new Error("o manifesto veio fora do formato");
@@ -170,14 +263,14 @@ Deno.serve(async (req) => {
   } catch (e) {
     const motivo = e instanceof Error ? e.message : "o manifesto não chegou";
     await admin.from("radar_config").update({ conferido_em: agora(), copia_estado: { erro: motivo } }).eq("id", true);
-    return json({ continua: false, erro: motivo }, 200);
+    return sai({ continua: false, erro: motivo }, 200);
   }
 
   if (man.versao === cfg.versao_atual) {
     let falta = false;
     if (estado.limpar) falta = !(await limpar(admin, noAr, antes, inicio + 30_000));
     await admin.from("radar_config").update({ conferido_em: agora(), copia_estado: falta ? { limpar: true } : null }).eq("id", true);
-    return json({ continua: false, em_dia: true, versao: man.versao });
+    return sai({ continua: false, em_dia: true, versao: man.versao });
   }
 
   const tem = await copiados(admin, man);
@@ -207,7 +300,7 @@ Deno.serve(async (req) => {
     }
     const ramo = a.caminho.startsWith("mapa/") ? man.mapa!.ramo : cfg.ramo;
     baixados += a.bytes;
-    const r = await fetch(`${raw}${ramo}/${a.caminho}?v=${man.versao}`, { headers: cab });
+    const r = await fetch(`${de(ramo)}${a.caminho}?v=${man.versao}`, { headers: cab });
     if (!r.ok) throw new Error(`${a.caminho}: o GitHub respondeu ${r.status}`);
     const dados = await r.arrayBuffer();
     // o GitHub guarda cópia do endereço por alguns minutos: logo depois de uma publicação pode vir o arquivo de antes
@@ -237,7 +330,7 @@ Deno.serve(async (req) => {
   if (falhou || fila.length) {
     await bater(false);
     await admin.from("radar_config").update({ conferido_em: agora() }).eq("id", true);
-    if (falhou) return json({ continua: false, erro: falhou, feitos, total });
+    if (falhou) return sai({ continua: false, erro: falhou, feitos, total, versao: man.versao });
     if (corpo?.origem !== "admin" && cadeia < 20) {
       const segue = fetch(`${url}/functions/v1/radar-sincronizar`, {
         method: "POST",
@@ -248,7 +341,7 @@ Deno.serve(async (req) => {
       const rt = (globalThis as any).EdgeRuntime;
       if (rt?.waitUntil) rt.waitUntil(segue);
     }
-    return json({ continua: true, feitos, total });
+    return sai({ continua: true, feitos, total, versao: man.versao });
   }
 
   // tudo copiado e conferido: troca a versão no ar
@@ -271,12 +364,12 @@ Deno.serve(async (req) => {
     conferido_em: agora(),
     copia_estado: { limpar: true },
   }).eq("id", true);
-  if (troca.error) return json({ continua: false, erro: troca.error.message, feitos, total });
+  if (troca.error) return sai({ continua: false, erro: troca.error.message, feitos, total });
   await admin.from("radar_listas").update({ status: "substituida", atualizada_em: agora() }).eq("status", "publicada").neq("versao", man.versao);
   if (man.lista_id && UUID_OK.test(man.lista_id)) {
     await admin.from("radar_listas").update({ status: "publicada", versao: man.versao, atualizada_em: agora() }).eq("id", man.lista_id);
   }
   const limpo = await limpar(admin, guardado, noAr, inicio + PRAZO_MS + 25_000);
   if (limpo) await admin.from("radar_config").update({ copia_estado: null }).eq("id", true);
-  return json({ continua: false, em_dia: false, versao: man.versao, feitos, total });
+  return sai({ continua: false, em_dia: false, versao: man.versao, feitos, total });
 });

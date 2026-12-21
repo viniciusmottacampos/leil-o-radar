@@ -21,6 +21,13 @@ const balde = new Map<string, Uint8Array>();
 // cada ramo do GitHub de mentira: caminho -> bytes (ou undefined = 404)
 const ramos: Record<string, (caminho: string) => Promise<Uint8Array | undefined>> = {};
 const conta = { baixados: 0, copiados: 0, enviados: 0, apagados: 0, cadeia: 0 };
+const REFS = "https://github.com/viniciusmottacampos/leil-o-radar.git/info/refs";
+const PARTIDA = "https://api.github.com/repos/viniciusmottacampos/leil-o-radar/actions/workflows/lista.yml/dispatches";
+// o servidor git de mentira: a ponta de cada ramo é um commit inventado a partir do nome
+const git = { fora: false, pedidos: 0, porCommit: 0, porNome: 0, atrasoPorNome: null as null | ((caminho: string) => Promise<Uint8Array | undefined>) };
+const commits = new Map<string, string>();
+const partidas: { auth: string | null; corpo: unknown }[] = [];
+let respostaDaPartida = 204;
 
 const doDisco = (raiz: string) => async (caminho: string) => {
   try {
@@ -36,6 +43,9 @@ function filtra(linhas: Linha[], q: URLSearchParams) {
     for (const [campo, regra] of q) {
       if (campo === "select") continue;
       const v = l[campo] == null ? null : String(l[campo]);
+      if (campo === "order" || campo === "limit" || campo === "offset") continue;
+      if (regra === "is.null" && v !== null) return false;
+      if (regra.startsWith("lt.") && !(v !== null && v < regra.slice(3))) return false;
       if (regra.startsWith("eq.") && v !== regra.slice(3)) return false;
       if (regra.startsWith("neq.") && (v === null || v === regra.slice(4))) return false;
       if (regra.startsWith("in.(") && !regra.slice(4, -1).split(",").map((s) => s.replace(/^"|"$/g, "")).includes(v ?? "")) return false;
@@ -48,11 +58,32 @@ globalThis.fetch = async (entrada: string | URL | Request, init?: RequestInit) =
   const req = new Request(entrada, init);
   const u = new URL(req.url);
   if (req.url.startsWith(RAW)) {
-    const [ramo, ...resto] = u.pathname.split("/").slice(3);
-    const bytes = ramos[ramo] ? await ramos[ramo](resto.join("/")) : undefined;
+    const [ref, ...resto] = u.pathname.split("/").slice(3);
+    const porCommit = /^[0-9a-f]{40}$/.test(ref), ramo = porCommit ? commits.get(ref) ?? "" : ref;
+    if (porCommit) git.porCommit++;
+    else git.porNome++;
+    // pelo nome do ramo, o GitHub pode entregar a cópia de minutos atrás
+    const fonte = !porCommit && git.atrasoPorNome && ramo === "publicado" ? git.atrasoPorNome : ramos[ramo];
+    const bytes = fonte ? await fonte(resto.join("/")) : undefined;
     if (!bytes) return new Response("404", { status: 404 });
     conta.baixados++;
     return new Response(bytes);
+  }
+  if (req.url.startsWith(REFS)) {
+    git.pedidos++;
+    if (git.fora) return new Response("fora do ar", { status: 503 });
+    const pacote = (linha: string) => (linha.length + 4).toString(16).padStart(4, "0") + linha;
+    let corpo = pacote("# service=git-upload-pack\n") + "0000" + pacote("0".repeat(39) + "1 HEAD\0multi_ack side-band-64k symref=HEAD:refs/heads/main agent=git/github\n");
+    for (const nome of Object.keys(ramos)) {
+      const commit = (await sha(enc.encode("ramo:" + nome))).slice(0, 40);
+      commits.set(commit, nome);
+      corpo += pacote(`${commit} refs/heads/${nome}\n`);
+    }
+    return new Response(corpo + "0000", { headers: { "Content-Type": "application/x-git-upload-pack-advertisement" } });
+  }
+  if (req.url === PARTIDA) {
+    partidas.push({ auth: req.headers.get("authorization"), corpo: await req.json() });
+    return respostaDaPartida === 204 ? new Response(null, { status: 204 }) : new Response(JSON.stringify({ message: "Bad credentials" }), { status: respostaDaPartida });
   }
   if (!req.url.startsWith(SB)) throw new Error("pedido inesperado: " + req.url);
   const c = u.pathname;
@@ -63,8 +94,14 @@ globalThis.fetch = async (entrada: string | URL | Request, init?: RequestInit) =
   }
   if (c === "/rest/v1/radar_listas" && req.method === "PATCH") {
     const novo = await req.json();
-    filtra(banco.listas, u.searchParams).forEach((l) => Object.assign(l, novo));
-    return resposta(null, 204);
+    const alvo = filtra(banco.listas, u.searchParams);
+    alvo.forEach((l) => Object.assign(l, novo));
+    return (req.headers.get("prefer") || "").includes("return=representation") ? resposta(alvo.map((l) => ({ id: l.id }))) : resposta(null, 204);
+  }
+  if (c === "/rest/v1/radar_listas" && req.method === "GET") {
+    const linhas = filtra(banco.listas, u.searchParams).sort((a, b) => String(b.enviada_em ?? "").localeCompare(String(a.enviada_em ?? "")));
+    const limite = Number(u.searchParams.get("limit")) || linhas.length;
+    return resposta(linhas.slice(0, limite));
   }
   if (c === "/storage/v1/object/list/radar") {
     const { prefix, limit = 100, offset = 0 } = await req.json();
@@ -288,6 +325,69 @@ const r7c = await chamar({ origem: "cron" });
 confere("pelo agendamento, o que sobra segue em outra chamada", r7c.continua === true && conta.cadeia === antes7 + 1, { r7c, cadeia: conta.cadeia - antes7 });
 await ateOFim({ origem: "cadeia", cadeia: 1 });
 confere("versão 6 no ar depois da cadeia", banco.config.versao_atual === man6.versao && balde.has("mapa/1214-outromapa/indice.json"), banco.config.copia_estado);
+
+confere("até aqui, tudo foi lido pelo commit de cada ramo, nunca pelo nome", git.porCommit > 0 && git.porNome === 0 && git.pedidos > 0, { ...git });
+
+// 8. o que acabou de ser publicado entra na hora: pelo nome do ramo o GitHub ainda entrega a versão de antes
+const man7 = await versaoNova("20261215-ensaio0007", "data/mercado.json", { mapa: man6.mapa });
+man7.arquivos = man7.arquivos.map((a) => a.caminho.startsWith("mapa/") ? man6.arquivos.find((x) => x.caminho === a.caminho)! : a);
+git.atrasoPorNome = (c) => c === "manifesto.json" ? Promise.resolve(enc.encode(JSON.stringify(man6))) : ramos.publicado(c);
+manifestoNoAr = man7;
+const r8 = await ateOFim({ origem: "processamento" });
+confere("versão 7 no ar na mesma hora, apesar do atraso do endereço por nome", banco.config.versao_atual === man7.versao && !r8.r.erro, r8.r);
+confere("a resposta diz qual versão ficou no ar", r8.r.versao === man7.versao, r8.r);
+
+// 9. o servidor git não respondeu: vale o caminho antigo, pelo nome do ramo
+git.fora = true;
+git.atrasoPorNome = null;
+const antes9 = git.porNome;
+const man8 = await versaoNova("20261216-ensaio0008", "data/referencias.json", { mapa: man6.mapa });
+man8.arquivos = man8.arquivos.map((a) => a.caminho.startsWith("mapa/") ? man6.arquivos.find((x) => x.caminho === a.caminho)! : a);
+manifestoNoAr = man8;
+await ateOFim();
+confere("sem a lista de pontas, a versão 8 entra pelo nome do ramo", banco.config.versao_atual === man8.versao && git.porNome > antes9, { versao: banco.config.versao_atual, porNome: git.porNome - antes9 });
+git.fora = false;
+
+// 10. lista na fila: a função chama o processamento no GitHub (com o segredo) e não chama duas vezes
+const agoraIso = () => new Date().toISOString();
+const naFila = (id: string, extra: Linha = {}): Linha => ({ id, status: "pendente", detalhe: null, enviada_em: agoraIso(), atualizada_em: agoraIso(), data_geracao: "2026-12-19", ...extra });
+banco.listas.length = 0;
+estado = null;
+banco.listas.push(naFila("eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"));
+const r10a = await chamar({ origem: "envio" });
+confere("sem o segredo, não chama o GitHub e a lista segue na fila", partidas.length === 0 && r10a.partida === undefined && banco.listas[0].detalhe === null, { r10a, partidas });
+Deno.env.set("RADAR_GITHUB_PARTIDA", "github_pat_ensaio");
+const r10b = await chamar({ origem: "envio" });
+confere("com o segredo, uma chamada ao processamento, no ramo main", partidas.length === 1 && partidas[0].auth === "Bearer github_pat_ensaio" && (partidas[0].corpo as { ref: string }).ref === "main" && r10b.partida === "chamado", { r10b, partidas });
+confere("a lista fica marcada com a hora da chamada", /^Processamento chamado às \d{2}:\d{2}\.$/.test(String(banco.listas[0].detalhe)) && banco.listas[0].status === "pendente", banco.listas[0]);
+const r10c = await chamar({ origem: "cron" });
+confere("chamada seguinte não dá outra partida", partidas.length === 1 && r10c.partida === "esperando", { r10c, n: partidas.length });
+const [r10d, r10e] = await Promise.all([chamar({ origem: "cron" }, true), chamar({ origem: "envio" }, true)]);
+confere("duas chamadas juntas também não", partidas.length === 1, { r10d, r10e, n: partidas.length });
+banco.listas[0].atualizada_em = new Date(Date.now() - 7 * 60_000).toISOString();
+const r10f = await chamar({ origem: "cron" });
+confere("sem resposta do processamento em 6 minutos, chama de novo", partidas.length === 2 && r10f.partida === "chamado", { r10f, n: partidas.length });
+// duas listas novas chegando juntas: uma partida só
+banco.listas.length = 0;
+banco.listas.push(naFila("ffffffff-ffff-4fff-8fff-ffffffffffff"));
+const juntas = await Promise.all([chamar({ origem: "envio" }, true), chamar({ origem: "cron" }, true)]);
+confere("envio e agendamento ao mesmo tempo: uma partida", partidas.length === 3 && juntas.filter((r) => r.partida === "chamado").length === 1, { juntas, n: partidas.length });
+// o processamento avisou que começou: nada de nova partida
+estado = { listas: { "ffffffff-ffff-4fff-8fff-ffffffffffff": { status: "processando", detalhe: "Em processamento desde 20:22 (rodada 9)." } } };
+await chamar({ origem: "cron" });
+banco.listas[0].atualizada_em = new Date(Date.now() - 30 * 60_000).toISOString();
+await chamar({ origem: "cron" });
+confere("lista em processamento não recebe nova partida", partidas.length === 3 && banco.listas[0].status === "processando" && String(banco.listas[0].detalhe).startsWith("Em processamento"), banco.listas[0]);
+// token recusado: a lista conta o motivo, sem o token, e a função segue o trabalho dela
+banco.listas.length = 0;
+estado = null;
+banco.listas.push(naFila("12121212-1212-4121-8121-121212121212"));
+respostaDaPartida = 401;
+const r10g = await chamar({ origem: "envio" });
+const det = String(banco.listas[0].detalhe);
+confere("token recusado: a lista diz o motivo e não guarda o token", r10g.partida === "recusado" && det.includes("não vale mais") && !det.includes("github_pat") && banco.listas[0].status === "pendente" && r10g.em_dia === true, { r10g, det });
+respostaDaPartida = 204;
+Deno.env.delete("RADAR_GITHUB_PARTIDA");
 
 console.log(`\n${ok} ok, ${falhas} falhas`);
 Deno.exit(falhas ? 1 : 0);

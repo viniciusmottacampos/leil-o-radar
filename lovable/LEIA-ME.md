@@ -32,14 +32,31 @@ por cima. Por isso elas não estão mais em `SHA256SUMS`.
 
 ```
 tela do Admin ── envia a lista (.csv) ──> balde radar-privado/listas + tabela radar_listas
-        GitHub Actions (lista.yml, a cada 15 min) ── pergunta ──> radar-fila
+        e chama radar-sincronizar, que dá a partida no processamento (segredo RADAR_GITHUB_PARTIDA)
+        GitHub Actions (lista.yml: pela partida, ou pelo relógio de 15 min) ── pergunta ──> radar-fila
         processa: lista > posições > contornos > mapa (quando precisa) > dados > conferência
         publica nos ramos "publicado" (manifesto + data/) e "mapa-<marca>"; relato no ramo "estado"
-radar-sincronizar (a cada 10 min, pelo botão do Admin ou chamada pelo processamento)
-        lê o manifesto, copia o que falta para o balde "radar", confere o SHA-256 de cada arquivo
-        e troca a versão em radar_config
+radar-sincronizar (no envio da lista, a cada 10 min, pelo botão do Admin ou chamada pelo processamento)
+        lê cada ramo pelo commit em que ele está, copia o que falta para o balde "radar",
+        confere o SHA-256 de cada arquivo e troca a versão em radar_config
 página do Radar (moldura) ── lê radar_config ──> dados em radar/pub/<versão>/data/, mapa em radar/mapa/<recorte>/
 ```
+
+### Partida na hora do envio
+
+O relógio do GitHub Actions é "quando der": marcado para 15 em 15 minutos, tem passado a cada 3 a 6 horas.
+Para a lista não esperar por ele, `radar-sincronizar` chama o processamento assim que vê lista na fila
+(`POST /repos/<repositório>/actions/workflows/lista.yml/dispatches`). Precisa do segredo
+`RADAR_GITHUB_PARTIDA` no aplicativo: um token do GitHub (fine-grained), só deste repositório, com a
+permissão **Actions: Read and write** e nenhuma outra. Sem o segredo, ou com o token vencido, nada quebra:
+a lista entra pela rodada do relógio e a tela do Admin conta o motivo em "O que aconteceu".
+A marca da chamada fica na própria linha da lista (`detalhe` e `atualizada_em`); sem resposta do
+processamento em 6 minutos, a função chama de novo.
+
+No fim do processamento, `coleta/chamar_copia.sh` avisa o aplicativo e espera ele dizer que está com a
+versão nova. Como a função lê os ramos pelo commit (a lista de pontas vem de `info/refs`, do servidor git),
+não há mais a espera de cinco minutos pelo endereço público do GitHub.
+
 
 - **Mesma origem.** A página roda numa moldura servida pelo próprio aplicativo (`/radar/index.html`)
   e recebe dele, em `window.__RADAR_HOSPEDE__`, o cliente do Supabase já logado, quem é a pessoa e

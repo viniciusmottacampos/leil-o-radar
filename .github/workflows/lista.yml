@@ -414,10 +414,11 @@ jobs:
       - name: Chamar o aplicativo para copiar
         if: env.PUBLICOU == 'sim'
         run: |
-          # o endereço público do GitHub leva alguns minutos para entregar o que acabou de ser publicado
-          sleep 330
+          # A função do aplicativo lê cada ramo pelo commit em que ele está e copia na hora. Uma função mais antiga lê
+          # pelo endereço público do GitHub, que leva uns minutos para entregar o que acabou de ser publicado. Por isso a
+          # chamada se repete até o aplicativo dizer que está com esta versão (copiando ou já no ar), por até 7 minutos.
           S=$(python3 -c "import json; print(json.load(open('app/hospedeiro.json'))['sincronizar'])")
-          curl -sS -m 90 -X POST "$S" -H 'Content-Type: application/json' -d '{"origem":"processamento"}' | cut -c1-300 || true
+          bash coleta/chamar_copia.sh "$S" "$VERSAO" 17 25 || true
 
       - name: Avisar o aplicativo se parou no meio
         if: failure() && env.LISTA_ID != ''
