@@ -1,0 +1,46 @@
+{
+ "atualizado_em": "2026-12-23T12:33:40Z",
+ "listas": {
+  "2969a4fe-73d4-42a0-b343-1145e01b0d2a": {
+   "status": "substituida",
+   "em": "2026-12-15T02:08:40Z",
+   "detalhe": "Mapa mantido: o mapa cobre todos os imóveis. O cadastro de endereços do IBGE não respondeu (AC AL AM BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RS SC SE SP TO): 3921 imóveis novos entraram no centro do município, como posição aproximada, e são localizados na próxima lista.",
+   "resumo": {
+    "total": 21718,
+    "novos": 3921,
+    "removidos": 3603,
+    "alterados": 4145
+   },
+   "versao": "20261211-4e065c8c96"
+  },
+  "9bc90510-beb0-4511-8b51-ef68518adcb6": {
+   "status": "substituida",
+   "em": "2026-12-21T00:57:43Z",
+   "detalhe": "Mapa refeito (250 imóveis sem as ruas em volta).",
+   "resumo": {
+    "total": 20807,
+    "novos": 3190,
+    "removidos": 4101,
+    "alterados": 5110
+   },
+   "versao": "20261218-cd2c72f213"
+  },
+  "9671720d-5310-48a4-b072-f17a6faf015a": {
+   "status": "publicada",
+   "em": "2026-12-21T21:56:30Z",
+   "detalhe": "Mapa mantido: o mapa cobre todos os imóveis.",
+   "resumo": {
+    "total": 20807,
+    "novos": 0,
+    "removidos": 0,
+    "alterados": 0
+   },
+   "versao": "20261218-37aa195ac2"
+  },
+  "45ca5e31-f751-4b79-a308-c9b27430f518": {
+   "status": "processando",
+   "em": "2026-12-23T12:33:40Z",
+   "detalhe": "Em processamento desde 09:33 (rodada 149)."
+  }
+ }
+}
