@@ -1,0 +1,670 @@
+{
+ "formato": 2,
+ "versao": "20261222-ea16ef06f7",
+ "gerado_em": "2026-12-23T12:38:55Z",
+ "lista": {
+  "data_geracao": "2026-12-22",
+  "imoveis": 15139
+ },
+ "lista_id": "45ca5e31-f751-4b79-a308-c9b27430f518",
+ "gz": [
+  "data/imoveis.json",
+  "data/malha.json"
+ ],
+ "mapa": {
+  "id": "1221-6c5484a7",
+  "ramo": "mapa-1221"
+ },
+ "arquivos": [
+  {
+   "caminho": "data/imoveis.json",
+   "bytes": 4236280,
+   "sha256": "35880e27b5bbce3641d11e7a3ceb28ba32dea12e21f7aab6629a1b7d544f0d62"
+  },
+  {
+   "caminho": "data/imoveis.json.gz",
+   "bytes": 850418,
+   "sha256": "00c5779c7f65ef10f885a999860347fa745936452b17141e7244a99898a05c9e"
+  },
+  {
+   "caminho": "data/malha.json",
+   "bytes": 797309,
+   "sha256": "3dd53319e5e50f087ec1117791bb7372ffcdf44986c4699d36f5a2d89be45df9"
+  },
+  {
+   "caminho": "data/malha.json.gz",
+   "bytes": 199829,
+   "sha256": "6f473a146afa33fc161cb84a281d78ebaa327697b2d1828839f48c3b53694c11"
+  },
+  {
+   "caminho": "data/mercado.json",
+   "bytes": 2311,
+   "sha256": "2cf982ae1b9dc29ced136b22a0cebe0de9217ea960e886c69241418a8fcfa3a3"
+  },
+  {
+   "caminho": "data/meta.json",
+   "bytes": 41009,
+   "sha256": "efef916dbf0b9a30d366e2fa182f14493497f87da650fd642ee6ecbe2f063a38"
+  },
+  {
+   "caminho": "data/referencias.json",
+   "bytes": 22506,
+   "sha256": "05ce0382d40c8029bbb0a3a35ae132eb0088e4d38a4812feb82d32a0ebf48812"
+  },
+  {
+   "caminho": "mapa/base.json",
+   "bytes": 1381759,
+   "sha256": "1c1434d3c54b2dcaf3e3faada852235d16d31df8073e27eb41e9d6b692e09184"
+  },
+  {
+   "caminho": "mapa/d-01-1221.json",
+   "bytes": 1625764,
+   "sha256": "9d14a7030897cae9befa7d5a7d08af2beb2c0753ecc5a249fd1c909d83254443"
+  },
+  {
+   "caminho": "mapa/d-02-1221.json",
+   "bytes": 1646583,
+   "sha256": "5ab8eda24bdf09bd69ba2c11ef5797a8573839f21ef37fc4479f79939c1b4ce9"
+  },
+  {
+   "caminho": "mapa/d-03-1221.json",
+   "bytes": 1678782,
+   "sha256": "c0d84e0f741e9ee6340f186b5b30941b408ef4f5410eb6b167fd151a3585aac4"
+  },
+  {
+   "caminho": "mapa/d-04-1221.json",
+   "bytes": 1658403,
+   "sha256": "e8db63544483c9841dbb140ff89263be542fc1b1036ec58b58d675b1956b88b1"
+  },
+  {
+   "caminho": "mapa/d-05-1221.json",
+   "bytes": 732138,
+   "sha256": "6f337e78d1da2a2d8325a1b512b1ac96956a2712c280a1751ec34ac8bb030433"
+  },
+  {
+   "caminho": "mapa/d-06-1221.json",
+   "bytes": 1583066,
+   "sha256": "ef8125441c24f5e67dce10959d4a8827f4fee9f983493ec10342e1cb154b1327"
+  },
+  {
+   "caminho": "mapa/d-07-1221.json",
+   "bytes": 1613583,
+   "sha256": "28fcc014472a485aec0dc009621274b5c5f1b61e57a0e1835ee249a92e7113d2"
+  },
+  {
+   "caminho": "mapa/d-08-1221.json",
+   "bytes": 1129912,
+   "sha256": "ddf5b3af20a5557b6dd12e9900feec5b686adc59113596356525e927797b09b0"
+  },
+  {
+   "caminho": "mapa/d-09-1221.json",
+   "bytes": 1678394,
+   "sha256": "87fb6a099a95c1fcf33d2af78ce9d273ba8829cb5f8ef50ab7cc83c321e5d729"
+  },
+  {
+   "caminho": "mapa/d-10-1221.json",
+   "bytes": 1692276,
+   "sha256": "3ea7461105eb8d8b425fb3db844a249d51d2b0f0a7ca6697cf9a4c925ebb941a"
+  },
+  {
+   "caminho": "mapa/d-11-1221.json",
+   "bytes": 1626274,
+   "sha256": "214f96530640ace1b433efd1fd8b61bcdbbaecfb5a631f664e4228d5f677a47b"
+  },
+  {
+   "caminho": "mapa/d-12-1221.json",
+   "bytes": 1671968,
+   "sha256": "9af4af57e1e312fa9e24447912f98bc90cc040ae1465b2ca6a4dd4cffe49d737"
+  },
+  {
+   "caminho": "mapa/d-13-1221.json",
+   "bytes": 1407033,
+   "sha256": "8414352cab7b8301b9cd609c1725a89bf83655b99bcad78f247d192d59980622"
+  },
+  {
+   "caminho": "mapa/d-14-1221.json",
+   "bytes": 1695465,
+   "sha256": "e21546319c739a406050d64e5e748c91bbd544d0b3e8601ceb5fa2d032a95b28"
+  },
+  {
+   "caminho": "mapa/d-15-1221.json",
+   "bytes": 1437866,
+   "sha256": "a0b7beb4ea33fdb388ea8acdbbbb2c12b10cc495c5cf05235e2aea1b96551f69"
+  },
+  {
+   "caminho": "mapa/d-16-1221.json",
+   "bytes": 1512398,
+   "sha256": "463bf8b980ac74046d85f084f68b16461329532ca2d09e87b5208a5d7488c166"
+  },
+  {
+   "caminho": "mapa/d-17-1221.json",
+   "bytes": 1336161,
+   "sha256": "e7fbeb6cd209a43680be68b295633277a286e07e1487f68fcd36259cf850a7f0"
+  },
+  {
+   "caminho": "mapa/d-18-1221.json",
+   "bytes": 1600935,
+   "sha256": "ae0b370ad5c2388d554cc73e2ef3e80dcbed987f8710e1105117f9b3af725795"
+  },
+  {
+   "caminho": "mapa/d-19-1221.json",
+   "bytes": 1654056,
+   "sha256": "067e19841a39c94c1ee1e83eef0cf55356e657afa6a9675672867eb34f6de4ff"
+  },
+  {
+   "caminho": "mapa/d-20-1221.json",
+   "bytes": 1682164,
+   "sha256": "4349bd1a730b2ba46f485b50434f9020655ead73df0adf93f0f636cdd2488435"
+  },
+  {
+   "caminho": "mapa/d-21-1221.json",
+   "bytes": 1577240,
+   "sha256": "ac0d1f2e97d8812f40d6fcce93224a948ddf9cc73072ff4bcce4042e47019e5f"
+  },
+  {
+   "caminho": "mapa/d-22-1221.json",
+   "bytes": 1676946,
+   "sha256": "4e9ca64b5d0eabe23f376a42d021ed86991739e6052890389f1b409f9a2e7b6c"
+  },
+  {
+   "caminho": "mapa/d-23-1221.json",
+   "bytes": 1531647,
+   "sha256": "5bd6dc9b97c9541c6a0c3be35b84af813f55cb7faf4a5a558d75006d9f307957"
+  },
+  {
+   "caminho": "mapa/d-24-1221.json",
+   "bytes": 276427,
+   "sha256": "01151a8edb1271fbbf77f9e698f5bde810915b4ae869a23813ca69e0aa8733db"
+  },
+  {
+   "caminho": "mapa/d-25-1221.json",
+   "bytes": 3605400,
+   "sha256": "32b6d5866a082f6de2541fde1f18452a1fbc7a980b15bb32b72fc2f50b16ddd0"
+  },
+  {
+   "caminho": "mapa/d-26-1221.json",
+   "bytes": 3337076,
+   "sha256": "a61448188e22efded9bd00d27c7241474a882fa69d7c3149948005214b663bd3"
+  },
+  {
+   "caminho": "mapa/d-27-1221.json",
+   "bytes": 1530187,
+   "sha256": "f346536e357afb1c25b7d0f72abf0be7744fb61d4d1d26cd0c51020eb3bb142d"
+  },
+  {
+   "caminho": "mapa/d-28-1221.json",
+   "bytes": 2675044,
+   "sha256": "7a34c37cec22487dd8230998444b639d5ad2c68c91d0089fb0adabb14b0c6a7b"
+  },
+  {
+   "caminho": "mapa/d-29-1221.json",
+   "bytes": 2801241,
+   "sha256": "b6e0b12e07edf1bcd077e348631207516e16d25dea86d8fcef22e9799ddb05d6"
+  },
+  {
+   "caminho": "mapa/d-30-1221.json",
+   "bytes": 645768,
+   "sha256": "85a5fd1e94ee032063d301e6035b5075793caf46e635a3541163b7fdc70af6de"
+  },
+  {
+   "caminho": "mapa/d-31-1221.json",
+   "bytes": 1676589,
+   "sha256": "f6886aa37975c94a73b959e008059f2459f41ed040d3ee8640eaa7a7ab625887"
+  },
+  {
+   "caminho": "mapa/d-32-1221.json",
+   "bytes": 1536888,
+   "sha256": "37618aca668ea30d936e4023bb30035698a385fd3c066cb7a93064fc116b3c05"
+  },
+  {
+   "caminho": "mapa/d-33-1221.json",
+   "bytes": 1653848,
+   "sha256": "fbb6897a1fe66f149da4d4856d2b62c0fdeffd3e6003b16426599b192b7b4e36"
+  },
+  {
+   "caminho": "mapa/d-34-1221.json",
+   "bytes": 1685336,
+   "sha256": "24b8cf9f2d5f72693299005bad410c1482126f22943e7cecbca425fc4c91ace4"
+  },
+  {
+   "caminho": "mapa/d-35-1221.json",
+   "bytes": 1592186,
+   "sha256": "a9b515c1cda84e11989e57a9ad4c8fcc002973200dfd8192efbb9eb7d3ffe2de"
+  },
+  {
+   "caminho": "mapa/d-36-1221.json",
+   "bytes": 1554053,
+   "sha256": "5deacf3e9f811be9e905cd3c2a6be941f24dd2aa1a72e865db8bdd58a8b6e0c4"
+  },
+  {
+   "caminho": "mapa/d-37-1221.json",
+   "bytes": 1696811,
+   "sha256": "dbd4c08d2ddd2e4962f65bd63da4981a04a4e3f890af006356e7e81ec916d5a2"
+  },
+  {
+   "caminho": "mapa/d-38-1221.json",
+   "bytes": 1477878,
+   "sha256": "e262c02bd8c0d426fa9b806049dcc4f3b9b3a14ba2b9ceb69ef260bf50db58e5"
+  },
+  {
+   "caminho": "mapa/d-39-1221.json",
+   "bytes": 1842709,
+   "sha256": "e01b71a82e62de13563b1ea5e9d4d7e7b13562c3d86610f4236a7c0263820f3e"
+  },
+  {
+   "caminho": "mapa/d-40-1221.json",
+   "bytes": 1466194,
+   "sha256": "51d880b422002cd1bec2eda0d0bc8ee70bf1dbb429b80cdc18885be451110a2d"
+  },
+  {
+   "caminho": "mapa/d-41-1221.json",
+   "bytes": 1675037,
+   "sha256": "381c5f88818b68196e198d64f0d1c62b863c02e445273fd839208e208e5c7d0d"
+  },
+  {
+   "caminho": "mapa/d-42-1221.json",
+   "bytes": 1661508,
+   "sha256": "ac8fbbcb8baf97305c80de4d2204ad675b81f59ba6b20da7e41a064e370c2e89"
+  },
+  {
+   "caminho": "mapa/d-43-1221.json",
+   "bytes": 1398961,
+   "sha256": "e56aa57c71dc9ebe0e39144861c1118fdb639cc09238759339efc80ce2eeb015"
+  },
+  {
+   "caminho": "mapa/d-44-1221.json",
+   "bytes": 2687992,
+   "sha256": "f63fc9ce139392c016d1761b972881018a6619877e12b6ad15c15f8ad670fd5f"
+  },
+  {
+   "caminho": "mapa/d-45-1221.json",
+   "bytes": 1581448,
+   "sha256": "b389da5ee84d04eca3095c3a579228f4a34002b5e6bebb1f47e324d71ea91b71"
+  },
+  {
+   "caminho": "mapa/d-46-1221.json",
+   "bytes": 1671879,
+   "sha256": "3a6377d1520d9118a21816c3d6031d9dbd6c16ab38dc85b30d5ff1bdcde84179"
+  },
+  {
+   "caminho": "mapa/d-47-1221.json",
+   "bytes": 1533393,
+   "sha256": "945a80be767dfd4e7ffa87aabbbfc67d684fc2f7a32f5d76e3bbb657bef1472d"
+  },
+  {
+   "caminho": "mapa/d-48-1221.json",
+   "bytes": 1394498,
+   "sha256": "1f81a9994e82300109b2327bac943f928453a19dd8c71b33b227d6ee6933b510"
+  },
+  {
+   "caminho": "mapa/d-49-1221.json",
+   "bytes": 1403429,
+   "sha256": "8485b3b0c59dafd2af57510f2d1db23f3083bc6fbe0bd7736cba24944a0846d6"
+  },
+  {
+   "caminho": "mapa/d-50-1221.json",
+   "bytes": 1445210,
+   "sha256": "32baa8deb02d046c4f4528bb4a892fe8534388c21e35fe29068a2374deee1575"
+  },
+  {
+   "caminho": "mapa/d-51-1221.json",
+   "bytes": 1695892,
+   "sha256": "9143b2fcc3a6aad476cfe92d6544b0c2c619a4ff89ccdeef7c37b0e0ae2774f9"
+  },
+  {
+   "caminho": "mapa/d-52-1221.json",
+   "bytes": 1567847,
+   "sha256": "a73e5a4952e3575ca09a7d022a4d095860099c609b6ecf62712d81b3e09cf573"
+  },
+  {
+   "caminho": "mapa/d-53-1221.json",
+   "bytes": 1528940,
+   "sha256": "ab35f0d385e47c32989112efa119f04b8228e495abe8634889a2b9ae651d352d"
+  },
+  {
+   "caminho": "mapa/d-54-1221.json",
+   "bytes": 1357764,
+   "sha256": "4069fec73d7e60b61e9de30b9c326841f850c7557e5a7886f0dbf4f9f1e95e9e"
+  },
+  {
+   "caminho": "mapa/d-55-1221.json",
+   "bytes": 1672445,
+   "sha256": "4b2e2a783c5ffa22d166a83818b2ab79edff68d26f0794f68fefc878b583cad4"
+  },
+  {
+   "caminho": "mapa/d-56-1221.json",
+   "bytes": 1591326,
+   "sha256": "8aa42f296f0f8c4e2e49bd705a26f469e8901929581a4338979281a541769fae"
+  },
+  {
+   "caminho": "mapa/d-57-1221.json",
+   "bytes": 1633744,
+   "sha256": "a9af269f021b5fcaf73d9d17c4a8c1bc4f8d2e1eb0ee501f03e9377997d2e04f"
+  },
+  {
+   "caminho": "mapa/d-58-1221.json",
+   "bytes": 1646171,
+   "sha256": "34e450a468a67270e501ca1f6869cc74b803dd58f4d1616f2847aeea400787b4"
+  },
+  {
+   "caminho": "mapa/d-59-1221.json",
+   "bytes": 1684354,
+   "sha256": "5e256858d0549de17bb4857c3de0bb2c1ab939ffadcb96286602440d2036a2a3"
+  },
+  {
+   "caminho": "mapa/d-60-1221.json",
+   "bytes": 1527352,
+   "sha256": "ed77d727b5c22483151b2a3f880596e9ba554e7a693a665d7e2e780b402c373f"
+  },
+  {
+   "caminho": "mapa/d-61-1221.json",
+   "bytes": 1597435,
+   "sha256": "33c17233896448e367da474ed28229e8e61d1d5d0369d42918041edb080b2dc8"
+  },
+  {
+   "caminho": "mapa/d-62-1221.json",
+   "bytes": 1381927,
+   "sha256": "403105cfcb710fba1bbc77eedd06a05adab4c9f6a82b38efed49eb35e43f0167"
+  },
+  {
+   "caminho": "mapa/d-63-1221.json",
+   "bytes": 1023470,
+   "sha256": "a562a5f510fe061e60bade073daedc759fe11f156c6dd7046af026c748dc69f9"
+  },
+  {
+   "caminho": "mapa/d-64-1221.json",
+   "bytes": 1539849,
+   "sha256": "fc4f9e76a5a9e2ab065baa488b93d77bd321b67619f48e887407a1bba482fc96"
+  },
+  {
+   "caminho": "mapa/d-65-1221.json",
+   "bytes": 1235998,
+   "sha256": "5bed1129224c57268f241c6069f48f0f612bcae81855f1a275e5b432637d212e"
+  },
+  {
+   "caminho": "mapa/d-66-1221.json",
+   "bytes": 1156276,
+   "sha256": "7cc307384ec77679aed2859ff20407e685a5c2420c0f65b7701f0f12a393f594"
+  },
+  {
+   "caminho": "mapa/d-67-1221.json",
+   "bytes": 1650273,
+   "sha256": "f0de2e7753bbac0fb1bd8209ffe9b1ca86074973728eb9ad2c070b796a7ca54c"
+  },
+  {
+   "caminho": "mapa/d-68-1221.json",
+   "bytes": 978012,
+   "sha256": "de10b0a6e67aef0f1fcd57afe30add7994e1567887f5b150d3519200c4354f00"
+  },
+  {
+   "caminho": "mapa/indice.json",
+   "bytes": 74048,
+   "sha256": "0731c8576dac19dcf29993950a1093cd2165503768c72353f33877812299ab8b"
+  },
+  {
+   "caminho": "mapa/m-01-1221.json",
+   "bytes": 1664257,
+   "sha256": "48f4189913980e01c1bdffd84ca761074664b0071300b90da6412536d2e7aec9"
+  },
+  {
+   "caminho": "mapa/m-02-1221.json",
+   "bytes": 1688492,
+   "sha256": "6f009d48f29c2406997b52d5525313fecaa5a39ba264eac7bca15ffed0aca6bc"
+  },
+  {
+   "caminho": "mapa/m-03-1221.json",
+   "bytes": 1678747,
+   "sha256": "ddc1313408377b884b1fb78f7b46b2f48af269c0b3d6efad211b4bae82920d1a"
+  },
+  {
+   "caminho": "mapa/m-04-1221.json",
+   "bytes": 1550729,
+   "sha256": "ca9693cad604b4cb6aa0bfe01386dbd2797846e7d57e9448fb5ba2d43b3edf76"
+  },
+  {
+   "caminho": "mapa/m-05-1221.json",
+   "bytes": 1648858,
+   "sha256": "df231705277363148539164556cbd0ddf4ed990b01a03084de60b67211042650"
+  },
+  {
+   "caminho": "mapa/m-06-1221.json",
+   "bytes": 1569586,
+   "sha256": "641e2cf2634c940b6dbf064dd2b613f722baff2820b13d2eed1048eb00def0b9"
+  },
+  {
+   "caminho": "mapa/m-07-1221.json",
+   "bytes": 1509031,
+   "sha256": "2cbb35491cd32f4c7eb7e262c02e66a65965ff6186c9ff7e5abcc3bb493bcd5f"
+  },
+  {
+   "caminho": "mapa/m-08-1221.json",
+   "bytes": 1521333,
+   "sha256": "9f2e14d1cb05db479b48512990b356ae03a66cd42ccf17fd273d10a63e2f38a1"
+  },
+  {
+   "caminho": "mapa/m-09-1221.json",
+   "bytes": 1657669,
+   "sha256": "a57ae2a5a1209b76da85653b70571f5a8b5254f25a0595f6775580e4b642d267"
+  },
+  {
+   "caminho": "mapa/m-10-1221.json",
+   "bytes": 1643673,
+   "sha256": "db30e30fad2641757f707fd0d6be9009fa2fa5535e0e5fd8b1b4623af6561dc0"
+  },
+  {
+   "caminho": "mapa/m-11-1221.json",
+   "bytes": 1589633,
+   "sha256": "0d38fb6b00dbe461ab6e2822a7daf7b8e98a24fb7b98a120c2c55f66ad6a3f8a"
+  },
+  {
+   "caminho": "mapa/m-12-1221.json",
+   "bytes": 1654306,
+   "sha256": "31dc14c1c2792faeebb258d6a1f4d3f2e4d4219273d40a4ee745664212c1487c"
+  },
+  {
+   "caminho": "mapa/m-13-1221.json",
+   "bytes": 894109,
+   "sha256": "c9ef4fc1919df7a6745fb9ce67529494cf4f8d98c96414e397f580459856cb6d"
+  },
+  {
+   "caminho": "mapa/m-14-1221.json",
+   "bytes": 1343093,
+   "sha256": "641f39d65013419ce1182461c4430c22e5176df69941700cb389840fc8de301f"
+  },
+  {
+   "caminho": "mapa/m-15-1221.json",
+   "bytes": 1599452,
+   "sha256": "bee55a63dc273ddb10df56de12054eb580ebf922a40835ece33c17fbc5211218"
+  },
+  {
+   "caminho": "mapa/m-16-1221.json",
+   "bytes": 1400462,
+   "sha256": "53ae06a2d3e3356946216d309c16ff601385f3b2df8ea276462f2803931e622c"
+  },
+  {
+   "caminho": "mapa/m-17-1221.json",
+   "bytes": 3319138,
+   "sha256": "7468e688c73d749197a0100718816657e082177566724e6604f2a5a824280021"
+  },
+  {
+   "caminho": "mapa/m-18-1221.json",
+   "bytes": 1508154,
+   "sha256": "1104476bd1ce527375e3307ffaa4468fe9b9508af78def57054b023a2b61c7b4"
+  },
+  {
+   "caminho": "mapa/m-19-1221.json",
+   "bytes": 1616925,
+   "sha256": "e35d64ef12b444b6fe4b81a77e90d997ffcce0e43bc5b90730e6eb305937ca3d"
+  },
+  {
+   "caminho": "mapa/m-20-1221.json",
+   "bytes": 1591696,
+   "sha256": "358e22b766d24c996091f0be4cb79195664c8b0229aaf86fe1ce90f45d715142"
+  },
+  {
+   "caminho": "mapa/m-21-1221.json",
+   "bytes": 1426135,
+   "sha256": "87dba9def36354b681fad6597492cdc2d6babfd946c086d2d9af86e100f46d3c"
+  },
+  {
+   "caminho": "mapa/m-22-1221.json",
+   "bytes": 1311364,
+   "sha256": "e0e8b3fce2431045124759489fa56fbaeee96ee018ce9344f16c6f888aed85c8"
+  },
+  {
+   "caminho": "mapa/m-23-1221.json",
+   "bytes": 1660115,
+   "sha256": "2cc5217b62153647e86e21a9a77a07eb2db37ce440c49f93d87f014be51a2559"
+  },
+  {
+   "caminho": "mapa/m-24-1221.json",
+   "bytes": 1684076,
+   "sha256": "f1569326385b890c1e4b45e8dcbbaccced49ad5525980a7ae8d777adb0cf8cf0"
+  },
+  {
+   "caminho": "mapa/m-25-1221.json",
+   "bytes": 1618485,
+   "sha256": "21195ec238aae87f9680dab10303f749bd2c30ddd203ba5e85b47e9e14fc4af8"
+  },
+  {
+   "caminho": "mapa/m-26-1221.json",
+   "bytes": 1695786,
+   "sha256": "63dfb2f873847dcb805bed3842e7504a917b0cc48a85d31efd7ed382775071c9"
+  },
+  {
+   "caminho": "mapa/m-27-1221.json",
+   "bytes": 1626798,
+   "sha256": "b851e17cfbf44949855a79384cc6d14b76038d2e42881ac50c500cb6cbe8b5c8"
+  },
+  {
+   "caminho": "mapa/m-28-1221.json",
+   "bytes": 1678222,
+   "sha256": "3a7a022d0e3c71406d2655af7e4d171cb8fc5c48cbc62112a343bc35fdf0a9ce"
+  },
+  {
+   "caminho": "mapa/m-29-1221.json",
+   "bytes": 932404,
+   "sha256": "4aa91bdd46e8f4c8a6253b553481fd69aa565a87e12d79209f2154ba7135e6ed"
+  },
+  {
+   "caminho": "mapa/m-30-1221.json",
+   "bytes": 1581399,
+   "sha256": "d366cb2aaedc1630517f248020c426eab9985f1f208bbdb2de7e1d66acced9f3"
+  },
+  {
+   "caminho": "mapa/m-31-1221.json",
+   "bytes": 1687369,
+   "sha256": "1a787c15f8f6c6738f1941a1322a7875dc32e8025fd4be0518faa19318c95a1f"
+  },
+  {
+   "caminho": "mapa/m-32-1221.json",
+   "bytes": 1623769,
+   "sha256": "780074ef7c55bec23c0a6585bc87e27f0935fbcf9410ad4d4d64e08596fc31df"
+  },
+  {
+   "caminho": "mapa/m-33-1221.json",
+   "bytes": 1673870,
+   "sha256": "c55cbb49bb8e636ba60c1572401459940c22b7e7f7e04e9c74928f48e90035ea"
+  },
+  {
+   "caminho": "mapa/m-34-1221.json",
+   "bytes": 1619167,
+   "sha256": "d3153c8cbb500bd8117a49ffaa4d4a067864df3f41489c9ac2e7b7cf110b601f"
+  },
+  {
+   "caminho": "mapa/m-35-1221.json",
+   "bytes": 1681972,
+   "sha256": "c0a7790eac19d7fea005c42e72168ef5f310cf7051ed5765c2e0ea321a52e1af"
+  },
+  {
+   "caminho": "mapa/m-36-1221.json",
+   "bytes": 1604612,
+   "sha256": "2e33fbf937fa5b6db52af6db9445c69d61d04438b9f9564fc48b3aec8b43eac3"
+  },
+  {
+   "caminho": "mapa/m-37-1221.json",
+   "bytes": 1533136,
+   "sha256": "7bff94fd6b1ed51deca215198456c6121d6f0334c3bfd1f137e5dec4b1b85d95"
+  },
+  {
+   "caminho": "mapa/m-38-1221.json",
+   "bytes": 268665,
+   "sha256": "e73feef30a202c6f2cbeb05fd57667cb7de4cc8431ab88c6e94a0f2f32b5d2b0"
+  },
+  {
+   "caminho": "mapa/m-39-1221.json",
+   "bytes": 2219972,
+   "sha256": "1686a1d84bf8234d0f432ec185650c05a3062fc07cfeadf823aed59208112bc9"
+  },
+  {
+   "caminho": "mapa/m-40-1221.json",
+   "bytes": 847687,
+   "sha256": "92ec2a7ea2c9af90bc51d4b985d63c7bda21437dbb925c49a3ce154c6234f338"
+  },
+  {
+   "caminho": "mapa/p-01-1221.json",
+   "bytes": 1181012,
+   "sha256": "17323040cd1453fd6aa7c195e9c81139a170ccf494cc807240f3bb050f4d68e5"
+  },
+  {
+   "caminho": "mapa/p-02-1221.json",
+   "bytes": 1564074,
+   "sha256": "4dfa881207a54b1621bec60bb87d36457dcf545dab9d1b18e762e52779553f89"
+  },
+  {
+   "caminho": "mapa/p-03-1221.json",
+   "bytes": 1103882,
+   "sha256": "7329834b49ff8bae9c296d0512368d6611e98a755a1d33dc24debae33a342b62"
+  },
+  {
+   "caminho": "mapa/p-04-1221.json",
+   "bytes": 701160,
+   "sha256": "670fd715b84bf9becc810bd70567e83cf97de3e079c258d2b83ff45b2d402362"
+  },
+  {
+   "caminho": "mapa/r-01-1221.json",
+   "bytes": 1524986,
+   "sha256": "72e3b13d2f57acd44a03c9ed23749cbd42d1d9513d70537e909dbbeca0c8880d"
+  },
+  {
+   "caminho": "mapa/r-02-1221.json",
+   "bytes": 703526,
+   "sha256": "ec16dad0bf37ce054a80cc6b7a9d8c09f77a3f802a4c28cafb1c9c69fdc2e318"
+  },
+  {
+   "caminho": "mapa/r-03-1221.json",
+   "bytes": 1147681,
+   "sha256": "aab235f0ddc434004aff170fb4ad17b92b5c0562d6df9cf478a0cb1a419c9987"
+  },
+  {
+   "caminho": "mapa/r-04-1221.json",
+   "bytes": 775561,
+   "sha256": "929f59b7783690e36398bf4a7789af58f76ecb201d3008611c015dcf0b609877"
+  },
+  {
+   "caminho": "mapa/r-05-1221.json",
+   "bytes": 1592274,
+   "sha256": "66383ffa3317050a1ffaaa66095677cfbca0da1757dac4f113ce5e67490fc742"
+  },
+  {
+   "caminho": "mapa/r-06-1221.json",
+   "bytes": 1474465,
+   "sha256": "6a01c08caef1756c8d79735f7b20480d5498faeec0b559adb826918e48015e70"
+  },
+  {
+   "caminho": "mapa/r-07-1221.json",
+   "bytes": 942213,
+   "sha256": "86c0bec3da9ac75e5ed421bfb7f79617b8ca48b7c61a01632b12c140fcec6f7f"
+  },
+  {
+   "caminho": "mapa/r-08-1221.json",
+   "bytes": 1677892,
+   "sha256": "25ac9d15e7234746ebdfa4bb5d202b016b9d3595dacf669f808d96b7a38ca4a4"
+  },
+  {
+   "caminho": "mapa/r-09-1221.json",
+   "bytes": 1451587,
+   "sha256": "715ce85bc8acdfa5148b1eb782b7ca5df1f4036172dc27fd6e645759fd8a9ffd"
+  }
+ ]
+}
