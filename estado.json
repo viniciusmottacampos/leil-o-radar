@@ -1,5 +1,5 @@
 {
- "atualizado_em": "2026-12-23T12:33:40Z",
+ "atualizado_em": "2026-12-23T12:39:00Z",
  "listas": {
   "2969a4fe-73d4-42a0-b343-1145e01b0d2a": {
    "status": "substituida",
@@ -26,7 +26,7 @@
    "versao": "20261218-cd2c72f213"
   },
   "9671720d-5310-48a4-b072-f17a6faf015a": {
-   "status": "publicada",
+   "status": "substituida",
    "em": "2026-12-21T21:56:30Z",
    "detalhe": "Mapa mantido: o mapa cobre todos os imóveis.",
    "resumo": {
@@ -38,9 +38,16 @@
    "versao": "20261218-37aa195ac2"
   },
   "45ca5e31-f751-4b79-a308-c9b27430f518": {
-   "status": "processando",
-   "em": "2026-12-23T12:33:40Z",
-   "detalhe": "Em processamento desde 09:33 (rodada 149)."
+   "status": "publicada",
+   "em": "2026-12-23T12:39:00Z",
+   "detalhe": "Mapa mantido: 12 imóveis sem as ruas em volta; o mapa é refeito ao passar de 120 ou quando o recorte fizer 7 dias.",
+   "resumo": {
+    "total": 15139,
+    "novos": 234,
+    "removidos": 5902,
+    "alterados": 1827
+   },
+   "versao": "20261222-ea16ef06f7"
   }
  }
 }
