@@ -1,11 +1,4 @@
 numero_imovel,lat,lon,precisao,logradouro_cnefe,bairro_cnefe,numero_usado,diferenca_numero,cep,setor,enderecos_no_numero,domicilios_no_numero,nota_rua,como_casou
-10182242,-15.631385,-47.659211,bairro,,SETOR SUL,,,,,,,,
-10278243,-15.757209,-47.888075,bairro,,ASA NORTE,,,,,,,,
-10290993,-15.857853,-48.042669,bairro,,TAGUATINGA SUL,,,,,,,,
-10290994,-15.857853,-48.042669,bairro,,TAGUATINGA SUL,,,,,,,,
-10290995,-15.857853,-48.042669,bairro,,TAGUATINGA SUL,,,,,,,,
-10290996,-15.857853,-48.042669,bairro,,TAGUATINGA SUL,,,,,,,,
-10290998,-15.857853,-48.042669,bairro,,TAGUATINGA SUL,,,,,,,,
 10300590,-15.757209,-47.888075,bairro,,ASA NORTE,,,,,,,,
 10300591,-15.757209,-47.888075,bairro,,ASA NORTE,,,,,,,,
 10300792,-15.757209,-47.888075,bairro,,ASA NORTE,,,,,,,,
@@ -29,7 +22,6 @@ numero_imovel,lat,lon,precisao,logradouro_cnefe,bairro_cnefe,numero_usado,difere
 10322135,-15.844303,-47.859804,bairro,,LAGO SUL,,,,,,,,
 10322136,-15.82631,-48.016095,municipio,,,,,,,,,,
 10322137,-15.844303,-47.859804,bairro,,LAGO SUL,,,,,,,,
-1444400617326,-15.807426,-48.130471,bairro,,CEILANDIA NORTE,,,,,,,,
 1444402427230,-15.867789,-48.08729,logradouro,EDF QR 402 CONJUNTO 2,SAMAMBAIA NORTE,,,72318002,,,,87.17948717948718,aproximada
 1444402566460,-15.880459,-48.098734,bairro,,SAMAMBAIA,,,,,,,,
 1444403310957,-15.836997,-48.027316,bairro,,AGUAS CLARAS,,,,,,,,
@@ -44,7 +36,6 @@ numero_imovel,lat,lon,precisao,logradouro_cnefe,bairro_cnefe,numero_usado,difere
 1444416725972,-15.82631,-48.016095,municipio,,,,,,,,,,
 1444418319572,-15.871276,-48.096491,bairro,,SAMAMBAIA NORTE,,,,,,,,
 1444418398464,-15.82631,-48.016095,municipio,,,,,,,,,,
-1444418745490,-15.804579,-48.094235,bairro,,TAGUATINGA NORTE,,,,,,,,
 1444419335067,-15.844303,-47.859804,bairro,,LAGO SUL,,,,,,,,
 1444419574460,-15.831307,-48.0168,quadra,,AGUAS CLARAS,,,,,2,,,sem_rua
 1444420712278,-15.869427,-48.103127,logradouro,QUADRA QR 605,SAMAMBAIA,,,72322845,,,,92.3076923076923,aproximada
@@ -62,7 +53,6 @@ numero_imovel,lat,lon,precisao,logradouro_cnefe,bairro_cnefe,numero_usado,difere
 1787702922949,-15.871276,-48.096491,bairro,,SAMAMBAIA NORTE,,,,,,,,
 8444421094681,-15.804579,-48.094235,bairro,,TAGUATINGA NORTE,,,,,,,,
 8444423255674,-15.82631,-48.016095,municipio,,,,,,,,,,
-8444428274707,-15.871276,-48.096491,bairro,,SAMAMBAIA NORTE,,,,,,,,
 8444428738592,-15.880602,-48.082546,bairro,,SAMAMBAIA SUL,,,,,,,,
 8444429636076,-15.880459,-48.098734,bairro,,SAMAMBAIA,,,,,,,,
 8444430252766,-15.871276,-48.096491,bairro,,SAMAMBAIA NORTE,,,,,,,,
@@ -72,7 +62,6 @@ numero_imovel,lat,lon,precisao,logradouro_cnefe,bairro_cnefe,numero_usado,difere
 8787700089601,-15.90243,-48.045632,bairro,,RIACHO FUNDO II,,,,,,,,
 8787700229942,-15.880602,-48.082546,bairro,,SAMAMBAIA SUL,,,,,,,,
 8787701081647,-15.897734,-48.040326,quadra,,RIACHO FUNDO II,,,,,97,,,sem_rua
-8787704376249,-15.812785,-48.105881,logradouro,EDF QNM 12 VIA NM 12B,CEILANDIA,,,72210122,,,,89.47368421052632,aproximada
 8787708115091,-15.82631,-48.016095,municipio,,,,,,,,,,
 8787708915543,-15.82631,-48.016095,municipio,,,,,,,,,,
 8787709149003,-15.82631,-48.016095,municipio,,,,,,,,,,

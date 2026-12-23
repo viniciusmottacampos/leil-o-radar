@@ -1,26 +1,26 @@
 {
   "uf": "PA",
-  "imoveis": 197,
+  "imoveis": 149,
   "precisao": {
-    "municipio": 19,
-    "logradouro": 53,
-    "numero": 49,
-    "numero_proximo": 30,
-    "bairro": 34,
-    "quadra": 2,
-    "lote": 10
+    "municipio": 13,
+    "logradouro": 37,
+    "numero": 36,
+    "numero_proximo": 23,
+    "bairro": 28,
+    "quadra": 1,
+    "lote": 11
   },
   "como": {
-    "rua_inteira": 17,
-    "numero": 49,
-    "numero_proximo": 30,
-    "trecho_no_bairro": 22,
-    "trecho_perto_do_bairro": 14,
-    "quadra_na_rua": 2,
-    "lote_na_rua": 10
+    "rua_inteira": 12,
+    "numero": 36,
+    "numero_proximo": 23,
+    "trecho_no_bairro": 17,
+    "trecho_perto_do_bairro": 8,
+    "quadra_na_rua": 1,
+    "lote_na_rua": 11
   },
-  "enderecos_cnefe": 2307288,
-  "ruas_cnefe": 40831,
-  "ruas_repetidas": 25,
+  "enderecos_cnefe": 2071978,
+  "ruas_cnefe": 35393,
+  "ruas_repetidas": 17,
   "cidades_sem_codigo": {}
 }

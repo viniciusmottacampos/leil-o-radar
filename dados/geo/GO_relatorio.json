@@ -1,28 +1,28 @@
 {
   "uf": "GO",
-  "imoveis": 3129,
+  "imoveis": 1683,
   "precisao": {
-    "municipio": 312,
-    "quadra": 947,
-    "logradouro": 441,
-    "lote": 886,
-    "bairro": 513,
-    "numero": 23,
-    "numero_proximo": 7
+    "lote": 377,
+    "quadra": 494,
+    "bairro": 333,
+    "municipio": 182,
+    "logradouro": 270,
+    "numero": 21,
+    "numero_proximo": 6
   },
   "como": {
-    "quadra_na_rua": 558,
-    "trecho_no_bairro": 132,
-    "lote_na_rua": 384,
-    "quadra_no_bairro": 389,
-    "rua_inteira": 155,
-    "trecho_perto_do_bairro": 154,
-    "numero": 23,
-    "lote_no_bairro": 502,
-    "numero_proximo": 7
+    "lote_na_rua": 174,
+    "quadra_na_rua": 312,
+    "rua_inteira": 73,
+    "quadra_no_bairro": 182,
+    "trecho_perto_do_bairro": 102,
+    "trecho_no_bairro": 95,
+    "numero": 21,
+    "numero_proximo": 6,
+    "lote_no_bairro": 203
   },
-  "enderecos_cnefe": 2803298,
-  "ruas_cnefe": 58393,
-  "ruas_repetidas": 158,
+  "enderecos_cnefe": 2770289,
+  "ruas_cnefe": 56967,
+  "ruas_repetidas": 111,
   "cidades_sem_codigo": {}
 }
