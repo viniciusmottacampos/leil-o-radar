@@ -1,20 +1,20 @@
 {
   "uf": "RS",
-  "imoveis": 1112,
+  "imoveis": 1113,
   "precisao": {
-    "numero": 563,
+    "numero": 562,
     "logradouro": 125,
-    "bairro": 118,
-    "numero_proximo": 288,
-    "municipio": 14,
+    "bairro": 120,
+    "numero_proximo": 289,
+    "municipio": 13,
     "quadra": 4
   },
   "como": {
-    "numero": 563,
-    "trecho_no_bairro": 92,
-    "numero_proximo": 288,
+    "numero": 562,
+    "trecho_no_bairro": 91,
+    "numero_proximo": 289,
     "rua_inteira": 10,
-    "trecho_perto_do_bairro": 23,
+    "trecho_perto_do_bairro": 24,
     "quadra_no_bairro": 4
   },
   "enderecos_cnefe": 4343129,

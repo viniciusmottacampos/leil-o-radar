@@ -1,20 +1,20 @@
 {
   "uf": "PI",
-  "imoveis": 194,
+  "imoveis": 190,
   "precisao": {
-    "bairro": 55,
+    "bairro": 52,
     "municipio": 12,
-    "logradouro": 33,
+    "logradouro": 31,
     "numero": 41,
     "numero_proximo": 39,
-    "quadra": 11,
+    "quadra": 12,
     "lote": 3
   },
   "como": {
-    "trecho_no_bairro": 19,
+    "trecho_no_bairro": 17,
     "numero": 41,
     "numero_proximo": 39,
-    "quadra_no_bairro": 7,
+    "quadra_no_bairro": 8,
     "quadra_na_rua": 4,
     "trecho_perto_do_bairro": 11,
     "lote_na_rua": 1,

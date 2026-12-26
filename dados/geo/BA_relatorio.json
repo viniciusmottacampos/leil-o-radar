@@ -1,27 +1,27 @@
 {
   "uf": "BA",
-  "imoveis": 460,
+  "imoveis": 450,
   "precisao": {
-    "logradouro": 137,
-    "bairro": 122,
-    "numero": 84,
+    "logradouro": 131,
+    "bairro": 120,
+    "numero": 83,
     "municipio": 17,
-    "numero_proximo": 86,
-    "quadra": 12,
+    "numero_proximo": 84,
+    "quadra": 13,
     "lote": 2
   },
   "como": {
-    "trecho_no_bairro": 98,
-    "numero": 84,
-    "numero_proximo": 86,
-    "trecho_perto_do_bairro": 29,
+    "trecho_no_bairro": 94,
+    "numero": 83,
+    "numero_proximo": 84,
+    "trecho_perto_do_bairro": 28,
     "quadra_na_rua": 3,
     "lote_na_rua": 2,
-    "rua_inteira": 10,
-    "quadra_no_bairro": 9
+    "rua_inteira": 9,
+    "quadra_no_bairro": 10
   },
-  "enderecos_cnefe": 3976252,
-  "ruas_cnefe": 78603,
-  "ruas_repetidas": 38,
+  "enderecos_cnefe": 3966393,
+  "ruas_cnefe": 77994,
+  "ruas_repetidas": 37,
   "cidades_sem_codigo": {}
 }

@@ -1,22 +1,22 @@
 {
   "uf": "RN",
-  "imoveis": 212,
+  "imoveis": 209,
   "precisao": {
-    "numero_proximo": 40,
-    "numero": 95,
-    "bairro": 31,
-    "logradouro": 23,
+    "numero_proximo": 42,
+    "numero": 92,
+    "bairro": 30,
+    "logradouro": 22,
     "municipio": 23
   },
   "como": {
-    "numero_proximo": 40,
-    "numero": 95,
-    "trecho_no_bairro": 14,
+    "numero_proximo": 42,
+    "numero": 92,
+    "trecho_no_bairro": 13,
     "trecho_perto_do_bairro": 6,
     "rua_inteira": 3
   },
-  "enderecos_cnefe": 1057054,
-  "ruas_cnefe": 21622,
+  "enderecos_cnefe": 1043405,
+  "ruas_cnefe": 21162,
   "ruas_repetidas": 6,
   "cidades_sem_codigo": {}
 }

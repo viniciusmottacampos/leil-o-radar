@@ -1,25 +1,25 @@
 {
   "uf": "MT",
-  "imoveis": 139,
+  "imoveis": 138,
   "precisao": {
-    "logradouro": 57,
+    "logradouro": 56,
     "numero": 20,
-    "quadra": 21,
+    "quadra": 19,
     "bairro": 20,
     "numero_proximo": 14,
-    "municipio": 7
+    "municipio": 9
   },
   "como": {
-    "trecho_perto_do_bairro": 17,
+    "trecho_perto_do_bairro": 16,
     "numero": 20,
     "trecho_no_bairro": 33,
-    "quadra_no_bairro": 9,
+    "quadra_no_bairro": 7,
     "quadra_na_rua": 12,
     "numero_proximo": 14,
     "rua_inteira": 7
   },
   "enderecos_cnefe": 1128571,
   "ruas_cnefe": 22325,
-  "ruas_repetidas": 25,
+  "ruas_repetidas": 26,
   "cidades_sem_codigo": {}
 }

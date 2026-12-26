@@ -1,24 +1,24 @@
 {
   "uf": "CE",
-  "imoveis": 285,
+  "imoveis": 278,
   "precisao": {
-    "numero": 112,
-    "municipio": 13,
-    "logradouro": 21,
-    "bairro": 81,
-    "numero_proximo": 57,
+    "numero": 110,
+    "municipio": 12,
+    "logradouro": 19,
+    "bairro": 80,
+    "numero_proximo": 56,
     "quadra": 1
   },
   "como": {
-    "numero": 112,
-    "trecho_perto_do_bairro": 4,
+    "numero": 110,
+    "trecho_perto_do_bairro": 3,
     "trecho_no_bairro": 13,
-    "numero_proximo": 57,
-    "rua_inteira": 4,
-    "quadra_na_rua": 1
+    "numero_proximo": 56,
+    "quadra_na_rua": 1,
+    "rua_inteira": 3
   },
   "enderecos_cnefe": 2528998,
   "ruas_cnefe": 38592,
-  "ruas_repetidas": 13,
+  "ruas_repetidas": 12,
   "cidades_sem_codigo": {}
 }

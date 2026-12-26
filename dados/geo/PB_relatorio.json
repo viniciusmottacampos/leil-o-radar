@@ -1,24 +1,24 @@
 {
   "uf": "PB",
-  "imoveis": 275,
+  "imoveis": 271,
   "precisao": {
     "logradouro": 27,
-    "numero": 113,
+    "numero": 112,
     "bairro": 36,
-    "numero_proximo": 81,
-    "municipio": 17,
+    "numero_proximo": 79,
+    "municipio": 16,
     "quadra": 1
   },
   "como": {
     "trecho_perto_do_bairro": 3,
-    "numero": 113,
+    "numero": 112,
     "trecho_no_bairro": 22,
-    "numero_proximo": 81,
+    "numero_proximo": 79,
     "rua_inteira": 2,
     "quadra_no_bairro": 1
   },
-  "enderecos_cnefe": 1011332,
-  "ruas_cnefe": 20076,
+  "enderecos_cnefe": 1005208,
+  "ruas_cnefe": 19822,
   "ruas_repetidas": 0,
   "cidades_sem_codigo": {}
 }
