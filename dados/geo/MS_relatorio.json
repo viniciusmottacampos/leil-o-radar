@@ -1,11 +1,11 @@
 {
   "uf": "MS",
-  "imoveis": 179,
+  "imoveis": 185,
   "precisao": {
-    "logradouro": 16,
+    "logradouro": 17,
     "numero_proximo": 43,
-    "bairro": 4,
-    "numero": 112,
+    "bairro": 5,
+    "numero": 116,
     "municipio": 1,
     "quadra": 2,
     "lote": 1
@@ -13,9 +13,9 @@
   "como": {
     "trecho_perto_do_bairro": 4,
     "numero_proximo": 43,
-    "numero": 112,
+    "numero": 116,
     "rua_inteira": 4,
-    "trecho_no_bairro": 8,
+    "trecho_no_bairro": 9,
     "quadra_na_rua": 2,
     "lote_no_bairro": 1
   },

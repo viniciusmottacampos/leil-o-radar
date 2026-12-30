@@ -1,22 +1,22 @@
 {
   "uf": "MG",
-  "imoveis": 706,
+  "imoveis": 746,
   "precisao": {
-    "numero": 361,
-    "logradouro": 84,
-    "bairro": 47,
-    "municipio": 46,
-    "numero_proximo": 168
+    "numero": 381,
+    "logradouro": 85,
+    "bairro": 50,
+    "municipio": 47,
+    "numero_proximo": 183
   },
   "como": {
-    "numero": 361,
+    "numero": 381,
     "rua_inteira": 28,
-    "trecho_no_bairro": 39,
+    "trecho_no_bairro": 40,
     "trecho_perto_do_bairro": 17,
-    "numero_proximo": 168
+    "numero_proximo": 183
   },
-  "enderecos_cnefe": 6273387,
-  "ruas_cnefe": 132014,
+  "enderecos_cnefe": 6358100,
+  "ruas_cnefe": 134686,
   "ruas_repetidas": 20,
   "cidades_sem_codigo": {}
 }

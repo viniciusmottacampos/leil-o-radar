@@ -1,25 +1,25 @@
 {
   "uf": "AM",
-  "imoveis": 109,
+  "imoveis": 106,
   "precisao": {
-    "numero": 22,
-    "municipio": 4,
-    "quadra": 2,
-    "logradouro": 41,
-    "numero_proximo": 20,
-    "bairro": 20
+    "quadra": 3,
+    "municipio": 5,
+    "logradouro": 40,
+    "numero": 19,
+    "numero_proximo": 18,
+    "bairro": 21
   },
   "como": {
-    "numero": 22,
+    "quadra_no_bairro": 2,
     "quadra_na_rua": 1,
-    "trecho_no_bairro": 37,
-    "numero_proximo": 20,
-    "quadra_no_bairro": 1,
+    "trecho_no_bairro": 36,
+    "numero": 19,
+    "numero_proximo": 18,
     "rua_inteira": 1,
     "trecho_perto_do_bairro": 3
   },
-  "enderecos_cnefe": 1054616,
-  "ruas_cnefe": 13978,
+  "enderecos_cnefe": 1049986,
+  "ruas_cnefe": 14032,
   "ruas_repetidas": 3,
   "cidades_sem_codigo": {}
 }

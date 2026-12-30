@@ -1,24 +1,24 @@
 {
   "uf": "SC",
-  "imoveis": 161,
+  "imoveis": 162,
   "precisao": {
-    "numero": 68,
-    "bairro": 24,
-    "logradouro": 34,
-    "numero_proximo": 30,
-    "municipio": 4,
+    "numero": 74,
+    "bairro": 23,
+    "logradouro": 29,
+    "numero_proximo": 32,
+    "municipio": 3,
     "quadra": 1
   },
   "como": {
-    "numero": 68,
-    "trecho_no_bairro": 28,
-    "numero_proximo": 30,
+    "numero": 74,
+    "trecho_no_bairro": 23,
+    "numero_proximo": 32,
     "rua_inteira": 3,
     "trecho_perto_do_bairro": 3,
     "quadra_na_rua": 1
   },
-  "enderecos_cnefe": 2589499,
-  "ruas_cnefe": 52165,
+  "enderecos_cnefe": 2516525,
+  "ruas_cnefe": 50067,
   "ruas_repetidas": 0,
   "cidades_sem_codigo": {}
 }

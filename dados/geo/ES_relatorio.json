@@ -1,23 +1,22 @@
 {
   "uf": "ES",
-  "imoveis": 50,
+  "imoveis": 45,
   "precisao": {
     "numero": 20,
-    "logradouro": 13,
+    "logradouro": 8,
     "numero_proximo": 12,
-    "bairro": 3,
-    "municipio": 1,
+    "bairro": 4,
     "lote": 1
   },
   "como": {
     "numero": 20,
-    "trecho_no_bairro": 12,
+    "trecho_no_bairro": 7,
     "numero_proximo": 12,
     "lote_na_rua": 1,
     "trecho_perto_do_bairro": 1
   },
-  "enderecos_cnefe": 1342889,
-  "ruas_cnefe": 21926,
+  "enderecos_cnefe": 1331931,
+  "ruas_cnefe": 21290,
   "ruas_repetidas": 5,
   "cidades_sem_codigo": {}
 }

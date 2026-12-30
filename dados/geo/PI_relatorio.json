@@ -1,28 +1,28 @@
 {
   "uf": "PI",
-  "imoveis": 190,
+  "imoveis": 232,
   "precisao": {
-    "bairro": 52,
-    "municipio": 12,
-    "logradouro": 31,
-    "numero": 41,
-    "numero_proximo": 39,
+    "bairro": 65,
+    "municipio": 14,
+    "logradouro": 36,
+    "numero": 55,
+    "numero_proximo": 47,
     "quadra": 12,
     "lote": 3
   },
   "como": {
-    "trecho_no_bairro": 17,
-    "numero": 41,
-    "numero_proximo": 39,
+    "trecho_no_bairro": 20,
+    "numero": 55,
+    "numero_proximo": 47,
     "quadra_no_bairro": 8,
     "quadra_na_rua": 4,
     "trecho_perto_do_bairro": 11,
+    "rua_inteira": 5,
     "lote_na_rua": 1,
-    "lote_no_bairro": 2,
-    "rua_inteira": 3
+    "lote_no_bairro": 2
   },
-  "enderecos_cnefe": 829883,
-  "ruas_cnefe": 19525,
-  "ruas_repetidas": 10,
+  "enderecos_cnefe": 852595,
+  "ruas_cnefe": 20241,
+  "ruas_repetidas": 11,
   "cidades_sem_codigo": {}
 }

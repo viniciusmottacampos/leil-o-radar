@@ -1,14 +1,14 @@
 {
   "uf": "DF",
-  "imoveis": 89,
+  "imoveis": 88,
   "precisao": {
-    "bairro": 69,
-    "municipio": 14,
-    "logradouro": 3,
+    "municipio": 16,
+    "bairro": 67,
+    "logradouro": 2,
     "quadra": 3
   },
   "como": {
-    "trecho_no_bairro": 3,
+    "trecho_no_bairro": 2,
     "quadra_no_bairro": 3
   },
   "enderecos_cnefe": 1318887,
