@@ -1,8 +1,8 @@
 {
   "uf": "DF",
-  "imoveis": 88,
+  "imoveis": 89,
   "precisao": {
-    "municipio": 16,
+    "municipio": 17,
     "bairro": 67,
     "logradouro": 2,
     "quadra": 3

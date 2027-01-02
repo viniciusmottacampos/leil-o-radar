@@ -1,8 +1,8 @@
 {
   "uf": "SC",
-  "imoveis": 162,
+  "imoveis": 163,
   "precisao": {
-    "numero": 74,
+    "numero": 75,
     "bairro": 23,
     "logradouro": 29,
     "numero_proximo": 32,
@@ -10,7 +10,7 @@
     "quadra": 1
   },
   "como": {
-    "numero": 74,
+    "numero": 75,
     "trecho_no_bairro": 23,
     "numero_proximo": 32,
     "rua_inteira": 3,

@@ -1,16 +1,16 @@
 {
   "uf": "RN",
-  "imoveis": 223,
+  "imoveis": 231,
   "precisao": {
     "numero_proximo": 44,
-    "numero": 104,
+    "numero": 109,
     "bairro": 31,
     "logradouro": 24,
-    "municipio": 20
+    "municipio": 23
   },
   "como": {
     "numero_proximo": 44,
-    "numero": 104,
+    "numero": 109,
     "trecho_no_bairro": 14,
     "trecho_perto_do_bairro": 7,
     "rua_inteira": 3

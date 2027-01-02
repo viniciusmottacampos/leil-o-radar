@@ -6,17 +6,17 @@
     "municipio": 14,
     "logradouro": 36,
     "numero": 55,
-    "numero_proximo": 47,
-    "quadra": 12,
+    "numero_proximo": 48,
+    "quadra": 11,
     "lote": 3
   },
   "como": {
     "trecho_no_bairro": 20,
     "numero": 55,
-    "numero_proximo": 47,
+    "numero_proximo": 48,
     "quadra_no_bairro": 8,
-    "quadra_na_rua": 4,
     "trecho_perto_do_bairro": 11,
+    "quadra_na_rua": 3,
     "rua_inteira": 5,
     "lote_na_rua": 1,
     "lote_no_bairro": 2

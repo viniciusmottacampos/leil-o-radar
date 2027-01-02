@@ -1,28 +1,28 @@
 {
   "uf": "RJ",
-  "imoveis": 5612,
+  "imoveis": 5825,
   "precisao": {
-    "numero_proximo": 1406,
-    "numero": 2569,
-    "bairro": 472,
-    "logradouro": 685,
-    "quadra": 126,
+    "numero_proximo": 1469,
+    "numero": 2689,
+    "bairro": 487,
+    "logradouro": 697,
+    "quadra": 128,
     "municipio": 110,
-    "lote": 244
+    "lote": 245
   },
   "como": {
-    "numero_proximo": 1406,
-    "numero": 2569,
-    "trecho_no_bairro": 568,
-    "trecho_perto_do_bairro": 70,
-    "quadra_na_rua": 107,
-    "lote_no_bairro": 141,
-    "lote_na_rua": 103,
+    "numero_proximo": 1469,
+    "numero": 2689,
+    "trecho_no_bairro": 581,
+    "trecho_perto_do_bairro": 69,
+    "quadra_na_rua": 108,
+    "lote_no_bairro": 139,
+    "lote_na_rua": 106,
     "rua_inteira": 47,
-    "quadra_no_bairro": 19
+    "quadra_no_bairro": 20
   },
   "enderecos_cnefe": 8077615,
   "ruas_cnefe": 99407,
-  "ruas_repetidas": 73,
+  "ruas_repetidas": 75,
   "cidades_sem_codigo": {}
 }

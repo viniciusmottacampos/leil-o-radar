@@ -1,11 +1,11 @@
 {
   "uf": "AL",
-  "imoveis": 82,
+  "imoveis": 83,
   "precisao": {
     "numero_proximo": 15,
     "numero": 14,
     "lote": 1,
-    "bairro": 40,
+    "bairro": 41,
     "logradouro": 11,
     "quadra": 1
   },
@@ -18,8 +18,8 @@
     "rua_inteira": 1,
     "quadra_na_rua": 1
   },
-  "enderecos_cnefe": 822583,
-  "ruas_cnefe": 13779,
+  "enderecos_cnefe": 835027,
+  "ruas_cnefe": 13982,
   "ruas_repetidas": 7,
   "cidades_sem_codigo": {}
 }

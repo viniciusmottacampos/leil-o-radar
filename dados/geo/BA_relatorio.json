@@ -2,17 +2,17 @@
   "uf": "BA",
   "imoveis": 472,
   "precisao": {
-    "logradouro": 138,
+    "logradouro": 137,
     "bairro": 122,
-    "numero": 88,
+    "numero": 89,
     "municipio": 20,
     "numero_proximo": 89,
     "quadra": 13,
     "lote": 2
   },
   "como": {
-    "trecho_no_bairro": 97,
-    "numero": 88,
+    "trecho_no_bairro": 96,
+    "numero": 89,
     "numero_proximo": 89,
     "trecho_perto_do_bairro": 29,
     "quadra_na_rua": 3,

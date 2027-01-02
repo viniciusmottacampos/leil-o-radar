@@ -1,11 +1,11 @@
 {
   "uf": "PR",
-  "imoveis": 388,
+  "imoveis": 389,
   "precisao": {
     "numero_proximo": 97,
     "numero": 199,
     "bairro": 30,
-    "logradouro": 47,
+    "logradouro": 48,
     "municipio": 10,
     "quadra": 3,
     "lote": 2
@@ -13,14 +13,14 @@
   "como": {
     "numero_proximo": 97,
     "numero": 199,
-    "trecho_no_bairro": 37,
+    "trecho_no_bairro": 38,
     "rua_inteira": 5,
     "quadra_no_bairro": 3,
     "trecho_perto_do_bairro": 5,
     "lote_no_bairro": 2
   },
-  "enderecos_cnefe": 3693991,
-  "ruas_cnefe": 69090,
+  "enderecos_cnefe": 3695526,
+  "ruas_cnefe": 69230,
   "ruas_repetidas": 0,
   "cidades_sem_codigo": {}
 }

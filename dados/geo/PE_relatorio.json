@@ -1,18 +1,18 @@
 {
   "uf": "PE",
-  "imoveis": 323,
+  "imoveis": 330,
   "precisao": {
-    "bairro": 51,
-    "numero": 111,
-    "logradouro": 49,
+    "bairro": 52,
+    "numero": 113,
+    "logradouro": 51,
     "municipio": 30,
-    "numero_proximo": 82
+    "numero_proximo": 84
   },
   "como": {
-    "numero": 111,
-    "rua_inteira": 16,
-    "numero_proximo": 82,
-    "trecho_no_bairro": 19,
+    "numero": 113,
+    "rua_inteira": 17,
+    "numero_proximo": 84,
+    "trecho_no_bairro": 20,
     "trecho_perto_do_bairro": 14
   },
   "enderecos_cnefe": 3397684,

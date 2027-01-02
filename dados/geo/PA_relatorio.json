@@ -1,20 +1,20 @@
 {
   "uf": "PA",
-  "imoveis": 153,
+  "imoveis": 155,
   "precisao": {
-    "numero": 36,
-    "logradouro": 38,
+    "numero": 37,
+    "logradouro": 40,
     "municipio": 13,
     "numero_proximo": 25,
     "quadra": 2,
-    "bairro": 28,
+    "bairro": 27,
     "nao_localizado": 1,
     "lote": 10
   },
   "como": {
-    "numero": 36,
-    "trecho_no_bairro": 17,
-    "rua_inteira": 12,
+    "numero": 37,
+    "trecho_no_bairro": 18,
+    "rua_inteira": 13,
     "numero_proximo": 25,
     "quadra_no_bairro": 1,
     "trecho_perto_do_bairro": 9,
@@ -23,7 +23,7 @@
   },
   "enderecos_cnefe": 2104557,
   "ruas_cnefe": 36126,
-  "ruas_repetidas": 17,
+  "ruas_repetidas": 18,
   "cidades_sem_codigo": {
     "SAO LUIZ DO TAPAJOS": 1
   }

@@ -3,16 +3,16 @@
   "imoveis": 1200,
   "precisao": {
     "numero": 614,
-    "numero_proximo": 310,
-    "logradouro": 134,
-    "bairro": 124,
-    "municipio": 14,
+    "numero_proximo": 309,
+    "logradouro": 132,
+    "bairro": 125,
+    "municipio": 16,
     "quadra": 4
   },
   "como": {
     "numero": 614,
-    "numero_proximo": 310,
-    "trecho_no_bairro": 97,
+    "numero_proximo": 309,
+    "trecho_no_bairro": 95,
     "trecho_perto_do_bairro": 25,
     "rua_inteira": 12,
     "quadra_no_bairro": 4
