@@ -1,0 +1,94 @@
+{
+ "atualizado_em": "2027-01-02T14:46:26Z",
+ "listas": {
+  "2969a4fe-73d4-42a0-b343-1145e01b0d2a": {
+   "status": "substituida",
+   "em": "2026-12-15T02:08:40Z",
+   "detalhe": "Mapa mantido: o mapa cobre todos os imóveis. O cadastro de endereços do IBGE não respondeu (AC AL AM BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RS SC SE SP TO): 3921 imóveis novos entraram no centro do município, como posição aproximada, e são localizados na próxima lista.",
+   "resumo": {
+    "total": 21718,
+    "novos": 3921,
+    "removidos": 3603,
+    "alterados": 4145
+   },
+   "versao": "20261211-4e065c8c96"
+  },
+  "9bc90510-beb0-4511-8b51-ef68518adcb6": {
+   "status": "substituida",
+   "em": "2026-12-21T00:57:43Z",
+   "detalhe": "Mapa refeito (250 imóveis sem as ruas em volta).",
+   "resumo": {
+    "total": 20807,
+    "novos": 3190,
+    "removidos": 4101,
+    "alterados": 5110
+   },
+   "versao": "20261218-cd2c72f213"
+  },
+  "9671720d-5310-48a4-b072-f17a6faf015a": {
+   "status": "substituida",
+   "em": "2026-12-21T21:56:30Z",
+   "detalhe": "Mapa mantido: o mapa cobre todos os imóveis.",
+   "resumo": {
+    "total": 20807,
+    "novos": 0,
+    "removidos": 0,
+    "alterados": 0
+   },
+   "versao": "20261218-37aa195ac2"
+  },
+  "45ca5e31-f751-4b79-a308-c9b27430f518": {
+   "status": "substituida",
+   "em": "2026-12-23T12:39:00Z",
+   "detalhe": "Mapa mantido: 12 imóveis sem as ruas em volta; o mapa é refeito ao passar de 120 ou quando o recorte fizer 7 dias.",
+   "resumo": {
+    "total": 15139,
+    "novos": 234,
+    "removidos": 5902,
+    "alterados": 1827
+   },
+   "versao": "20261222-ea16ef06f7"
+  },
+  "3b4f4e53-cd2a-4fea-9e21-fc911c4960e1": {
+   "status": "substituida",
+   "em": "2026-12-26T15:13:44Z",
+   "detalhe": "Mapa mantido: 14 imóveis sem as ruas em volta; o mapa é refeito ao passar de 120 ou quando o recorte fizer 7 dias.",
+   "resumo": {
+    "total": 15033,
+    "novos": 226,
+    "removidos": 332,
+    "alterados": 1817
+   },
+   "versao": "20261224-8a27b8fb3c"
+  },
+  "e11d31e5-51d5-4607-8223-59e04b410af8": {
+   "status": "substituida",
+   "em": "2026-12-28T13:42:14Z",
+   "detalhe": "Mapa refeito (recorte de 7 dias atrás e 14 imóveis sem as ruas em volta).",
+   "resumo": {
+    "total": 15033,
+    "novos": 0,
+    "removidos": 0,
+    "alterados": 0
+   },
+   "versao": "20261224-5251c80462"
+  },
+  "b0fc78d5-b7ae-4c9f-85e9-8756b509c125": {
+   "status": "publicada",
+   "em": "2026-12-30T13:45:55Z",
+   "detalhe": "Mapa refeito (155 imóveis sem as ruas em volta).",
+   "resumo": {
+    "total": 16456,
+    "novos": 1856,
+    "removidos": 433,
+    "alterados": 1212
+   },
+   "versao": "20261229-33948e5e57"
+  },
+  "b486f5d8-c754-4e3d-afd6-f90b3cbd42cd": {
+   "status": "processando",
+   "em": "2027-01-02T14:46:26Z",
+   "detalhe": "Em processamento desde 11:46 (rodada 193)."
+  }
+ }
+}
